@@ -84,7 +84,7 @@
 			{{ $t('task.show.savedFilterIgnored') }}
 		</Message>
 
-		<div
+		<WowScrollArea
 			v-if="hasTasks"
 			class="quest-list loader-container"
 			:class="{'is-loading': showLoading}"
@@ -126,7 +126,7 @@
 					</li>
 				</ul>
 			</section>
-		</div>
+		</WowScrollArea>
 		<div
 			v-else-if="!loading && showNothingToDo"
 			class="no-quests"
@@ -157,6 +157,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import Icon from '@/components/misc/Icon'
 import Message from '@/components/misc/Message.vue'
 import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
+import WowScrollArea from '@/components/quest-log/WowScrollArea.vue'
 import FancyCheckbox from '@/components/input/FancyCheckbox.vue'
 import SingleTaskInProject from '@/components/tasks/partials/SingleTaskInProject.vue'
 import DatepickerWithRange from '@/components/date/DatepickerWithRange.vue'
@@ -482,8 +483,18 @@ watchEffect(() => setTitle(pageTitle.value))
 	background: url('#{$wow-textures}/chatframe/ui-chaticon-scrolldown-up.png') center / 100% 100% no-repeat;
 }
 
+// The list scrolls inside the frame, as the quest log does, so the frame stays on screen.
+// The offsets are what sits above and below the list: header, title bar, controls, margin.
 .quest-list {
 	min-block-size: wow-px(40);
+
+	:deep(.wow-scroll__viewport) {
+		max-block-size: calc(100dvh - 17.5rem);
+
+		@media screen and (min-width: $tablet) {
+			max-block-size: calc(100dvh - 15rem);
+		}
+	}
 }
 
 .quest-group + .quest-group {

@@ -194,8 +194,8 @@ function clearAll() { clearMutation.mutate() }
 </script>
 
 <style lang="scss" scoped>
-// The notification list is a Classic tooltip box: gold title, white lines, grey
-// timestamps and the gold highlight bar under the hovered line.
+// The mailbox opens as a Classic dialog frame: gold title over a divider, white lines,
+// grey timestamps and the gold highlight bar under the hovered line.
 .notifications {
 	display: flex;
 
@@ -216,9 +216,7 @@ function clearAll() { clearMutation.mutate() }
 	}
 
 	.notifications-list {
-		@include wow-tooltip;
-		// Opaque so the page behind does not show through the lines.
-		background: #0a0a16 padding-box;
+		@include wow-dialog;
 		position: absolute;
 		z-index: 10;
 		inset-inline-end: 1rem;
@@ -227,7 +225,7 @@ function clearAll() { clearMutation.mutate() }
 		overflow-y: auto;
 		inline-size: 350px;
 		max-inline-size: calc(100vw - 2rem);
-		padding: .25rem .25rem .5rem;
+		padding: .6rem .7rem .75rem;
 		color: var(--wow-white);
 		font-size: .85rem;
 		text-shadow: 1px 1px 0 #000000;
@@ -240,7 +238,11 @@ function clearAll() { clearMutation.mutate() }
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
-			padding: .35rem .5rem;
+			margin-block-end: .35rem;
+			padding: .2rem .5rem .55rem;
+			// The divider art fills the top quarter and the left three quarters of its texture; it is
+			// stretched so the art alone spans the row.
+			background: url('#{$wow-textures}/dialogframe/ui-dialogbox-divider.png') 0 calc(100% + #{wow-px(24)}) / 133% #{wow-px(32)} no-repeat;
 			color: var(--wow-gold);
 			font-family: $wow-font;
 			font-size: 1rem;
