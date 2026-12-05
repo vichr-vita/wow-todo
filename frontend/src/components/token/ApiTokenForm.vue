@@ -349,7 +349,6 @@ async function createToken() {
 					<select
 						id="apiTokenExpiry"
 						v-model="newTokenExpiry"
-						class="select"
 					>
 						<option value="30">
 							{{ $t('user.settings.apiTokens.30d') }}

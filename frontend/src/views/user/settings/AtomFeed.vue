@@ -3,22 +3,12 @@
 		<p>
 			{{ $t('user.settings.feeds.howTo') }}
 		</p>
-		<FormField
-			v-model="feedUrl"
-			type="text"
-			readonly
-		>
-			<template #addon>
-				<XButton
-					:shadow="false"
-					@click="copy(feedUrl)"
-				>
-					{{ $t('user.settings.copy') }}
-				</XButton>
-			</template>
-		</FormField>
+		<CopyAddress
+			:address="feedUrl"
+			:label="$t('user.settings.feeds.urlLabel')"
+		/>
 
-		<p class="mbs-4">
+		<p>
 			<i18n-t
 				keypath="user.settings.feeds.usernameIs"
 				scope="global"
@@ -58,12 +48,9 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 
 import {useTitle} from '@/composables/useTitle'
-import {useCopyToClipboard} from '@/composables/useCopyToClipboard'
-import FormField from '@/components/input/FormField.vue'
+import CopyAddress from './CopyAddress.vue'
 import {useConfigStore} from '@/stores/config'
 import {useAuthStore} from '@/stores/auth'
-
-const copy = useCopyToClipboard()
 
 const {t} = useI18n({useScope: 'global'})
 useTitle(() => `${t('user.settings.feeds.title')} - ${t('user.settings.title')}`)

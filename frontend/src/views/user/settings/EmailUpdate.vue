@@ -29,6 +29,9 @@
 				</XButton>
 			</div>
 		</Message>
+		<p>
+			{{ $t('user.settings.emailIntro') }}
+		</p>
 		<form @submit.prevent="updateEmail">
 			<FormField
 				id="newEmail"

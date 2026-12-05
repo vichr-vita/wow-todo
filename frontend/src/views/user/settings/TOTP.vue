@@ -4,6 +4,9 @@
 		:title="$t('user.settings.totp.title')"
 	>
 		<template v-if="status.isSuccess.value && !totp.enabled && !totp.secret">
+			<p>
+				{{ $t('user.settings.totp.intro') }}
+			</p>
 			<ReauthFields
 				v-model:password="totpPassword"
 				password-id="totpEnrollPassword"
@@ -51,7 +54,7 @@
 		</template>
 		<template v-else-if="totp.enabled">
 			<p>
-				{{ $t('user.settings.totp.setupSuccess') }}
+				{{ $t('user.settings.totp.enabledIntro') }}
 			</p>
 			<p v-if="!totpDisableForm">
 				<XButton

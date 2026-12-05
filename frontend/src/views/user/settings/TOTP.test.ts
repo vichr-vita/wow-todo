@@ -155,7 +155,7 @@ describe('TOTP settings', () => {
 
 		const w = await mountAndSettle()
 
-		expect(w.text()).toContain('Authenticator attached.')
+		expect(w.text()).toContain('Your account asks for an authenticator code at every login.')
 		expect(w.text()).not.toContain('Enroll')
 		expect(w.text()).not.toContain('scan')
 		expect(w.find('img').exists()).toBe(false)

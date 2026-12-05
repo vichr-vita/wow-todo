@@ -9,10 +9,9 @@ import {isApiTokenExpired, type ApiTokenPreset, type ApiTokenPresetGroups} from 
 import ApiTokenForm from '@/components/token/ApiTokenForm.vue'
 import McpClientGuide from '@/components/token/McpClientGuide.vue'
 import XButton from '@/components/input/Button.vue'
-import FormField from '@/components/input/FormField.vue'
+import CopyAddress from './CopyAddress.vue'
 import Message from '@/components/misc/Message.vue'
 import ErrorMessage from '@/components/misc/Error.vue'
-import {useCopyToClipboard} from '@/composables/useCopyToClipboard'
 import {useTitle} from '@/composables/useTitle'
 import {formatDateSince, formatDisplayDate} from '@/helpers/time/formatDate'
 import {MCP_HELP} from '@/urls'
@@ -20,7 +19,7 @@ import {MCP_HELP} from '@/urls'
 defineOptions({name: 'McpSettings'})
 
 const {t} = useI18n({useScope: 'global'})
-useTitle(() => `MCP - ${t('user.settings.title')}`)
+useTitle(() => `${t('user.settings.mcp.title')} - ${t('user.settings.title')}`)
 const {data: info, isPending: infoPending, isError: infoError} = useQuery(mcpInfoQuery())
 const {
 	data: allTokens,
@@ -36,7 +35,6 @@ const showCreateForm = ref(false)
 const newToken = ref('')
 const tokenToDelete = ref<IApiToken>()
 const showDeleteModal = ref(false)
-const copy = useCopyToClipboard()
 const now = useNow({interval: 60_000})
 
 function presetGroups(groups: Record<string, string | string[] | null> = {}): ApiTokenPresetGroups {
@@ -73,7 +71,7 @@ async function deleteToken() {
 
 <template>
 	<Card
-		title="MCP"
+		:title="t('user.settings.mcp.title')"
 		:loading="loading"
 	>
 		<p>
@@ -86,24 +84,10 @@ async function deleteToken() {
 		</p>
 		<ErrorMessage v-if="loadFailed" />
 		<template v-if="info">
-			<label
-				class="label"
-				for="mcp-endpoint"
-			>{{ t('user.settings.mcp.endpoint') }}</label>
-			<FormField
-				id="mcp-endpoint"
-				:model-value="endpoint"
-				readonly
-			>
-				<template #addon>
-					<XButton
-						:shadow="false"
-						@click="copy(endpoint)"
-					>
-						{{ t('user.settings.copy') }}
-					</XButton>
-				</template>
-			</FormField>
+			<CopyAddress
+				:address="endpoint"
+				:label="t('user.settings.mcp.endpoint')"
+			/>
 			<template v-if="newToken">
 				<Message
 					variant="success"
@@ -124,7 +108,7 @@ async function deleteToken() {
 				</XButton>
 			</template>
 			<template v-else>
-				<h5 class="mbs-5 mbe-4 has-text-weight-bold">
+				<h5 class="section-title">
 					{{ t('user.settings.mcp.tokens') }}
 				</h5>
 				<div
@@ -217,6 +201,14 @@ async function deleteToken() {
 </template>
 
 <style scoped lang="scss">
+// A sub-heading inside the panel, gold like the game's option group titles.
+.section-title {
+	@include wow-text-gold;
+	font-size: 1rem;
+	font-weight: 400;
+	margin-block: wow-px(12) wow-px(4);
+}
+
 .mcp-token-expired {
 	opacity: .6;
 }

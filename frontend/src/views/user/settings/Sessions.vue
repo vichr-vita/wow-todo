@@ -33,15 +33,19 @@ const deleteMutation = useDeleteSessionMutation()
 const showDeleteModal = ref(false)
 const sessionToDelete = ref<Session | null>(null)
 
-// A browser user agent read as "Browser on System", the way a roster names a character.
-// Anything else (an API client, a script) is shown as sent.
-function deviceName(info = '') {
+// A user agent in words, the way a roster names a character: "Chrome on Linux" for a
+// browser, "Command line" or "Script" for a tool. Tools keep the agent they sent as detail.
+function deviceName(info = ''): {name: string, detail?: string} {
 	const browser = [['Edg/', 'Edge'], ['Firefox/', 'Firefox'], ['Chrome/', 'Chrome'], ['Safari/', 'Safari']]
 		.find(([token]) => info.includes(token))?.[1]
 	const system = [['Windows', 'Windows'], ['Android', 'Android'], ['iPhone', 'iOS'], ['iPad', 'iOS'], ['Mac OS X', 'macOS'], ['Linux', 'Linux']]
 		.find(([token]) => info.includes(token))?.[1]
-	if (!browser) return info
-	return system ? t('user.settings.sessions.deviceName', {browser, system}) : browser
+	if (browser) {
+		return {name: system ? t('user.settings.sessions.deviceName', {browser, system}) : browser}
+	}
+	const kind = [['curl/', 'commandLine'], ['Wget/', 'commandLine'], ['HTTPie/', 'commandLine'], ['node', 'script'], ['python', 'script'], ['Go-http-client', 'script']]
+		.find(([token]) => info.toLowerCase().startsWith(token.toLowerCase()))?.[1] ?? 'otherApp'
+	return {name: t(`user.settings.sessions.${kind}`), detail: info || undefined}
 }
 
 function confirmDelete(session: Session) {
@@ -97,12 +101,18 @@ async function deleteSession() {
 							:data-label="$t('user.settings.sessions.deviceInfo')"
 							:title="session.device_info"
 						>
-							{{ deviceName(session.device_info) }}
+							{{ deviceName(session.device_info).name }}
 							<span
 								v-if="session.id === authStore.currentSessionId"
 								class="current-session mis-2"
 							>
 								{{ $t('user.settings.sessions.current') }}
+							</span>
+							<span
+								v-if="deviceName(session.device_info).detail"
+								class="device-detail"
+							>
+								{{ deviceName(session.device_info).detail }}
 							</span>
 						</td>
 						<td :data-label="$t('user.settings.sessions.ipAddress')">
@@ -115,9 +125,10 @@ async function deleteSession() {
 							<XButton
 								v-if="session.id !== authStore.currentSessionId"
 								variant="secondary"
+								:wrap="false"
 								@click="confirmDelete(session)"
 							>
-								{{ $t('misc.delete') }}
+								{{ $t('user.settings.sessions.logOut') }}
 							</XButton>
 						</td>
 					</tr>
@@ -157,5 +168,13 @@ async function deleteSession() {
 .current-session {
 	color: var(--wow-green);
 	white-space: nowrap;
+}
+
+// The agent a tool sent, small and grey under its name, like a roster's zone line.
+.device-detail {
+	display: block;
+	color: var(--wow-gray);
+	font-size: .8em;
+	overflow-wrap: anywhere;
 }
 </style>

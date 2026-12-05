@@ -27,6 +27,9 @@ watchEffect(() => {
 		:has-primary-action="false"
 		:wide="true"
 	>
+		<p class="mbe-4">
+			{{ $t('project.webhooks.description') }}
+		</p>
 		<WebhookManager
 			v-if="projectId > 0"
 			:key="projectId"

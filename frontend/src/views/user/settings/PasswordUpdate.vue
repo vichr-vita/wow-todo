@@ -4,6 +4,9 @@
 		:title="$t('user.settings.newPasswordTitle')"
 		:loading="passwordUpdateMutation.isPending.value"
 	>
+		<p>
+			{{ $t('user.settings.passwordIntro') }}
+		</p>
 		<form @submit.prevent="updatePassword">
 			<div class="field">
 				<label

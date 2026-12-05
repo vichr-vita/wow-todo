@@ -94,7 +94,7 @@ describe('MCP settings', () => {
 		sdk.mcpInfo.mockResolvedValueOnce({data: settings})
 		mountSettings()
 		await flushPromises()
-		expect(wrapper.find<HTMLInputElement>('input#mcp-endpoint').element.value).toBe('')
+		expect(wrapper.findComponent({name: 'CopyAddress'}).props('address')).toBe('')
 		await wrapper.findAll('button').find(b => b.text() === 'Create a token')!.trigger('click')
 		const form = wrapper.findComponent({name: 'ApiTokenForm'})
 		expect(form.props('routes')).toEqual({})

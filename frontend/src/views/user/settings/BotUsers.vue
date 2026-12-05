@@ -163,7 +163,7 @@ async function deleteToken(token: ApiToken) {
 			class="create-form"
 		>
 			<FormField
-				:label="$t('user.auth.username')"
+				:label="$t('user.settings.bots.username')"
 				:error="createError"
 			>
 				<template #default="{id}">
@@ -175,7 +175,7 @@ async function deleteToken(token: ApiToken) {
 					>
 				</template>
 			</FormField>
-			<FormField :label="$t('admin.users.nameLabel')">
+			<FormField :label="$t('user.settings.bots.displayName')">
 				<template #default="{id}">
 					<input
 						:id="id"
@@ -230,7 +230,10 @@ async function deleteToken(token: ApiToken) {
 					</XButton>
 				</template>
 				<template v-else>
-					<span v-if="bot.name">— {{ bot.name }}</span>
+					<span
+						v-if="bot.name"
+						class="bot-display-name"
+					>{{ bot.name }}</span>
 					<span
 						v-else
 						class="no-name"
@@ -261,7 +264,9 @@ async function deleteToken(token: ApiToken) {
 			</div>
 
 			<div class="tokens">
-				<h4>{{ $t('user.settings.apiTokens.title') }}</h4>
+				<h4 class="tokens-title">
+					{{ $t('user.settings.bots.tokens') }}
+				</h4>
 				<Message
 					v-if="newTokensByBot[bot.id]"
 					variant="warning"
@@ -388,8 +393,18 @@ async function deleteToken(token: ApiToken) {
 	max-inline-size: 16rem;
 }
 
+.bot-display-name,
 .no-name {
 	color: var(--wow-gray);
+}
+
+// The keys sub-heading, gold like the game's option group titles.
+.tokens-title {
+	@include wow-text-gold;
+	font-family: $wow-font;
+	font-size: 1rem;
+	font-weight: 400;
+	margin-block: 0 wow-px(4);
 }
 
 .status {
