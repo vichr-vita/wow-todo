@@ -52,23 +52,18 @@
 							name="share"
 							:share="share"
 						/>
-						<td class="type">
+						<!-- Admins read the permission off the drop-down beside it. -->
+						<td
+							class="type"
+							:class="{'is-sr-only': userIsAdmin}"
+						>
 							<template v-if="share.permission === PERMISSIONS.ADMIN">
-								<span class="icon is-small">
-									<Icon icon="lock" />
-								</span>
 								{{ $t('project.share.permission.admin') }}
 							</template>
 							<template v-else-if="share.permission === PERMISSIONS.READ_WRITE">
-								<span class="icon is-small">
-									<Icon icon="pen" />
-								</span>
 								{{ $t('project.share.permission.readWrite') }}
 							</template>
 							<template v-else>
-								<span class="icon is-small">
-									<Icon icon="users" />
-								</span>
 								{{ $t('project.share.permission.read') }}
 							</template>
 						</td>
@@ -76,40 +71,42 @@
 							v-if="userIsAdmin"
 							class="actions"
 						>
-							<div class="select">
-								<select
-									v-model="selectedPermission[share.id]"
-									:aria-disabled="isMutating || undefined"
-									class="mie-2"
-									:aria-label="$t('project.share.userTeam.permissionFor', {sharable: shareName(share)})"
-									@change="changePermission(share)"
+							<div class="share-actions">
+								<div class="select">
+									<select
+										v-model="selectedPermission[share.id]"
+										:aria-disabled="isMutating || undefined"
+										:aria-label="$t('project.share.userTeam.permissionFor', {sharable: shareName(share)})"
+										@change="changePermission(share)"
+									>
+										<option
+											:selected="share.permission === PERMISSIONS.READ"
+											:value="PERMISSIONS.READ"
+										>
+											{{ $t('project.share.permission.read') }}
+										</option>
+										<option
+											:selected="share.permission === PERMISSIONS.READ_WRITE"
+											:value="PERMISSIONS.READ_WRITE"
+										>
+											{{ $t('project.share.permission.readWrite') }}
+										</option>
+										<option
+											:selected="share.permission === PERMISSIONS.ADMIN"
+											:value="PERMISSIONS.ADMIN"
+										>
+											{{ $t('project.share.permission.admin') }}
+										</option>
+									</select>
+								</div>
+								<XButton
+									danger
+									:aria-label="$t('project.share.userTeam.remove', {type: typeName})"
+									@click="shareToDelete = share"
 								>
-									<option
-										:selected="share.permission === PERMISSIONS.READ"
-										:value="PERMISSIONS.READ"
-									>
-										{{ $t('project.share.permission.read') }}
-									</option>
-									<option
-										:selected="share.permission === PERMISSIONS.READ_WRITE"
-										:value="PERMISSIONS.READ_WRITE"
-									>
-										{{ $t('project.share.permission.readWrite') }}
-									</option>
-									<option
-										:selected="share.permission === PERMISSIONS.ADMIN"
-										:value="PERMISSIONS.ADMIN"
-									>
-										{{ $t('project.share.permission.admin') }}
-									</option>
-								</select>
+									{{ $t('project.share.userTeam.removeShort') }}
+								</XButton>
 							</div>
-							<XButton
-								danger
-								icon="trash-alt"
-								:aria-label="$t('project.share.userTeam.remove', {type: typeName})"
-								@click="shareToDelete = share"
-							/>
 						</td>
 					</tr>
 				</tbody>
@@ -225,3 +222,36 @@ async function removeShare() {
 	if (shareToDelete.value === share) shareToDelete.value = null
 }
 </script>
+
+<style lang="scss" scoped>
+// The permission drop-down and Remove sit side by side; on a phone they take their own
+// line under the name instead of squeezing it.
+.share-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	align-items: center;
+	gap: wow-px(6);
+
+	select {
+		white-space: nowrap;
+	}
+}
+
+@media screen and (max-width: $tablet) {
+	.table tr {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	.table td:first-child {
+		flex: 1 1 auto;
+	}
+
+	.table td.actions {
+		flex: 1 1 100%;
+		border-block-start: 0;
+	}
+}
+</style>

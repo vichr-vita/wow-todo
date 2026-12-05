@@ -7,17 +7,16 @@
 	>
 		<Dropdown class="editor-toolbar__format">
 			<template #trigger="{toggleOpen, open}">
-				<XButton
+				<button
+					v-tooltip="$t('input.editor.format')"
+					type="button"
 					class="editor-toolbar__trigger"
-					variant="secondary"
-					:shadow="false"
+					:aria-label="$t('input.editor.format')"
 					aria-haspopup="true"
 					:aria-expanded="open"
 					@click="(event: MouseEvent) => onTriggerClick(event, toggleOpen, open)"
 					@keydown.down.prevent="() => onTriggerClick(undefined, toggleOpen, open)"
-				>
-					{{ $t('input.editor.format') }}
-				</XButton>
+				/>
 			</template>
 			<template #default="{close}">
 				<div
@@ -74,8 +73,8 @@ import Dropdown from '@/components/misc/Dropdown.vue'
 import DropdownItem from '@/components/misc/DropdownItem.vue'
 import {setLinkInEditor} from '@/components/input/editor/setLinkInEditor'
 
-// The editor's formatting commands behind one Format button, listed in a Classic
-// drop-down menu so the text reads as plain parchment prose. TipTap renders it
+// The editor's formatting commands behind the chat frame's speech bubble menu button,
+// listed in a Classic drop-down menu so the text reads as plain parchment prose. TipTap renders it
 // under the text while editing; the `/` menu and keyboard shortcuts reach the same commands.
 const props = defineProps<{
 	editor: Editor,
@@ -271,6 +270,36 @@ function onMenuKeydown(event: KeyboardEvent) {
 	align-items: flex-start;
 	gap: .5rem;
 	user-select: none;
+}
+
+// The chat frame's menu button: a small square speech bubble that opens a drop-down.
+.editor-toolbar__trigger {
+	inline-size: wow-px(26);
+	block-size: wow-px(26);
+	padding: 0;
+	border: 0;
+	background: url('#{$wow-textures}/chatframe/ui-chaticon-chat-up.png') center / 100% 100% no-repeat;
+	cursor: pointer;
+
+	&:active,
+	&[aria-expanded='true'] {
+		background-image: url('#{$wow-textures}/chatframe/ui-chaticon-chat-down.png');
+	}
+
+	&:hover,
+	&:focus-visible {
+		filter: brightness(1.25);
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+		outline-offset: 1px;
+	}
+
+	@at-root .no-wow-assets & {
+		border: 1px solid var(--wow-metal);
+		background: var(--wow-surface);
+	}
 }
 
 // A UIDropDownMenu: gold title row, white entries a button high (16 art pixels), the check

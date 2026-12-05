@@ -14,8 +14,8 @@
     "accountWillBeDeleted": "Your account will be deleted, including all zones, quests and quest items you might create."
   },
   "404": {
-    "title": "Not found",
-    "text": "The page you requested does not exist."
+    "title": "Unknown Location",
+    "text": "You cannot go that way. Nothing lies at the end of this road."
   },
   "ready": {
     "loading": "Quest Log is loading…",
@@ -515,6 +515,7 @@
         "you": "You",
         "notShared": "Not shared with any {type} yet.",
         "remove": "Remove this {type}",
+        "removeShort": "Remove",
         "sharable": "zone",
         "removeHeader": "Remove a {type} from the {sharable}",
         "removeText": "Are you sure you want to remove this {sharable} from the {type}? This cannot be undone!",
@@ -591,6 +592,8 @@
       "taskAriaLabelById": "Quest {id}",
       "partialDatesStart": "Start date only (open-ended)",
       "partialDatesEnd": "End date only (open-ended)",
+      "startsEarlier": "began {date}",
+      "endsLater": "runs until {date}",
       "expandGroup": "Expand group: {task}",
       "collapseGroup": "Collapse group: {task}",
       "toggleRelationArrows": "Toggle relation arrows",
@@ -693,7 +696,7 @@
       }
     },
     "views": {
-      "header": "Edit views",
+      "header": "Edit Views",
       "title": "Title",
       "actions": "Actions",
       "kind": "Kind",
@@ -702,11 +705,12 @@
       "bucketConfigManual": "Manual",
       "filter": "Filter",
       "bucketFilter": "Filter for {title}",
-      "create": "Create view",
+      "create": "Create View",
       "createSuccess": "View created.",
       "titleRequired": "Please provide a title.",
       "delete": "Delete this view",
       "edit": "Edit this view",
+      "dragToSort": "Drag to reorder",
       "deleteText": "Are you sure you want to remove this view? It will no longer be possible to use it to view quests in this zone. This action won't abandon any quests. This cannot be undone!",
       "deleteSuccess": "View removed.",
       "onlyAdminsCanEdit": "Only zone admins can edit views.",
@@ -748,12 +752,12 @@
       "title": "Title",
       "description": "Description",
       "descriptionPlaceholder": "Which quests does this search gather?",
-      "includeNulls": "Include quests which don't have a value set"
+      "includeNulls": "Also show quests where these are left blank"
     },
     "create": {
       "title": "New Saved Filter",
       "description": "Gathers quests from every zone by the rules below.",
-      "action": "Create saved filter",
+      "action": "Create Saved Filter",
       "titleRequired": "Please provide a title for the filter."
     },
     "delete": {
@@ -1058,7 +1062,7 @@
       "altText": "Alt text",
       "altTextPlaceholder": "Describe this image",
       "toolbarLabel": "Text formatting",
-      "format": "Font",
+      "format": "Text Style",
       "noCommand": "Nothing matches",
       "horizontalRule": "Horizontal Rule",
       "text": "Text",
@@ -1831,9 +1835,8 @@
   },
   "about": {
     "title": "About",
-    "version": "Version: {version}",
-    "frontendVersion": "Frontend version: {version}",
-    "apiVersion": "API version: {version}",
+    "frontendVersion": "Interface {version}",
+    "credits": "Built on Vikunja, free software under the AGPL-3.0 license.",
     "proActive": "Pro active"
   },
   "timeTracking": {

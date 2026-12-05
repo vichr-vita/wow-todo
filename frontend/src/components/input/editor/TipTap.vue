@@ -107,19 +107,20 @@
 			@change="addImage"
 		>
 
-		<ul
+		<!-- A red Edit button under the text, the same as Save once editing. -->
+		<div
 			v-if="bottomActions.length === 0 && !isEditing && isEditEnabled"
-			class="tiptap__editor-actions d-print-none"
+			class="tiptap__edit-bar d-print-none"
 		>
-			<li>
-				<BaseButton
-					class="done-edit"
-					@click="() => setEdit()"
-				>
-					{{ $t('input.editor.edit') }}
-				</BaseButton>
-			</li>
-		</ul>
+			<XButton
+				class="done-edit"
+				variant="secondary"
+				:shadow="false"
+				@click="() => setEdit()"
+			>
+				{{ $t('input.editor.edit') }}
+			</XButton>
+		</div>
 		<!-- Save and the Format menu sit under the text like a frame's bottom button row.
 		 v-show instead of v-if keeps the toolbar mounted, avoiding a race with tiptap's DOM
 		 manipulation. See: https://github.com/ueberdosis/tiptap/issues/7342 -->

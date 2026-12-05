@@ -1,9 +1,16 @@
 <template>
-	<Card
-		class="is-fullwidth"
+	<!-- The guild's own details in a second frame under the roster, with the same title
+	     plate. Its corner button rolls it up like the guild info pane. -->
+	<QuestLogFrame
+		class="guild-info"
 		:title="$t('team.edit.info')"
+		portrait="/wow/textures/icons/inv_misc_note_01.png"
+		:close-to="null"
 	>
-		<form @submit.prevent="save()">
+		<form
+			:id="formId"
+			@submit.prevent="save()"
+		>
 			<FormField
 				id="teamtext"
 				v-model="teamDraft.name"
@@ -34,30 +41,34 @@
 					:disabled="loading"
 				/>
 			</FormField>
-
-			<div class="form-buttons">
-				<XButton
-					:loading="loading"
-					@click="emit('delete')"
-				>
-					{{ $t('team.edit.delete.header') }}
-				</XButton>
-				<XButton
-					:loading="loading"
-					type="submit"
-				>
-					{{ $t('misc.save') }}
-				</XButton>
-			</div>
 		</form>
-	</Card>
+
+		<!-- Disband at the left, Save at the right, like the guild control buttons. -->
+		<template #footer>
+			<XButton
+				:loading="loading"
+				@click="emit('delete')"
+			>
+				{{ $t('team.edit.delete.header') }}
+			</XButton>
+			<XButton
+				class="is-end"
+				:loading="loading"
+				type="submit"
+				:form="formId"
+			>
+				{{ $t('misc.save') }}
+			</XButton>
+		</template>
+	</QuestLogFrame>
 </template>
 
 <script lang="ts" setup>
-import {ref} from 'vue'
+import {ref, useId} from 'vue'
 import Editor from '@/components/input/AsyncEditor'
 import FancyCheckbox from '@/components/input/FancyCheckbox.vue'
 import FormField from '@/components/input/FormField.vue'
+import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 import {createTeamDraft} from '@/client/queries/teams'
 import {useConfigStore} from '@/stores/config'
 import type {Team, TeamWritable} from '@/client/generated'
@@ -74,6 +85,7 @@ const emit = defineEmits<{
 }>()
 
 const configStore = useConfigStore()
+const formId = useId()
 // eslint-disable-next-line vue/no-setup-props-reactivity-loss -- seeded once so refetches keep the draft; parent keys on team id
 const teamDraft = ref(createTeamDraft(props.team))
 const showErrorTeamnameRequired = ref(false)
@@ -86,12 +98,7 @@ function save() {
 </script>
 
 <style lang="scss" scoped>
-// Disband at the left, Save at the right, like the guild control buttons.
-.form-buttons {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-	gap: .5rem;
-	margin-block-start: 1rem;
+.guild-info {
+	margin-block-end: 0;
 }
 </style>

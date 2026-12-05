@@ -236,27 +236,31 @@ async function saveViewPosition(e: {newIndex: number}) {
 								</template>
 								<template v-else>
 									<td>{{ v.title }}</td>
-									<td>{{ v.view_kind }}</td>
+									<td>{{ $t(`project.${v.view_kind}.title`) }}</td>
 									<td class="has-text-end actions">
 										<XButton
 											v-if="isAdmin"
-											class="is-danger mie-2"
+											class="is-danger"
 											:aria-label="$t('project.views.delete')"
-											icon="trash-alt"
 											@click="() => {
 												viewIdToDelete = v.id ?? null
 												showDeleteModal = true
 											}"
-										/>
+										>
+											{{ $t('misc.delete') }}
+										</XButton>
 										<XButton
 											v-if="isAdmin"
-											icon="pen"
 											:aria-label="$t('project.views.edit')"
 											@click="viewToEdit = {...v}"
+										>
+											{{ $t('input.editor.edit') }}
+										</XButton>
+										<!-- An empty item slot to pick the view up by and move it. -->
+										<span
+											v-tooltip="$t('project.views.dragToSort')"
+											class="handle"
 										/>
-										<span class="icon handle">
-											<Icon icon="grip-lines" />
-										</span>
 									</td>
 								</template>
 							</tr>
@@ -282,15 +286,20 @@ async function saveViewPosition(e: {newIndex: number}) {
 	</Modal>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 .handle {
+	flex: none;
+	inline-size: wow-px(24);
+	block-size: wow-px(24);
+	background: url('#{$wow-textures}/buttons/ui-quickslot2.png') center / 160% 160% no-repeat;
 	cursor: grab;
-	margin-inline-start: .25rem;
 }
 
 .actions {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: flex-end;
+	gap: wow-px(6);
 }
 </style>

@@ -144,7 +144,7 @@ test.describe('Invite links', () => {
 		await page.goto('/admin')
 		await expect(page.getByRole('link', {name: 'Invite links', exact: true})).not.toBeVisible()
 		await page.goto('/admin/invite-links')
-		await expect(page.getByRole('heading', {name: 'Not found', exact: true})).toBeVisible()
+		await expect(page.getByRole('heading', {name: 'Unknown Location', exact: true})).toBeVisible()
 		await expect(page.getByRole('button', {name: 'Create invite link', exact: true})).not.toBeVisible()
 	})
 })
