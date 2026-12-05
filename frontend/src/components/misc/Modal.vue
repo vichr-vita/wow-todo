@@ -402,6 +402,14 @@ $modal-width: 1024px;
 	}
 }
 
+// On a phone the dialog starts at the top of the screen; leave room for its header plaque,
+// which sticks out above the top border.
+.default .modal-content:not(:has(.static-popup)) {
+	@media screen and (max-width: $tablet) {
+		margin-block-start: wow-px(14);
+	}
+}
+
 // scrolling-content
 // used e.g. for <TaskDetailViewModal>
 .scrolling .modal-content {
@@ -596,6 +604,11 @@ $modal-width: 1024px;
 		overflow: visible !important;
 	}
 
+	// On small screens a card modal replaces the page; a StaticPopup floats over it like in the game.
+	.modal-dialog:not(.bottom-sheet, :has(.static-popup)) {
+		background: #000000;
+	}
+
 	.modal-container {
 		block-size: auto;
 		min-block-size: 100dvh;
@@ -613,13 +626,9 @@ $modal-width: 1024px;
 		max-block-size: none;
 	}
 
-	.close {
+	// A card with its own close icon (shown below) needs no second one.
+	.modal-container:has(.card-header-icon.close) > .close {
 		display: none;
-	}
-
-	// no card-header close icon to fall back on
-	.fullscreen .close {
-		display: block;
 	}
 
 	:deep(.card) {
@@ -720,12 +729,6 @@ $modal-width: 1024px;
 </style>
 
 <style lang="scss">
-// On small screens a card modal replaces the page; a StaticPopup floats over it like in the game.
-@media print, screen and (max-width: $tablet) {
-  body:has(dialog[open].modal-dialog:not(.bottom-sheet, :has(.static-popup))) #app {
-	display: none;
-  }
-}
 
 // A StaticPopup has no close box (its second button and Escape dismiss it),
 // and a quest frame brings its own in the title bar.

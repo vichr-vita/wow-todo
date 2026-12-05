@@ -711,6 +711,8 @@
       "delete": "Delete this view",
       "edit": "Edit this view",
       "dragToSort": "Drag to reorder",
+      "moveUp": "Move {view} up",
+      "moveDown": "Move {view} down",
       "deleteText": "Are you sure you want to remove this view? It will no longer be possible to use it to view quests in this zone. This action won't abandon any quests. This cannot be undone!",
       "deleteSuccess": "View removed.",
       "onlyAdminsCanEdit": "Only zone admins can edit views.",

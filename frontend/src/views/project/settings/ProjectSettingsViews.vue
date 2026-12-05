@@ -12,6 +12,7 @@ import {
 } from '@/client/queries/projectViews'
 import ViewEditForm from '@/components/project/views/ViewEditForm.vue'
 import XButton from '@/components/input/Button.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
 import {PERMISSIONS} from '@/constants/permissions'
 import Message from '@/components/misc/Message.vue'
 import {draggableFor} from '@/components/base/Draggable'
@@ -142,6 +143,19 @@ async function saveView(view: ProjectView) {
 	}
 }
 
+// The arrow buttons move a view one place: the keyboard and tap counterpart of dragging.
+function moveView(index: number, offset: -1 | 1) {
+	const target = index + offset
+	const reordered = [...views.value]
+	const [view] = reordered.splice(index, 1)
+	if (!view || target < 0 || target > reordered.length) {
+		return
+	}
+	reordered.splice(target, 0, view)
+	views.value = reordered
+	void saveViewPosition({newIndex: target})
+}
+
 async function saveViewPosition(e: {newIndex: number}) {
 	const view = views.value[e.newIndex]
 	if (!view?.id) {
@@ -220,7 +234,7 @@ async function saveViewPosition(e: {newIndex: number}) {
 						:animation="100"
 						@end="saveViewPosition"
 					>
-						<template #item="{element: v}">
+						<template #item="{element: v, index}">
 							<tr>
 								<template v-if="viewToEdit !== null && viewToEdit.id === v.id">
 									<td colspan="3">
@@ -256,11 +270,26 @@ async function saveViewPosition(e: {newIndex: number}) {
 										>
 											{{ $t('input.editor.edit') }}
 										</XButton>
-										<!-- An empty item slot to pick the view up by and move it. -->
+										<!-- The game's up and down arrows: press one to move the view a place, or drag them. -->
 										<span
 											v-tooltip="$t('project.views.dragToSort')"
 											class="handle"
-										/>
+										>
+											<BaseButton
+												class="move-button is-up"
+												:aria-label="$t('project.views.moveUp', {view: v.title})"
+												:disabled="index === 0"
+												data-sound="click"
+												@click="moveView(index, -1)"
+											/>
+											<BaseButton
+												class="move-button is-down"
+												:aria-label="$t('project.views.moveDown', {view: v.title})"
+												:disabled="index === views.length - 1"
+												data-sound="click"
+												@click="moveView(index, 1)"
+											/>
+										</span>
 									</td>
 								</template>
 							</tr>
@@ -288,11 +317,42 @@ async function saveViewPosition(e: {newIndex: number}) {
 
 <style lang="scss" scoped>
 .handle {
+	display: flex;
 	flex: none;
-	inline-size: wow-px(24);
-	block-size: wow-px(24);
-	background: url('#{$wow-textures}/buttons/ui-quickslot2.png') center / 160% 160% no-repeat;
+	flex-direction: column;
 	cursor: grab;
+}
+
+// The scroll bar's arrow buttons; the art fills the middle 20 of its 32 pixels.
+.move-button {
+	inline-size: wow-px(20);
+	block-size: wow-px(19);
+	background: url('#{$wow-textures}/buttons/ui-scrollbar-scrollupbutton-up.png') center / 160% 160% no-repeat;
+
+	&:active:not(:disabled) {
+		background-image: url('#{$wow-textures}/buttons/ui-scrollbar-scrollupbutton-down.png');
+	}
+
+	&:disabled {
+		background-image: url('#{$wow-textures}/buttons/ui-scrollbar-scrollupbutton-disabled.png');
+		cursor: default;
+	}
+
+	&.is-down {
+		background-image: url('#{$wow-textures}/buttons/ui-scrollbar-scrolldownbutton-up.png');
+
+		&:active:not(:disabled) {
+			background-image: url('#{$wow-textures}/buttons/ui-scrollbar-scrolldownbutton-down.png');
+		}
+
+		&:disabled {
+			background-image: url('#{$wow-textures}/buttons/ui-scrollbar-scrolldownbutton-disabled.png');
+		}
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+	}
 }
 
 .actions {
@@ -302,7 +362,7 @@ async function saveViewPosition(e: {newIndex: number}) {
 	justify-content: flex-end;
 	gap: wow-px(6);
 
-	// On a phone Delete and Edit share a line and the slot sits under them.
+	// On a phone Delete and Edit share a line and the arrows sit under them, side by side.
 	@media screen and (max-width: $tablet) {
 		display: grid;
 		grid-template-columns: repeat(2, auto);
@@ -310,6 +370,7 @@ async function saveViewPosition(e: {newIndex: number}) {
 
 		.handle {
 			grid-column: 1 / -1;
+			flex-direction: row;
 			justify-self: end;
 		}
 	}
