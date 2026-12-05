@@ -12,6 +12,7 @@
 			:aria-label="sheetLabel"
 			v-bind="attrs"
 			@cancel.self.prevent="dismiss"
+			@keydown.esc="keepTypedText"
 		>
 			<div
 				class="modal-container"
@@ -120,6 +121,23 @@ function dismiss() {
 		playSound(props.escapeSound)
 	}
 	emit('close')
+}
+
+// Escape in an edit box that holds text drops focus and keeps the text, as in the game;
+// the next Escape closes the dialog. preventDefault cancels the dialog's close request.
+function keepTypedText(event: KeyboardEvent) {
+	const field = event.target
+	if (event.defaultPrevented || event.isComposing || !(field instanceof HTMLElement)) {
+		return
+	}
+	if (!field.matches('textarea, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="range"], [type="color"], [type="file"])')) {
+		return
+	}
+	if ((field as HTMLInputElement | HTMLTextAreaElement).value === '') {
+		return
+	}
+	event.preventDefault()
+	field.blur()
 }
 
 defineOptions({

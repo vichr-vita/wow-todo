@@ -351,3 +351,37 @@ describe('Modal.vue — nested body scroll lock', () => {
 		expect(document.body.style.overflow).toBe('')
 	})
 })
+
+describe('Modal.vue — Escape in an edit box', () => {
+	async function mountWithInput(value: string) {
+		const wrapper = mount(Modal, {
+			...globalMocks,
+			attachTo: document.body,
+			props: {enabled: true},
+			slots: {default: `<input class="test-input" value="${value}">`},
+		})
+		await flushPromises()
+		await nextTick()
+		const input = document.querySelector<HTMLInputElement>('.test-input')!
+		input.focus()
+		const event = new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true})
+		input.dispatchEvent(event)
+		return {wrapper, input, event}
+	}
+
+	it('keeps typed text: drops focus and cancels the close request', async () => {
+		const {wrapper, input, event} = await mountWithInput('Half typed')
+
+		expect(event.defaultPrevented).toBe(true)
+		expect(document.activeElement).not.toBe(input)
+		expect(input.value).toBe('Half typed')
+		wrapper.unmount()
+	})
+
+	it('lets Escape close the dialog from an empty box', async () => {
+		const {wrapper, event} = await mountWithInput('')
+
+		expect(event.defaultPrevented).toBe(false)
+		wrapper.unmount()
+	})
+})
