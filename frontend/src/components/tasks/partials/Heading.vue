@@ -1,20 +1,23 @@
+<!-- The quest title at the top of the parchment, edited in place. -->
 <template>
 	<div class="heading">
-		<div class="tw:flex tw:items-center md:tw:items-stretch tw:flex-col tw:gap-1 task-properties">
-			<div class="tw:flex tw:items-center tw:gap-2">
-				<ColorBubble
-					v-if="task.hex_color !== ''"
-					:color="getHexColor(task.hex_color)"
-				/>
-				<BaseButton @click="copyUrl">
-					<span class="title task-id">
-						{{ textIdentifier }}
-					</span>
-				</BaseButton>
-			</div>
-			<Done
-				:is-done="task.done"
+		<BaseButton
+			class="task-id-button"
+			@click="copyUrl"
+		>
+			<span class="title task-id">
+				{{ textIdentifier }}
+			</span>
+		</BaseButton>
+		<div
+			v-if="task.hex_color || task.done"
+			class="tw:flex tw:items-center tw:gap-2 task-properties"
+		>
+			<ColorBubble
+				v-if="task.hex_color"
+				:color="getHexColor(task.hex_color)"
 			/>
+			<Done :is-done="task.done" />
 		</div>
 		<h1
 			class="title input"
@@ -33,19 +36,14 @@
 		<CustomTransition name="fade">
 			<span
 				v-if="loading && saving"
-				class="save-status is-inline-flex is-align-items-center"
+				class="save-status"
 			>
-				<span class="loader is-inline-block mie-2" />
 				{{ $t('misc.saving') }}
 			</span>
 			<span
 				v-else-if="!loading && showSavedMessage"
-				class="save-status has-text-success is-inline-flex is-align-content-center"
+				class="save-status"
 			>
-				<Icon
-					icon="check"
-					class="mie-2"
-				/>
 				{{ $t('misc.saved') }}
 			</span>
 		</CustomTransition>
@@ -173,7 +171,6 @@ async function cancel(element: HTMLInputElement) {
 </script>
 
 <style lang="scss" scoped>
-// The quest title at the top of the parchment, with its number in faded ink before it.
 .heading {
 	position: relative;
 	display: flex;
@@ -199,7 +196,8 @@ async function cancel(element: HTMLInputElement) {
 	position: absolute;
 	inset-block-start: 100%;
 	inset-inline-end: 0;
-	font-size: .875rem;
+	color: var(--text-muted);
+	font-size: .75rem;
 }
 
 .title.input {
@@ -207,22 +205,37 @@ async function cancel(element: HTMLInputElement) {
 	min-inline-size: 0;
 	block-size: auto;
 	min-block-size: 0;
-	margin-inline-end: 0;
-	padding: .1rem .3rem;
+	margin-inline: 0;
+	padding: .1rem 0;
+	border-width: 0;
 	white-space: normal;
+
+	// Lines up with the section headings; the dotted ink outline marks it while edited.
+	&:focus {
+		outline: 1px dotted var(--text-muted);
+		outline-offset: 2px;
+	}
+}
+
+// Classic quest titles carry no number. The button that copies the quest link stays
+// reachable by keyboard and screen readers and shows only while it has focus.
+.task-id-button:not(:focus-visible) {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
 .title.task-id {
-	color: rgba(60, 36, 10, .45);
+	color: var(--text-muted);
+	font-size: 1rem;
 	white-space: nowrap;
 }
 
 .color-bubble {
 	block-size: .75rem;
 	inline-size: .75rem;
-}
-
-.task-properties {
-	flex-direction: row;
 }
 </style>

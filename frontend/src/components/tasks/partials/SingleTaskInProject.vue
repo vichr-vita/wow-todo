@@ -16,7 +16,7 @@
 		>
 			<span
 				v-tooltip="!canMarkAsDone ? $t('task.readOnlyCheckbox') : ''"
-				class="is-inline-flex is-align-items-center"
+				class="quest-check"
 			>
 				<FancyCheckbox
 					:model-value="task.done ?? false"
@@ -27,34 +27,11 @@
 				/>
 			</span>
 
-			<ColorBubble
-				v-if="!showProjectSeparately && projectColor !== '' && currentProject?.id !== task.project_id"
-				:color="projectColor"
-				class="mie-1"
-			/>
-
 			<div
-				:class="{ 'done': task.done, 'show-project': showProject && project}"
+				:class="{ 'done': task.done }"
 				class="tasktext"
 			>
 				<span>
-					<RouterLink
-						v-if="showProject && typeof project !== 'undefined'"
-						v-tooltip="$t('task.detail.belongsToProject', {project: project.title})"
-						:to="{ name: 'project.index', params: { projectId: task.project_id } }"
-						class="task-project mie-1"
-						:class="{'mie-2': task.hex_color !== ''}"
-						@click.stop
-					>
-						{{ project.title }}
-					</RouterLink>
-
-					<ColorBubble
-						v-if="task.hex_color !== ''"
-						:color="getHexColor(task.hex_color)"
-						class="mie-1"
-					/>
-	
 					<span
 						v-if="task.priority"
 						class="is-sr-only"
@@ -84,103 +61,46 @@
 						class="quest-tag is-failed"
 					>({{ $t('task.detail.overdue') }})</span>
 				</span>
-
-				<AssigneeList
-					v-if="!selectable && (task.assignees?.length ?? 0) > 0"
-					:assignees="task.assignees ?? []"
-					:avatar-size="25"
-					class="mis-1"
-					:inline="true"
-				/>
-
-				<Popup
-					v-if="!selectable && task.due_date && +new Date(task.due_date) > 0"
-					placement="bottom-start"
-					:anchor="dueDateTriggerEl"
-					sheet-on-mobile
-					:sheet-title="$t('task.deferDueDate.title')"
-				>
-					<template #trigger="{toggle, isOpen}">
-						<BaseButton
-							ref="dueDateTrigger"
-							v-tooltip="formatDateLong(task.due_date)"
-							class="dueDate"
-							@click.prevent.stop="toggle()"
-						>
-							<OverdueIndicator
-								v-if="isOverdue"
-								class="mie-1"
-							/>
-							<time
-								:datetime="formatISO(task.due_date)"
-								:aria-expanded="isOpen ? 'true' : 'false'"
-							>
-								{{ $t('task.detail.due', {at: dueDateFormatted}) }}
-							</time>
-						</BaseButton>
-					</template>
-					<template #content="{isOpen}">
-						<DeferTask
-							v-if="isOpen"
-							:model-value="task"
-						/>
-					</template>
-				</Popup>
-
-				<span v-if="!selectable">
-					<span
-						v-if="(task.attachments?.length ?? 0) > 0"
-						class="project-task-icon"
-						role="img"
-						:aria-label="$t('task.attributes.attachment', (task.attachments?.length ?? 0))"
-					>
-						<Icon icon="paperclip" />
-					</span>
-					<span
-						v-if="!isEditorContentEmpty((task.description ?? ''))"
-						class="project-task-icon is-mirrored-rtl"
-					>
-						<Icon icon="align-left" />
-					</span>
-					<span
-						v-if="isRepeating"
-						class="project-task-icon"
-					>
-						<Icon icon="history" />
-					</span>
-					<CommentCount
-						:task="task"
-						class="project-task-icon"
-					/>
-				</span>
-
-				<ChecklistSummary
-					v-if="!selectable"
-					:task="task"
-				/>
 			</div>
 
-			<ProgressBar
-				v-if="!selectable && (task.percent_done ?? 0) > 0"
-				:value="(task.percent_done ?? 0) * 100"
-				is-small
-			/>
-
-			<ColorBubble
-				v-if="showProjectSeparately && projectColor !== '' && currentProject?.id !== task.project_id"
-				:color="projectColor"
-				class="mie-1"
-			/>
-
 			<RouterLink
-				v-if="showProjectSeparately && project"
-				v-tooltip="$t('task.detail.belongsToProject', {project: project.title})"
+				v-if="zoneShown && project"
 				:to="{ name: 'project.index', params: { projectId: task.project_id } }"
 				class="task-project"
 				@click.stop
 			>
 				{{ project.title }}
 			</RouterLink>
+
+			<Popup
+				v-if="!selectable && task.due_date && +new Date(task.due_date) > 0"
+				placement="bottom-start"
+				:anchor="dueDateTriggerEl"
+				sheet-on-mobile
+				:sheet-title="$t('task.deferDueDate.title')"
+			>
+				<template #trigger="{toggle, isOpen}">
+					<BaseButton
+						ref="dueDateTrigger"
+						v-tooltip="formatDateLong(task.due_date)"
+						class="dueDate"
+						@click.prevent.stop="toggle()"
+					>
+						<time
+							:datetime="formatISO(task.due_date)"
+							:aria-expanded="isOpen ? 'true' : 'false'"
+						>
+							{{ $t('task.detail.due', {at: dueDateFormatted}) }}
+						</time>
+					</BaseButton>
+				</template>
+				<template #content="{isOpen}">
+					<DeferTask
+						v-if="isOpen"
+						:model-value="task"
+					/>
+				</template>
+			</Popup>
 
 			<BaseButton
 				v-if="!selectable || task.is_favorite"
@@ -191,14 +111,6 @@
 				<span class="is-sr-only">{{
 					task.is_favorite ? $t('task.detail.actions.unfavorite') : $t('task.detail.actions.favorite')
 				}}</span>
-				<Icon
-					v-if="task.is_favorite"
-					icon="star"
-				/>
-				<Icon
-					v-else
-					:icon="['far', 'star']"
-				/>
 			</BaseButton>
 			<slot />
 		</div>
@@ -213,6 +125,7 @@
 						:all-tasks="allTasks"
 						:selectable="selectable"
 						:selected-task-id="selectedTaskId"
+						:hide-zone="hideZone"
 						class="subtask-nested"
 						@select="selectedSubtask => emit('select', selectedSubtask)"
 					/>
@@ -235,19 +148,13 @@ import {ref, watch, onMounted, onBeforeUnmount, computed, inject, provide} from 
 import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 
-import {getHexColor} from '@/helpers/task'
 import type {Task as ITask} from '@/client/generated'
 
 import TaskGlanceTooltip from '@/components/tasks/partials/TaskGlanceTooltip.vue'
 import DeferTask from '@/components/tasks/partials/DeferTask.vue'
-import OverdueIndicator from '@/components/tasks/partials/OverdueIndicator.vue'
-import ChecklistSummary from '@/components/tasks/partials/ChecklistSummary.vue'
-import CommentCount from '@/components/tasks/partials/CommentCount.vue'
 
-import ProgressBar from '@/components/misc/ProgressBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import FancyCheckbox from '@/components/input/FancyCheckbox.vue'
-import ColorBubble from '@/components/misc/ColorBubble.vue'
 import Popup from '@/components/misc/Popup.vue'
 
 
@@ -257,11 +164,9 @@ import {success} from '@/message'
 import {useProjects} from '@/composables/useProjects'
 import {useCurrentProject} from '@/composables/useCurrentProject'
 import {useUpdateTaskMutation, useFavoriteTaskMutation} from '@/client/queries/taskMutations'
-import AssigneeList from '@/components/tasks/partials/AssigneeList.vue'
 import {useIntervalFn} from '@vueuse/core'
 import {playSound} from '@/helpers/wowSound'
 import {difficultyClass as questDifficultyClass, difficultyLabelKey} from '@/helpers/wowDifficulty'
-import {isEditorContentEmpty} from '@/helpers/editorContentEmpty'
 import {TASK_REPEAT_MODES} from '@/types/IRepeatMode'
 import {useGlobalNow} from '@/composables/useGlobalNow'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
@@ -277,6 +182,7 @@ const props = withDefaults(defineProps<{
 	// and the row is a single line: its deadline, party and progress show on the parchment.
 	selectable?: boolean,
 	selectedTaskId?: number,
+	hideZone?: boolean,
 }>(), {
 	selectable: false,
 	selectedTaskId: undefined,
@@ -338,11 +244,11 @@ const favoriteTask = useFavoriteTaskMutation()
 const isLoading = useDelayedLoading(() => updateTask.isPending.value || favoriteTask.isPending.value)
 
 const project = computed(() => projectList.projects[task.value.project_id ?? 0])
-const projectColor = computed(() => project.value?.hex_color ?? '')
 
-const showProjectSeparately = computed(() => !props.showProject
-	&& currentProject.value?.id !== task.value.project_id
-	&& project.value)
+// The zone prints at the end of the line wherever the list mixes quests of several zones.
+// The quest log groups its lines under zone headers instead (`hideZone`).
+const zoneShown = computed(() => !props.hideZone
+	&& (props.showProject || currentProject.value?.id !== task.value.project_id))
 
 const {currentProject} = useCurrentProject()
 
@@ -491,21 +397,26 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
-// A quest log line: the title in its difficulty colour, tags in parentheses,
-// the white highlight bar under the pointer and the gold one on the selected quest.
+// A quest line: the title in its difficulty colour and its tags in parentheses, then the
+// zone in grey and the deadline. The white highlight bar follows the pointer and the gold
+// one marks the selected quest. The line carries no icons, like the game's own lists.
 .task {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: center;
-	padding: .15em .4em;
+	align-items: baseline;
+	gap: 0 .9em;
+	position: relative;
+	padding: .15em .4em .15em 1.6em;
 	min-block-size: 1.7em;
 	cursor: pointer;
 	color: var(--wow-gold);
 	text-shadow: 1px 1px 0 #000000;
 
-	&:hover {
-		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat;
-		background-blend-mode: screen;
+	@media (hover: hover) {
+		&:hover {
+			background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat;
+			background-blend-mode: screen;
+		}
 	}
 
 	&.is-selected {
@@ -526,20 +437,13 @@ defineExpose({
 
 	@media (pointer: coarse) {
 		min-block-size: 2.4em;
+		align-items: center;
 	}
 
-	.tasktext,
-	&.tasktext {
-		text-overflow: ellipsis;
-		word-wrap: break-word;
-		word-break: break-word;
-		display: -webkit-box;
-		hyphens: auto;
-		-webkit-line-clamp: 4;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-
-		flex: 1 0 50%;
+	.tasktext {
+		flex: 1 1 12em;
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
 	}
 
 	.task-link {
@@ -552,10 +456,11 @@ defineExpose({
 	}
 
 	.dueDate {
-		display: inline-block;
-		margin-inline-start: .5em;
-		font-size: .85em;
-		color: var(--wow-header);
+		flex: 0 0 auto;
+		min-inline-size: 8.5em;
+		font-size: .9em;
+		color: var(--wow-white);
+		text-align: end;
 
 		&:focus-visible {
 			box-shadow: none;
@@ -571,56 +476,81 @@ defineExpose({
 	}
 
 	.task-project {
+		flex: 0 0 auto;
 		inline-size: auto;
+		font-size: .9em;
 		color: var(--wow-header);
-		white-space: nowrap;
 
 		&:hover {
 			color: var(--wow-white);
 		}
 	}
 
-	.tasktext :deep(.color-bubble),
-	.tasktext :deep(.avatar-wrapper) {
-		vertical-align: middle;
-		transform: translateY(-1px);
-	}
-
-	.project-task-icon {
-		margin-inline-start: .5em;
-		font-size: .8em;
-		color: var(--wow-header);
-	}
-
+	// The game marks a watched quest with a tick. The tick is also the button that untracks
+	// it; on a line that is not tracked it only shows under the pointer or keyboard focus.
 	.favorite {
-		opacity: 1;
-		text-align: center;
-		inline-size: 1.7em;
-		color: var(--wow-header);
+		flex: 0 0 auto;
+		align-self: center;
+		inline-size: 1.25em;
+		block-size: 1.1em;
+		background: url('#{$wow-textures}/ui/checkbox-check.png') center / 100% 100% no-repeat;
+		opacity: 0;
 
-		&:hover,
 		&.is-favorite {
+			opacity: 1;
+		}
+
+		&:focus-visible {
+			opacity: 1;
+		}
+
+		@at-root .no-wow-assets &::before {
+			content: '\2713';
 			color: var(--wow-gold);
 		}
 	}
 
-	@media(hover: hover) and (pointer: fine) {
-		& .favorite:not(.is-favorite) {
-			opacity: 0;
+	@media (hover: hover) and (pointer: fine) {
+		&:hover .favorite:not(.is-favorite) {
+			opacity: .45;
 		}
+	}
 
-		&:hover .favorite {
+	@media (hover: none) {
+		.favorite:not(.is-favorite) {
+			display: none;
+		}
+	}
+
+	// The game's quest log has no check boxes: a quest is completed with the Complete
+	// button. The box stays for keyboard and pointer users and shows only under focus or
+	// the pointer, in the margin left of the title.
+	.quest-check {
+		position: absolute;
+		inset-block-start: 50%;
+		inset-inline-start: .15em;
+		transform: translateY(-50%);
+		display: inline-flex;
+		opacity: 0;
+
+		&:has(:focus-visible) {
 			opacity: 1;
 		}
 	}
 
-	.favorite:focus {
-		opacity: 1;
+	@media (hover: hover) and (pointer: fine) {
+		&:hover .quest-check {
+			opacity: 1;
+		}
+	}
+
+	@media (hover: none) {
+		.quest-check {
+			display: none;
+		}
 	}
 
 	:deep(.fancy-checkbox) {
-		padding-inline-end: .4em;
-
 		span.fancy-checkbox__content {
 			display: none;
 		}
@@ -629,32 +559,6 @@ defineExpose({
 			inline-size: 1.25em;
 			block-size: 1.1em;
 		}
-
-		// Extend the hit target to >=44x44 without affecting layout (WCAG 2.5.5).
-		.base-checkbox__label {
-			position: relative;
-
-			&::before {
-				content: '';
-				position: absolute;
-				inset-block-start: 50%;
-				inset-inline-start: 50%;
-				min-block-size: 44px;
-				min-inline-size: 44px;
-				block-size: 100%;
-				inline-size: 100%;
-				transform: translate(-50%, -50%);
-			}
-		}
-	}
-
-	span.parent-tasks {
-		color: var(--wow-header);
-		inline-size: auto;
-	}
-
-	.show-project .parent-tasks {
-		padding-inline-start: .25rem;
 	}
 
 	&.loader-container.is-loading:after {
@@ -665,9 +569,11 @@ defineExpose({
 	}
 }
 
-// The quest log line: one row, the title cut with an ellipsis and the tags at the right edge.
+// The quest log line: one row, tags at the right edge. A title too long for the line wraps
+// on a phone, where the frame is narrow, and is cut with an ellipsis in the fixed desktop book.
 .task.is-quest-line {
 	flex-wrap: nowrap;
+	gap: 0 .4em;
 	padding-block: 0;
 	min-block-size: 1.45em;
 
@@ -682,7 +588,7 @@ defineExpose({
 
 		> span {
 			display: flex;
-			align-items: center;
+			align-items: baseline;
 			min-inline-size: 0;
 		}
 	}
@@ -705,39 +611,43 @@ defineExpose({
 	}
 
 	.favorite {
-		inline-size: 1.3em;
-		font-size: .8em;
+		order: -1;
+		position: absolute;
+		inset-inline-start: .15em;
+		inline-size: 1.1em;
+		block-size: 1em;
+	}
+
+	// A tracked line shows its tick in the margin, so the check box yields the spot.
+	&:has(.favorite) .quest-check {
+		display: none;
 	}
 }
 
-// On a phone the row stacks: zone name, title with its tags, then the party, deadline and icons.
-// The checkbox stays level with the zone name.
+.quest-log.is-stacked .task.is-quest-line {
+	padding-block: .2em;
+
+	:deep(.task-glance-trigger) {
+		overflow: visible;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+}
+
+// On a phone the line stacks: the title with its tags, then the zone and the deadline in a
+// smaller second line, the way the friends list prints a second line under a name.
 @media screen and (max-width: $tablet) {
 	.task:not(.is-quest-line) {
-		align-items: flex-start;
 		padding-block: .3em;
 
-		.tasktext > span:first-child {
-			display: block;
+		.tasktext {
+			flex-basis: 100%;
 		}
 
-		.tasktext .task-project {
-			display: block;
+		.task-project,
+		.dueDate {
+			min-inline-size: 0;
 			font-size: .85em;
-		}
-
-		.tasktext .dueDate:first-of-type,
-		.tasktext :deep(.assignees-list) {
-			margin-inline-start: 0;
-		}
-
-		// The overlapping avatars leave no room for the names the list shows on phones.
-		.tasktext :deep(.assignees-list .username) {
-			display: none;
-		}
-
-		.favorite {
-			align-self: center;
 		}
 	}
 }

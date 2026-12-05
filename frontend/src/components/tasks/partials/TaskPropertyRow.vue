@@ -16,9 +16,7 @@
 				class="remove"
 				:aria-label="removeLabel"
 				@click="emit('remove')"
-			>
-				<Icon icon="times" />
-			</BaseButton>
+			/>
 		</dd>
 		<slot name="editor" />
 	</div>
@@ -86,9 +84,24 @@ const emit = defineEmits<{
 		}
 	}
 
-	.remove,
-	:deep(.reminders .remove),
-	:deep(.remove-assignee) {
+	// The small red close button that clears a value.
+	.remove {
+		flex: 0 0 auto;
+		inline-size: wow-px(13);
+		block-size: wow-px(13);
+		margin-inline: .25rem;
+		background: url('#{$wow-textures}/ui/close-up.png') center / 100% 100% no-repeat;
+
+		&:active {
+			background-image: url('#{$wow-textures}/ui/close-down.png');
+		}
+
+		@at-root .no-wow-assets &::before {
+			content: '×';
+		}
+	}
+
+	:deep(.reminders .remove) {
 		color: var(--wow-header);
 		line-height: 1;
 		padding: .25rem;

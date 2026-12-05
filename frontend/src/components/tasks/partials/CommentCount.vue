@@ -1,3 +1,4 @@
+<!-- A quest's comment count in lists and tooltips: the gossip speech bubble and the number, gold while unread. -->
 <template>
 	<span
 		v-if="task.comment_count && task.comment_count > 0"
@@ -7,7 +8,11 @@
 		role="img"
 		:aria-label="tooltip"
 	>
-		<Icon :icon="['far', 'comments']" />
+		<img
+			class="comment-count-icon"
+			:src="'/wow/textures/gossipframe/gossipgossipicon.png'"
+			alt=""
+		>
 		<span class="comment-count-badge">{{ task.comment_count }}</span>
 		<span
 			v-if="task.is_unread"
@@ -39,29 +44,27 @@ const tooltip = computed(() => t('task.attributes.comment', props.task.comment_c
 	font-size: 0.875rem;
 	color: var(--text-muted);
 
+	.comment-count-icon {
+		inline-size: 1em;
+		block-size: 1em;
+	}
+
 	.comment-count-badge {
-		font-weight: 600;
 		font-size: 0.75rem;
 		line-height: 1;
 	}
 
-	&:hover {
-		color: var(--primary);
-	}
-
 	&.is-unread {
-		font-weight: 600;
-		color: var(--primary);
+		color: var(--wow-gold);
 
 		.unread-indicator {
 			display: inline-block;
 			inline-size: 0.375rem;
 			block-size: 0.375rem;
-			background-color: var(--primary);
+			background-color: var(--wow-gold);
 			border-radius: 50%;
 			margin-inline-start: 0.125rem;
 		}
 	}
 }
 </style>
-

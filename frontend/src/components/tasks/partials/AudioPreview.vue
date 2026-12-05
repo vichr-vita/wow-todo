@@ -1,3 +1,4 @@
+<!-- Plays an audio quest item inline: a small gold "Play" label until the file is loaded, then the player. -->
 <template>
 	<audio
 		v-if="blobUrl"
@@ -15,8 +16,7 @@
 		:loading="loading"
 		:aria-label="$t('task.attachment.playFile', {file: attachment.file?.name})"
 		class="audio-play"
-		icon="play"
-		variant="secondary"
+		variant="tertiary"
 		:shadow="false"
 		@click="loadAudio()"
 	>
@@ -134,14 +134,16 @@ defineExpose({play})
 
 <style scoped lang="scss">
 .audio-player {
+	display: block;
 	inline-size: 100%;
 	max-inline-size: 30rem;
-	block-size: 2.5rem;
-	margin-block: 0 1em;
+	block-size: 2rem;
+	color-scheme: dark;
 }
 
 .audio-play {
-	max-inline-size: 30rem;
-	margin-block: 0 1em;
+	min-block-size: 0;
+	padding: 0;
+	font-size: .8em;
 }
 </style>

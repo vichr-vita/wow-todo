@@ -1,3 +1,4 @@
+<!-- The related quests of a quest, grouped by kind and printed as quest log lines, with the form to add one. -->
 <template>
 	<div class="task-relations">
 		<XButton
@@ -5,13 +6,13 @@
 			id="showRelatedTasksFormButton"
 			v-tooltip="$t('task.relation.add')"
 			:aria-label="$t('task.relation.add')"
+			:aria-expanded="showNewRelationForm"
 			class="is-pulled-end add-task-relation-button d-print-none"
-			:class="{'is-active': showNewRelationForm}"
-			variant="secondary"
-			icon="plus"
 			:shadow="false"
 			@click="showNewRelationForm = !showNewRelationForm"
-		/>
+		>
+			{{ $t('task.relation.addShort') }}
+		</XButton>
 		<transition-group name="fade">
 			<template v-if="editEnabled && showCreate">
 				<label
@@ -22,14 +23,13 @@
 					<CustomTransition name="fade">
 						<span
 							v-if="isSaving"
-							class="is-inline-flex"
+							class="save-status"
 						>
-							<span class="loader is-inline-block mie-2" />
 							{{ $t('misc.saving') }}
 						</span>
 						<span
 							v-else-if="saved"
-							class="has-text-success"
+							class="save-status"
 						>
 							{{ $t('misc.saved') }}
 						</span>
@@ -141,7 +141,6 @@
 									{{ projectList.projects[task.project_id ?? 0]?.title }} >
 								</span>
 							</span>
-							<span class="task-identifier">{{ getTaskIdentifier(task) }}</span>
 							{{ task.title }}
 						</RouterLink>
 					</div>
@@ -154,7 +153,7 @@
 							other_task_id: task.id
 						})"
 					>
-						<Icon icon="trash-alt" />
+						{{ $t('task.relation.remove') }}
 					</BaseButton>
 				</div>
 			</div>
@@ -380,25 +379,26 @@ async function toggleTaskDone(task: ITask) {
 </script>
 
 <style lang="scss" scoped>
+// Sits beside the section heading the detail view prints above this component.
 .add-task-relation-button {
-	margin-block-start: -3rem;
+	margin-block-start: -2.75rem;
+}
 
-	svg {
-		transition: transform $transition;
-	}
-
-	&.is-active svg {
-		transform: rotate(45deg);
-	}
+.save-status {
+	margin-inline-start: .5rem;
+	color: var(--text-muted);
+	font-size: .75rem;
+	font-weight: normal;
 }
 
 .different-project {
-	color: var(--grey-500);
+	color: var(--text-muted);
 	inline-size: auto;
 }
 
+// The search results show the identifier to tell quests with the same title apart.
 .task-identifier {
-	color: var(--grey-500);
+	color: var(--text-muted);
 	margin-inline-end: .35rem;
 }
 
@@ -408,46 +408,40 @@ async function toggleTaskDone(task: ITask) {
 }
 
 .tasks {
-	padding: .5rem;
+	padding: .2rem 0 .5rem;
 }
 
+// One quest log line: the done box, the quest title, and a small text link to remove it.
 .task {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: baseline;
 	justify-content: space-between;
-	padding: .75rem;
-	transition: background-color $transition;
-	border-radius: $radius;
-
-	&:hover {
-		background-color: var(--grey-200);
-	}
+	column-gap: .75rem;
+	padding: .15rem 0;
 
 	a {
 		color: var(--text);
-		transition: color ease $transition-duration;
 
-		&:hover {
-			color: var(--grey-900);
+		&:hover,
+		&:focus-visible {
+			color: var(--link);
 		}
 	}
-
 }
 
 .remove {
-	text-align: center;
-	color: var(--danger);
-	opacity: 0;
-	transition: opacity $transition;
-}
+	color: var(--text-muted);
+	font-size: .75rem;
 
-.task:hover .remove {
-	opacity: 1;
+	&:hover,
+	&:focus-visible {
+		color: var(--link);
+	}
 }
 
 .none {
-	font-style: italic;
-	text-align: center;
+	color: var(--text-muted);
 }
 
 :deep(.multiselect .search-results button) {

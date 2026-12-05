@@ -1,18 +1,17 @@
+<!--
+	The party of a quest as a line of names, the way a roster prints them. With
+	`can-remove` every name carries the small red close button that takes the member out.
+-->
 <script setup lang="ts" generic="T extends IUser">
 import type {User as IUser} from '@/client/generated'
 import BaseButton from '@/components/base/BaseButton.vue'
-import User from '@/components/misc/User.vue'
+import {getDisplayName} from '@/helpers/user'
 
 withDefaults(defineProps<{
 	assignees: T[],
 	disabled?: boolean,
-	avatarSize?: number,
-	inline?: boolean,
-	/** add this boolean prop to enable removal of assignees */
 	canRemove?: boolean,
 }>(), {
-	avatarSize: 30,
-	inline: false,
 	canRemove: false,
 })
 
@@ -22,31 +21,19 @@ defineEmits<{
 </script>
 
 <template>
-	<div
-		class="assignees-list"
-		:class="{'is-inline': inline}"
-	>
+	<div class="assignees-list">
 		<span
 			v-for="user in assignees"
 			:key="user.id"
 			class="assignee"
 		>
-			<User
-				:key="'user'+user.id"
-				:avatar-size="avatarSize"
-				:show-username="true"
-				:user="user"
-				:class="{'m-2': canRemove && !disabled}"
-			/>
+			<span class="assignee-name">{{ getDisplayName(user) }}</span>
 			<BaseButton
 				v-if="canRemove && !disabled"
-				:key="'delete'+user.id"
 				class="remove-assignee"
-				:aria-label="$t('task.detail.removeAssignee', {user: user.name || user.username})"
+				:aria-label="$t('task.detail.removeAssignee', {user: getDisplayName(user)})"
 				@click="$emit('remove', user)"
-			>
-				<Icon icon="times" />
-			</BaseButton>
+			/>
 		</span>
 	</div>
 </template>
@@ -54,65 +41,39 @@ defineEmits<{
 <style scoped lang="scss">
 .assignees-list {
 	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .1rem .6rem;
 
-	&:hover .assignee:not(:first-child) {
-		margin-inline-start: -0.5rem;
-	}
-
-	// Hide usernames on desktop, show on mobile
-	:deep(.user .username) {
-		@media screen and (min-width: $tablet) {
-			display: none;
-		}
-
-	}
-
-	:deep(.user) {
-		display: flex;
-		align-content: center;
-  		align-items: center;
-  		gap: .5rem;
-	}
-
-	:deep(.user > .username) {
-		font-size: .75rem;
-	}
-
-	&.is-inline {
-		:deep(.user) {
-			display: inline;
-			text-wrap: nowrap;
-		}
+	&:empty {
+		display: none;
 	}
 }
 
 .assignee {
-	position: relative;
-	transition: all $transition;
+	display: inline-flex;
+	align-items: center;
+	gap: .3rem;
+	color: var(--wow-white);
+}
 
-	&:not(:first-child) {
-		margin-inline-start: -1rem;
-	}
-
-	:deep(.user img) {
-		border: 2px solid var(--white);
-		margin-inline-end: 0;
-	}
+.assignee-name {
+	overflow-wrap: anywhere;
 }
 
 .remove-assignee {
-	position: absolute;
-	inset-block-start: 4px;
-	inset-inline-start: 2px;
-	color: var(--danger);
-	background: var(--white);
-	display: block;
-	border-radius: 100%;
-	font-size: .75rem;
-	inline-size: 18px;
-	block-size: 18px;
-	// Only needs to beat the overlapping sibling avatars, so keep it low enough
-	// for popups like the bucket dropdown (z-index 20) to paint above it.
-	z-index: 1;
+	flex: 0 0 auto;
+	inline-size: wow-px(13);
+	block-size: wow-px(13);
+	background: url('#{$wow-textures}/ui/close-up.png') center / 100% 100% no-repeat;
+
+	&:active {
+		background-image: url('#{$wow-textures}/ui/close-down.png');
+	}
+
+	@at-root .no-wow-assets &::before {
+		content: '×';
+		color: var(--wow-red);
+	}
 }
 </style>

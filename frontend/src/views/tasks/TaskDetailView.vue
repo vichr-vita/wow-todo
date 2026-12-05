@@ -156,9 +156,6 @@
 								class="content details mbe-0"
 							>
 								<h2 class="task-section-title">
-									<span class="icon is-grey">
-										<Icon icon="sitemap" />
-									</span>
 									{{ $t('task.attributes.relatedTasks') }}
 								</h2>
 								<RelatedTasks
@@ -177,9 +174,6 @@
 								class="content details"
 							>
 								<h2 class="task-section-title">
-									<span class="icon is-grey">
-										<Icon icon="list" />
-									</span>
 									{{ $t('task.detail.move') }}
 								</h2>
 								<div class="field has-addons">
@@ -216,16 +210,22 @@
 						@click="scrollToBottom"
 					/>
 
-					<div
-						v-if="canWrite"
-						class="quest-frame__actions is-text d-print-none"
-					>
+					<div class="quest-frame__actions is-text d-print-none">
 						<XButton
+							v-if="canWrite"
 							v-shortcut="SHORTCUTS.taskDetail.done"
 							class="button--mark-done"
 							@click="toggleTaskDone()"
 						>
 							{{ task.done ? $t('project.list.reopen') : $t('task.attributes.done') }}
+						</XButton>
+						<!-- Stacked layout only: the right hand slot of the quest frame, where Decline sits. -->
+						<XButton
+							class="leave-button"
+							data-sound="quest-log-close"
+							@click="isModal ? $emit('close') : goBack()"
+						>
+							{{ $t('misc.close') }}
 						</XButton>
 					</div>
 				</section>
@@ -241,6 +241,12 @@
 					<p class="quest-frame__title">
 						{{ $t('project.list.details') }}
 					</p>
+					<BaseButton
+						class="quest-frame__close d-print-none"
+						:aria-label="$t('task.detail.closeTaskDetail')"
+						data-sound="quest-log-close"
+						@click="isModal ? $emit('close') : goBack()"
+					/>
 
 					<div
 						v-if="canWrite"
@@ -488,11 +494,6 @@
 									@click="repeatEditorOpen = !repeatEditorOpen"
 								>
 									{{ repeatSummary }}
-									<Icon
-										v-if="canWrite"
-										icon="chevron-down"
-										class="chevron"
-									/>
 								</BaseButton>
 								<template #editor>
 									<div
@@ -1438,8 +1439,13 @@ function setRelatedTasksActive() {
 	min-block-size: wow-px(25);
 	margin: wow-px(4) wow-px(14) 0 wow-px(16);
 
+	// Stacked, the parchment frame has a button slot at each end: Complete left, Close right.
 	&.is-text {
-		justify-content: flex-end;
+		justify-content: space-between;
+	}
+
+	.leave-button {
+		margin-inline-start: auto;
 	}
 
 	:deep(.button) {
@@ -1499,8 +1505,12 @@ function setRelatedTasksActive() {
 		}
 	}
 
+	// Side by side the two pages share one frame, so the details page has no title bar
+	// of its own and the text page keeps only its corner close box.
 	.quest-frame__details-page .quest-frame__portrait,
-	.quest-frame__details-page .quest-frame__title {
+	.quest-frame__details-page .quest-frame__title,
+	.quest-frame__details-page .quest-frame__close,
+	.leave-button {
 		display: none;
 	}
 
@@ -1662,18 +1672,8 @@ function setRelatedTasksActive() {
 	color: var(--text);
 	transition: background-color $transition;
 
-	.chevron {
-		inline-size: .625rem;
-		color: var(--grey-400);
-		transition: transform 200ms ease;
-	}
-
 	&:not(:disabled):hover {
 		background: var(--scheme-main);
-	}
-
-	.is-expanded & .chevron {
-		transform: rotate(180deg);
 	}
 }
 
@@ -1798,90 +1798,41 @@ function setRelatedTasksActive() {
 }
 
 .property-assignees > dd {
-	// 1px border + .25rem padding + 1.375rem avatar = the other rows' 2rem controls.
 	.edit-assignees {
 		:deep(.input-wrapper) {
-			gap: .25rem;
-			margin-block: .1rem;
+			gap: .25rem .6rem;
 			padding: .25rem .5rem;
 		}
 
 		:deep(input) {
-			block-size: 1.375rem;
 			padding: 0;
 		}
-	}
-
-	// The placeholder alone keeps the other rows' text inset.
-	.edit-assignees.has-assignees :deep(.input-wrapper) {
-		padding-inline-start: .25rem;
 	}
 
 	// Read-only list, without the Multiselect wrapper.
 	> .assignees-list {
 		min-block-size: 2rem;
-		margin-block: .1rem;
-		// The editable field's border + padding.
-		padding-inline: calc(.25rem + 1px);
-		align-items: center;
+		padding-inline: calc(.5rem + 1px);
 	}
 }
 
-.property-assignees > :deep(dd .assignees-list) {
-	flex-wrap: wrap;
-	gap: .25rem;
-	transition: margin-inline-start $transition;
-
-	// Otherwise the wrapper's gap still pushes the input away.
-	&:empty {
-		display: none;
-	}
-
-	.assignee {
-		// The task view's `*` opacity transition overrides AssigneeList's.
-		transition: margin-inline-start $transition;
-
-		&:not(:first-child) {
-			margin-inline-start: 0;
-		}
-	}
-
-	.avatar-wrapper {
-		margin-inline-end: 0;
-	}
-
-	.avatar {
-		inline-size: 1.375rem;
-		block-size: 1.375rem;
-	}
-
-	.remove-assignee {
-		inset-block-start: -.25rem;
-		inset-inline: auto -.25rem;
-		inline-size: .75rem;
-		block-size: .75rem;
-		padding: 0;
-		font-size: .5rem;
-		box-shadow: var(--shadow-sm);
-	}
-
-	.user {
-		margin: 0;
-	}
-
-	.username {
-		display: none;
-	}
+// At rest a property reads as a plain value, like a line of the character sheet;
+// its edit box and prompt appear on hover and focus.
+.property > dd .multiselect :deep(.input-wrapper:not(:focus-within, :hover)),
+.property > :deep(dd .select select:not(:focus, :hover)) {
+	border-image-source: none;
+	background: transparent;
 }
 
-@media (hover: hover) {
-	// The list's margin offsets the avatars', so a wrapped line doesn't start outside the field.
-	.property-assignees:not(:hover, :focus-within) > :deep(dd .assignees-list) {
-		margin-inline-start: calc(.4375rem + .25rem);
+// A set party or tag list keeps its (empty) search box on the same line until it is used.
+.property.is-set > dd .multiselect :deep(.input-wrapper:not(:focus-within) input) {
+	flex-basis: 1rem;
+	min-inline-size: 1rem;
+	// The shadow would still print a transparent placeholder.
+	text-shadow: none;
 
-		.assignee {
-			margin-inline-start: calc(-.4375rem - .25rem);
-		}
+	&::placeholder {
+		color: transparent;
 	}
 }
 

@@ -1,47 +1,21 @@
+<!-- The quest items of a quest detail: each attachment is a reward item slot with its name plate, as in the QuestFrame reward box. -->
 <template>
 	<div class="attachments">
 		<h2 class="task-section-title attachments-heading">
 			<button
 				class="attachments-toggle"
+				:class="{'is-collapsed': collapsed}"
 				:aria-expanded="!collapsed"
 				aria-controls="attachments-body"
+				data-sound="click"
 				@click="collapsed = !collapsed"
 			>
-				<span class="icon is-grey">
-					<Icon icon="paperclip" />
-				</span>
 				{{ $t('task.attachment.title') }}
 				<span
-					v-if="attachments.length > 0"
+					v-if="collapsed && attachments.length > 0"
 					class="attachments-count"
-				>
-					{{ attachments.length }}
-				</span>
-				<Icon
-					icon="chevron-down"
-					class="attachments-chevron"
-					:class="{'is-collapsed': collapsed}"
-				/>
+				>({{ attachments.length }})</span>
 			</button>
-			<span
-				v-if="!collapsed && attachments.length > 0"
-				class="view-mode-switch"
-				role="group"
-				:aria-label="$t('task.attachment.viewMode')"
-			>
-				<BaseButton
-					v-for="mode in VIEW_MODES"
-					:key="mode.value"
-					v-tooltip="$t(mode.label)"
-					:aria-label="$t(mode.label)"
-					:aria-pressed="viewMode === mode.value"
-					class="view-mode-button"
-					:class="{'is-active': viewMode === mode.value}"
-					@click="viewMode = mode.value"
-				>
-					<Icon :icon="mode.icon" />
-				</BaseButton>
-			</span>
 		</h2>
 
 		<input
@@ -55,6 +29,7 @@
 
 		<ProgressBar
 			v-if="uploadBatch !== null"
+			class="upload-bar"
 			:value="uploadProgress"
 			:aria-label="$t('task.attachment.upload')"
 			is-primary
@@ -65,110 +40,82 @@
 				<div
 					v-if="attachments.length > 0"
 					class="files"
-					:class="`is-${viewMode}`"
 				>
 					<div
 						v-for="a in attachments"
 						:key="a.id"
 						class="attachment"
 					>
+						<!-- Redundant mouse-only click target; the real control is button.attachment-open. -->
 						<button
-							class="preview-open"
+							class="item-slot"
 							tabindex="-1"
 							aria-hidden="true"
 							@click="viewOrDownload(a)"
 						>
-							<FilePreview
-								class="attachment-preview"
-								:model-value="a"
-							/>
+							<FilePreview :model-value="a" />
 						</button>
-						<div class="attachment-info-column">
+						<div class="item-plate">
 							<button
 								v-tooltip="attachmentMetaTooltip(a)"
 								class="attachment-open"
 								@click="viewOrDownload(a)"
 							>
 								<span class="filename">{{ a.file?.name }}</span>
-								<span
-									v-if="task.cover_image_attachment_id === a.id"
-									class="is-task-cover"
-								>
-									{{ $t('task.attachment.usedAsCover') }}
-								</span>
 							</button>
-							<AudioPreview
-								v-if="viewMode !== 'gallery' && canPreviewAudio(a)"
-								:ref="el => setAudioPlayerRef(a, el)"
-								:attachment="a"
-							/>
-						</div>
-						<span class="attachment-size">
-							{{ getHumanSize(a.file?.size ?? 0) }}
-						</span>
-						<span class="attachment-created">
-							<User
-								:user="a.created_by ?? {}"
-								:avatar-size="20"
-								:show-username="false"
-								:is-inline="true"
-							/>
-							<span
-								v-tooltip="formatDateLong(a.created)"
-								class="attachment-date"
-							>
-								{{ formatDisplayDate(a.created) }}
+							<span class="attachment-meta">
+								{{ getHumanSize(a.file?.size ?? 0) }}<template v-if="task.cover_image_attachment_id === a.id">
+									· <span class="is-task-cover">{{ $t('task.attachment.usedAsCover') }}</span>
+								</template>
 							</span>
-						</span>
-						<p class="attachment-actions">
-							<BaseButton
-								v-tooltip="$t('task.attachment.downloadTooltip')"
-								:aria-label="$t('task.attachment.downloadTooltip')"
-								class="attachment-info-meta-button"
-								@click.prevent.stop="download(a)"
+							<Dropdown
+								class="attachment-menu"
+								:title="a.file?.name"
+								:trigger-label="$t('task.attachment.menu', {file: a.file?.name})"
 							>
-								<Icon icon="download" />
-							</BaseButton>
-							<BaseButton
-								v-tooltip="$t('task.attachment.copyUrlTooltip')"
-								:aria-label="$t('task.attachment.copyUrlTooltip')"
-								class="attachment-info-meta-button"
-								@click.stop="copyUrl(a)"
-							>
-								<Icon icon="copy" />
-							</BaseButton>
-							<BaseButton
-								v-if="editEnabled"
-								v-tooltip="$t('task.attachment.deleteTooltip')"
-								:aria-label="$t('task.attachment.deleteTooltip')"
-								class="attachment-info-meta-button"
-								@click.prevent.stop="setAttachmentToDelete(a)"
-							>
-								<Icon icon="trash-alt" />
-							</BaseButton>
-							<BaseButton
-								v-if="editEnabled && canPreviewImage(a)"
-								v-tooltip="task.cover_image_attachment_id === a.id
-									? $t('task.attachment.unsetAsCover')
-									: $t('task.attachment.setAsCover')"
-								:aria-label="task.cover_image_attachment_id === a.id
-									? $t('task.attachment.unsetAsCover')
-									: $t('task.attachment.setAsCover')"
-								class="attachment-info-meta-button"
-								@click.prevent.stop="setCoverImage(task.cover_image_attachment_id === a.id ? null : a)"
-							>
-								<Icon :icon="task.cover_image_attachment_id === a.id ? 'eye-slash' : 'eye'" />
-							</BaseButton>
-						</p>
+								<template #default="{close}">
+									<DropdownItem
+										v-if="previewKind(a) !== null || canPreviewAudio(a)"
+										@click="close(); viewOrDownload(a)"
+									>
+										{{ $t('task.attachment.open') }}
+									</DropdownItem>
+									<DropdownItem @click="close(); download(a)">
+										{{ $t('task.attachment.download') }}
+									</DropdownItem>
+									<DropdownItem @click="close(); copyUrl(a)">
+										{{ $t('task.attachment.copyLink') }}
+									</DropdownItem>
+									<DropdownItem
+										v-if="editEnabled && canPreviewImage(a)"
+										@click="close(); setCoverImage(task.cover_image_attachment_id === a.id ? null : a)"
+									>
+										{{ task.cover_image_attachment_id === a.id
+											? $t('task.attachment.unsetAsCover')
+											: $t('task.attachment.setAsCover') }}
+									</DropdownItem>
+									<DropdownItem
+										v-if="editEnabled"
+										@click="close(); setAttachmentToDelete(a)"
+									>
+										{{ $t('task.attachment.delete') }}
+									</DropdownItem>
+								</template>
+							</Dropdown>
+						</div>
+						<AudioPreview
+							v-if="canPreviewAudio(a)"
+							:ref="el => setAudioPlayerRef(a, el)"
+							class="attachment-audio"
+							:attachment="a"
+						/>
 					</div>
 				</div>
 
 				<XButton
 					v-if="editEnabled"
 					:aria-disabled="loading || undefined"
-					class="mbe-4"
-					icon="cloud-upload-alt"
-					variant="secondary"
+					class="upload-button"
 					:shadow="false"
 					@click="openFilePicker()"
 				>
@@ -184,14 +131,9 @@
 				:class="{hidden: !showDropzone}"
 				class="dropzone"
 			>
-				<div class="drop-hint">
-					<div class="icon">
-						<Icon icon="cloud-upload-alt" />
-					</div>
-					<div class="hint">
-						{{ $t('task.attachment.drop') }}
-					</div>
-				</div>
+				<p class="drop-hint">
+					{{ $t('task.attachment.drop') }}
+				</p>
 			</div>
 		</Teleport>
 
@@ -249,11 +191,7 @@
 				class="video-preview-error"
 			>
 				<p>{{ $t('misc.videoLoadFailed') }}</p>
-				<XButton
-					icon="download"
-					variant="secondary"
-					@click="downloadVideoPreview"
-				>
+				<XButton @click="downloadVideoPreview">
 					{{ $t('misc.download') }}
 				</XButton>
 			</div>
@@ -274,10 +212,10 @@
 import {ref, computed, nextTick, watch, onMounted, onBeforeUnmount, type ComponentPublicInstance} from 'vue'
 import {useDropZone, useStorage} from '@vueuse/core'
 
-import User from '@/components/misc/User.vue'
 import ProgressBar from '@/components/misc/ProgressBar.vue'
 import Loading from '@/components/misc/Loading.vue'
-import BaseButton from '@/components/base/BaseButton.vue'
+import Dropdown from '@/components/misc/Dropdown.vue'
+import DropdownItem from '@/components/misc/DropdownItem.vue'
 import Expandable from '@/components/base/Expandable.vue'
 
 import {useUploadAttachmentsMutation, useDeleteAttachmentMutation} from '@/client/queries/attachments'
@@ -286,7 +224,7 @@ import {getDisplayName} from '@/helpers/user'
 import type {TaskAttachment as IAttachment} from '@/client/generated'
 import type {Task as ITask} from '@/client/generated'
 
-import {formatDateLong, formatDisplayDate} from '@/helpers/time/formatDate'
+import {formatDateLong} from '@/helpers/time/formatDate'
 import {downloadAttachment, fetchAttachmentUrl, generateAttachmentUrl, releaseAttachmentUrl} from '@/helpers/attachments'
 import {downloadBlob} from '@/helpers/downloadBlob'
 import {getHumanSize} from '@/helpers/getHumanSize'
@@ -334,15 +272,7 @@ const {t} = useI18n({useScope: 'global'})
 
 const attachments = computed(() => props.task.attachments ?? [])
 
-type ViewMode = 'detailed' | 'list' | 'gallery'
-const VIEW_MODES = [
-	{value: 'detailed', icon: 'table-list', label: 'task.attachment.viewDetailed'},
-	{value: 'list', icon: 'list', label: 'task.attachment.viewList'},
-	{value: 'gallery', icon: 'th', label: 'task.attachment.viewGallery'},
-] as const satisfies readonly {value: ViewMode, icon: string, label: string}[]
-
 const collapsed = useStorage('taskAttachmentsCollapsed', false)
-const viewMode = useStorage<ViewMode>('taskAttachmentsViewMode', 'detailed')
 const uploadMutation = useUploadAttachmentsMutation()
 const deleteMutation = useDeleteAttachmentMutation()
 const uploadBatch = ref<{
@@ -674,352 +604,216 @@ defineExpose({openFilePicker})
 	input[type="file"] {
 		display: none;
 	}
-
-	@media screen and (max-width: $tablet) {
-		.button {
-			inline-size: 100%;
-		}
-	}
 }
 
-.attachments-heading {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: .5rem;
-}
-
+// The quest log's collapse button: a minus before an open header, a plus before a closed one.
 .attachments-toggle {
-	display: flex;
+	display: inline-flex;
 	align-items: center;
-	gap: .25rem;
+	gap: .35em;
 	padding: 0;
 	border: 0;
 	background: transparent;
 	color: inherit;
 	font: inherit;
+	text-align: start;
 	cursor: pointer;
+
+	&::before {
+		content: '';
+		flex: 0 0 auto;
+		inline-size: wow-px(14);
+		block-size: wow-px(14);
+		background: url('#{$wow-textures}/buttons/ui-minusbutton-up.png') center / 100% 100% no-repeat;
+	}
+
+	&.is-collapsed::before {
+		background-image: url('#{$wow-textures}/buttons/ui-plusbutton-up.png');
+	}
+
+	&:hover::before {
+		filter: brightness(1.25);
+	}
+
+	@at-root .no-wow-assets &::before {
+		content: '-';
+		background: none;
+	}
+
+	@at-root .no-wow-assets &.is-collapsed::before {
+		content: '+';
+	}
 }
 
 .attachments-count {
-	padding: 0 .4rem;
-	border-radius: $radius;
-	background: var(--grey-200);
-	color: var(--grey-700);
-	font-size: .75rem;
-	font-weight: normal;
+	font-size: .7em;
 }
 
-.attachments-chevron {
-	font-size: .75rem;
-	color: var(--grey-500);
-	transition: transform $transition;
-
-	&.is-collapsed {
-		transform: rotate(-90deg);
-	}
+.upload-bar {
+	display: block;
+	inline-size: 100%;
+	max-inline-size: 20rem;
+	margin: 0 0 .75rem;
 }
 
-.view-mode-switch {
-	display: flex;
-	gap: .25rem;
-	font-size: .9rem;
-}
-
-.view-mode-button {
-	padding: .25rem .4rem;
-	border-radius: $radius;
-	color: var(--grey-500);
-
-	&:hover,
-	&.is-active {
-		color: var(--text);
-		background: var(--grey-200);
-	}
-}
-
+// Reward items: two plates a row where the parchment is wide enough, one on a phone.
 .files {
-	margin-block-end: 1rem;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+	gap: .5rem .75rem;
+	margin-block-end: .75rem;
 }
 
 .attachment {
-	border-radius: $radius;
-	transition: background-color $transition;
-
-	&:hover,
-	&:focus-within {
-		background-color: var(--grey-200);
-	}
-}
-
-// Redundant mouse-only click target; the real control is button.attachment-open.
-.preview-open {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	overflow: hidden;
-	padding: 0;
-	border: 0;
-	border-radius: $radius;
-	background: var(--grey-100);
-	cursor: pointer;
-
-	:deep(img) {
-		block-size: 100%;
-	}
-}
-
-.attachment-info-column {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	min-inline-size: 0;
-}
-
-.attachment-open {
-	display: flex;
-	align-items: center;
-	gap: .25rem;
-	inline-size: 100%;
-	min-inline-size: 0;
-	padding: 0;
-	border: 0;
-	background: transparent;
-	color: var(--text);
-	font: inherit;
-	font-weight: bold;
-	text-align: start;
-	cursor: pointer;
-}
-
-.filename {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	min-inline-size: 0;
-}
-
-.attachment-size,
-.attachment-created,
-.attachment-actions {
-	color: var(--grey-500);
-	font-size: .85rem;
-	white-space: nowrap;
-}
-
-.attachment-created {
-	display: flex;
-	align-items: center;
-	gap: .25rem;
-
-	:deep(.avatar-wrapper) {
-		margin-inline-end: 0;
-	}
-}
-
-.attachment-actions {
-	display: flex;
-	margin: 0;
-}
-
-.attachment-info-meta-button {
-	color: var(--link);
-	padding: .25rem;
-}
-
-.files.is-detailed .attachment {
 	display: grid;
-	grid-template-columns: 9rem auto 1fr;
-	grid-template-rows: auto auto auto 1fr;
+	grid-template-columns: wow-px(39) minmax(0, 1fr);
 	grid-template-areas:
-		"preview name name"
-		"preview created size"
-		"preview audio audio"
-		"preview actions actions";
-	align-items: center;
-	padding: .5rem;
-
-	.preview-open {
-		grid-area: preview;
-		display: block;
-		overflow: visible;
-		inline-size: 8rem;
-		block-size: 5.2rem;
-		background: transparent;
-	}
-
-	// lets the name and audio player take their own grid areas
-	.attachment-info-column {
-		display: contents;
-	}
-
-	.attachment-open {
-		grid-area: name;
-		min-block-size: 2rem;
-	}
-
-	.filename {
-		white-space: normal;
-		word-break: break-all;
-	}
-
-	.attachment-created,
-	.attachment-size,
-	.attachment-actions {
-		font-size: .9rem;
-	}
-
-	.attachment-created {
-		grid-area: created;
-		padding-inline-end: .25rem;
-	}
-
-	.attachment-date {
-		display: none;
-	}
-
-	.attachment-size {
-		grid-area: size;
-	}
-
-	.audio-player,
-	.audio-play {
-		grid-area: audio;
-		justify-self: start;
-	}
-
-	.attachment-actions {
-		grid-area: actions;
-		align-self: start;
-		margin-block-start: .25rem;
-	}
+		"slot plate"
+		"audio audio";
+	align-items: stretch;
+	min-inline-size: 0;
 }
 
-.files.is-list {
-	display: grid;
-	grid-template-columns: 2.5rem minmax(0, 1fr) auto auto auto;
-	column-gap: .75rem;
+// The item button: the icon framed by the action bar slot border, which is drawn
+// larger than the icon so its bevel sits around it.
+.item-slot {
+	grid-area: slot;
+	position: relative;
+	inline-size: wow-px(39);
+	block-size: wow-px(39);
+	padding: 0;
+	border: 0;
+	background: #000000;
+	cursor: pointer;
 
-	.attachment {
-		display: grid;
-		grid-column: 1 / -1;
-		grid-template-columns: subgrid;
-		align-items: center;
-		padding: .25rem .5rem;
-
-		& + .attachment {
-			border-block-start: 1px solid var(--grey-200);
-		}
+	&::after {
+		content: '';
+		position: absolute;
+		inset: calc(#{wow-px(39)} * -13 / 37);
+		background: url('#{$wow-textures}/buttons/ui-quickslot2.png') center / 100% 100% no-repeat;
+		pointer-events: none;
 	}
 
-	.preview-open {
-		inline-size: 2.5rem;
-		block-size: 2.5rem;
-
-		:deep(.icon-wrapper svg) {
-			font-size: 1.25rem;
-		}
+	&:hover::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		background: url('#{$wow-textures}/buttons/buttonhilight-square.png') center / 100% 100% no-repeat;
+		mix-blend-mode: screen;
+		pointer-events: none;
 	}
 
-	.attachment-size {
-		text-align: end;
-	}
+	@at-root .no-wow-assets & {
+		border: 1px solid var(--wow-metal);
 
-	@media screen and (max-width: $tablet) {
-		grid-template-columns: 2.5rem minmax(0, 1fr) auto;
-
-		.attachment-size,
-		.attachment-created {
+		&::after {
 			display: none;
 		}
 	}
 }
 
-.files.is-gallery {
+// The dark name plate beside the item: name in white, size in gray, menu arrow at the end.
+.item-plate {
+	grid-area: plate;
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
-	gap: .75rem;
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-areas:
+		"name menu"
+		"meta menu";
+	align-items: center;
+	align-content: center;
+	column-gap: wow-px(4);
+	min-inline-size: 0;
+	min-block-size: wow-px(39);
+	padding: 0 wow-px(2) 0 wow-px(6);
+	border-style: solid;
+	border-color: transparent;
+	border-width: wow-px(4);
+	border-image: url('#{$wow-textures}/ui/item-name-frame.png') 6 fill stretch;
+	font-family: $wow-font;
+	font-size: .85em;
+	line-height: 1.2;
+	text-shadow: 1px 1px 0 #000000;
 
-	.attachment {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		gap: .25rem;
-		padding: .4rem;
+	@at-root .no-wow-assets & {
+		border: 1px solid var(--wow-metal);
+		background: rgba(0, 0, 0, .7);
 	}
+}
 
-	.preview-open {
-		inline-size: 100%;
-		aspect-ratio: 4 / 3;
+.attachment-open {
+	grid-area: name;
+	min-inline-size: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--wow-white);
+	font: inherit;
+	text-align: start;
+	overflow-wrap: anywhere;
+	cursor: pointer;
 
-		:deep(.icon-wrapper svg) {
-			font-size: 2.5rem;
-		}
+	&:hover,
+	&:focus-visible {
+		color: var(--wow-gold);
 	}
+}
 
-	.attachment-open {
-		font-size: .85rem;
-	}
+.attachment-meta {
+	grid-area: meta;
+	color: var(--wow-header);
+	font-size: .85em;
+}
 
-	.attachment-created {
+.is-task-cover {
+	color: var(--wow-gold);
+}
+
+.attachment-menu {
+	grid-area: menu;
+}
+
+// The player appears under the plate once the item is opened; until then the slot,
+// the name and the menu's Open entry start it, so its own Play label stays hidden.
+.attachment-audio {
+	grid-area: audio;
+	margin-block-start: .25rem;
+
+	&.audio-play {
 		display: none;
 	}
+}
 
-	.attachment-actions {
-		position: absolute;
-		inset-block-start: .6rem;
-		inset-inline-end: .6rem;
-		border-radius: $radius;
-		background: var(--white);
-		box-shadow: var(--shadow-sm);
-	}
-
-	// touch devices can't hover, so they always see the actions
-	@media (hover: hover) {
-		.attachment:not(:hover, :focus-within) .attachment-actions {
-			opacity: 0;
-		}
-	}
+.upload-button {
+	margin-block-end: 1rem;
 }
 
 .dropzone {
 	position: fixed;
-	background: hsla(var(--grey-100-hsl), 0.8);
-	inset-block-start: 0;
-	inset-inline-start: 0;
-	inset-block-end: 0;
-	inset-inline-end: 0;
+	inset: 0;
 	z-index: 4001; // above app chrome when teleported to body (no modal open)
-	text-align: center;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	padding: 1rem 1rem 2rem;
+	background: rgba(0, 0, 0, .6);
 
 	&.hidden {
 		display: none;
 	}
 }
 
+// The hint reads like a tooltip box at the bottom of the screen.
 .drop-hint {
-	position: absolute;
-	inset-block-end: 0;
-	inset-inline-start: 0;
-	inset-inline-end: 0;
+	@include wow-tooltip;
 
-	.icon {
-		inline-size: 100%;
-		font-size: 5rem;
-		block-size: auto;
-		text-shadow: var(--shadow-md);
-	}
-
-	.hint {
-		margin: .5rem auto 2rem;
-		border-radius: $radius;
-		box-shadow: var(--shadow-md);
-		background: var(--primary);
-		padding: 1rem;
-		color: $white; // Should always be white because of the background, regardless of the theme
-		inline-size: 100%;
-		max-inline-size: 300px;
-	}
+	margin: 0;
+	padding: .6rem 1.25rem;
+	color: var(--wow-gold);
+	font-family: $wow-font;
+	text-align: center;
+	text-shadow: 1px 1px 0 #000000;
 }
 
 .pdf-preview-iframe {
@@ -1041,25 +835,16 @@ defineExpose({openFilePicker})
 
 // unlike the video and iframe branches, the error state has no opaque media of its own to sit on
 .video-preview-error {
+	@include wow-tooltip;
+
 	max-inline-size: 25rem;
 	margin: 0 auto;
-	padding: 2rem;
-	border-radius: $radius;
-	background: var(--white);
-	color: var(--text);
+	padding: 1.5rem;
+	color: var(--wow-white);
 	text-align: center;
 
 	p {
 		margin-block-end: 1rem;
 	}
-}
-
-.is-task-cover {
-	background: var(--primary);
-	color: var(--white);
-	flex-shrink: 0;
-	padding: .25rem .35rem;
-	border-radius: 4px;
-	font-size: .75rem;
 }
 </style>

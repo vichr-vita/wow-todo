@@ -1,3 +1,4 @@
+<!-- The comment thread under a quest, printed as lines of in-game chat on the parchment, with the new comment editor below. -->
 <template>
 	<div
 		v-if="enabled"
@@ -9,27 +10,20 @@
 			class="comments-heading task-section-title"
 			:class="{'d-print-none': comments.length === 0}"
 		>
-			<span>
-				<span class="icon is-grey">
-					<Icon :icon="['far', 'comments']" />
-				</span>
-				{{ $t('task.comment.title') }}
-			</span>
+			<span>{{ $t('task.comment.title') }}</span>
 			<BaseButton
 				v-if="comments.length > 0"
 				class="comment-sort-button"
 				@click="toggleSortOrder"
 			>
-				<Icon :icon="commentSortOrder === 'asc' ? 'arrow-down-short-wide' : 'arrow-up-short-wide'" />
 				{{ commentSortOrder === 'asc' ? $t('task.comment.sortOldestFirst') : $t('task.comment.sortNewestFirst') }}
 			</BaseButton>
 		</h2>
 		<div class="comments">
 			<span
 				v-if="listPending"
-				class="is-flex is-align-items-center mbs-4 mbe-4 mis-2"
+				class="comment-status"
 			>
-				<span class="loader is-inline-block mie-2" />
 				{{ $t('task.comment.loading') }}
 			</span>
 			<div
@@ -38,33 +32,19 @@
 				:key="c.id"
 				class="media comment"
 			>
-				<figure class="media-left is-hidden-mobile">
-					<UserAvatar
-						:user="c.author"
-						:size="48"
-						class="image is-avatar"
-					/>
-					<figcaption class="is-sr-only">
-						{{ $t('misc.avatarOfUser', {user: getDisplayName(c.author)}) }}
-					</figcaption>
-				</figure>
 				<div class="media-content">
 					<div class="comment-info">
-						<UserAvatar
-							:user="c.author"
-							:size="20"
-							class="image is-avatar d-print-none"
-						/>
-						<strong>{{ getDisplayName(c.author) }}</strong>
+						<strong class="comment-author">{{ getDisplayName(c.author) }}</strong>
 						<span
 							v-tooltip="formatDateLong(c.created)"
-							class="has-text-grey"
+							class="comment-date"
 						>
 							{{ formatDisplayDate(c.created) }}
 						</span>
 						<span
 							v-if="c.created && c.updated && +new Date(c.created) !== +new Date(c.updated)"
 							v-tooltip="formatDateLong(c.updated)"
+							class="comment-date"
 						>
 							· {{ $t('task.comment.edited', {date: formatDisplayDate(c.updated)}) }}
 						</span>
@@ -72,21 +52,16 @@
 							v-tooltip="$t('task.comment.permalink')"
 							:href="`#comment-${c.id}`"
 							class="comment-permalink"
-							:title="$t('task.comment.permalink')"
 							@click.prevent.stop="copy(getCommentUrl(`${c.id}`))"
-						>
-							<span class="is-sr-only">{{ $t('task.comment.permalink') }}</span>
-							<Icon icon="link" />
-						</a>
+						>{{ $t('task.comment.permalinkShort') }}</a>
 						<CustomTransition name="fade">
 							<span
 								v-if="
 									showLoading &&
 										saving === c.id
 								"
-								class="is-inline-flex"
+								class="comment-date"
 							>
-								<span class="loader is-inline-block mie-2" />
 								{{ $t('misc.saving') }}
 							</span>
 							<span
@@ -94,7 +69,7 @@
 									!showLoading &&
 										saved === c.id
 								"
-								class="has-text-success"
+								class="comment-date"
 							>
 								{{ $t('misc.saved') }}
 							</span>
@@ -140,24 +115,13 @@
 				class="media comment d-print-none"
 				:class="{'new-comment-top': commentSortOrder === 'desc'}"
 			>
-				<figure class="media-left is-hidden-mobile">
-					<UserAvatar
-						:user="authStore.info"
-						:size="48"
-						class="image is-avatar"
-					/>
-					<figcaption class="is-sr-only">
-						{{ $t('misc.avatarOfUser', {user: getDisplayName(authStore.info)}) }}
-					</figcaption>
-				</figure>
 				<div class="media-content">
 					<div class="form">
 						<CustomTransition name="fade">
 							<span
 								v-if="showLoading && creating"
-								class="is-inline-flex"
+								class="comment-status"
 							>
-								<span class="loader is-inline-block mie-2" />
 								{{ $t('task.comment.creating') }}
 							</span>
 						</CustomTransition>
@@ -223,7 +187,6 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 import Editor from '@/components/input/AsyncEditor'
 import PaginationEmit from '@/components/misc/PaginationEmit.vue'
-import UserAvatar from '@/components/misc/UserAvatar.vue'
 
 import {useQuery} from '@tanstack/vue-query'
 import {
@@ -533,91 +496,69 @@ function getCommentUrl(commentId: string) {
 </script>
 
 <style lang="scss" scoped>
+// Each comment reads like a chat line on the parchment: the speaker in gold, then the time
+// in faded ink, the text in ink below, and the replies as small text links.
 .media {
-	align-items: flex-start;
 	display: flex;
+	align-items: flex-start;
 	text-align: inherit;
-	padding-block-start: .5rem;
+	padding-block: .25rem;
 
 	& + .media {
-		margin-block-start: .5rem;
+		margin-block-start: .35rem;
 	}
-}
-
-.media-left {
-	flex-basis: auto;
-	flex-grow: 0;
-	flex-shrink: 0;
-	margin: 0 .5rem !important;
 }
 
 .comment-info {
 	display: flex;
-	align-items: center;
-	gap: .5rem;
-
-	img {
-		@media screen and (max-width: $tablet) {
-			display: block;
-			inline-size: 20px;
-			block-size: 20px;
-			padding-inline-end: 0;
-			margin-inline-end: .5rem;
-		}
-
-		@media screen and (min-width: $tablet) {
-			display: none;
-		}
-	}
-
-
-	span,
-	.comment-permalink {
-		font-size: .75rem;
-		line-height: 1;
-	}
-
-	.comment-permalink {
-		font-size: 1rem;
-		border: 1px solid transparent;
-		padding: 0.25rem;
-		border-radius: 1rem;
-		color: var(--grey, hsl(0, 0%, 48%));
-	}
-	.comment-permalink:hover {
-		color: var(--grey-dark, hsl(0, 0%, 29%));
-		border-color: var(--grey-dark, hsl(0, 0%, 29%));
-	}
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: .5rem;
 }
 
-.image.is-avatar {
-	border-radius: 100%;
+.comment-author {
+	@include wow-text-gold;
+
+	font-family: $wow-font;
+	font-weight: normal;
+}
+
+.comment-date,
+.comment-permalink,
+.comment-status {
+	color: var(--text-muted);
+	font-size: .75rem;
+	line-height: 1.2;
+}
+
+.comment-permalink:hover,
+.comment-permalink:focus-visible {
+	color: var(--link);
 }
 
 .media-content {
-	flex-basis: auto;
-	flex-grow: 1;
-	flex-shrink: 1;
+	flex: 1 1 auto;
+	min-inline-size: 0;
 	text-align: inherit;
-	inline-size: calc(100% - 48px - 2rem);
 }
 
 .comments-heading {
 	display: flex;
-	align-items: center;
+	flex-wrap: wrap;
+	align-items: baseline;
 	justify-content: space-between;
+	column-gap: .5rem;
 }
 
 .comment-sort-button {
+	color: var(--text-muted);
+	font-family: $wow-font;
 	font-size: .75rem;
 	font-weight: normal;
-	color: var(--grey-500);
-	display: inline-flex;
-	align-items: center;
-	gap: .25rem;
 
-	&:hover {
-		color: var(--grey-700);
+	&:hover,
+	&:focus-visible {
+		color: var(--link);
 	}
 }
 
@@ -637,11 +578,10 @@ function getCommentUrl(commentId: string) {
 .media.comment {
 	scroll-margin-block-start: 4rem;
 	transition: background-color .3s ease-out;
-	border-radius: $radius;
 }
 
 .media.comment.comment-highlight {
-	background-color: hsla(var(--primary-hsl), 0.18);
+	background-color: rgba(255, 209, 0, .18);
 	transition: background-color .15s ease-in;
 }
 </style>
