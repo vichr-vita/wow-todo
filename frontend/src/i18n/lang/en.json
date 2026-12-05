@@ -594,6 +594,7 @@
       "collapseGroup": "Collapse group: {task}",
       "toggleRelationArrows": "Toggle relation arrows",
       "frameTitle": "Quest Timeline",
+      "empty": "No quests on the timeline for these dates.",
       "reset": "Reset"
     },
     "table": {

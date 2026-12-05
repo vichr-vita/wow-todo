@@ -38,8 +38,7 @@
 					@click.meta.stop
 				>
 					{{ task.title }}
-				</RouterLink>
-				<span
+				</RouterLink>{{ ' ' }}<span
 					v-if="task.done"
 					class="complete-suffix"
 				>({{ $t('task.attributes.done') }})</span>
@@ -256,6 +255,7 @@ async function toggleTaskDone(task: TaskResponse) {
 }
 
 function openTaskDetail() {
+	playSound('quest-log-open')
 	router.push({
 		name: 'task.detail',
 		params: {id: props.task.id},
@@ -421,7 +421,7 @@ onBeforeUnmount(() => {
 // The name frame. Hover and keyboard focus light it with the gold list highlight.
 .item-name {
 	min-block-size: var(--slot-size);
-	padding: wow-px(2) wow-px(6) wow-px(3);
+	padding: wow-px(2) wow-px(4) wow-px(3);
 	border: wow-px(3) solid transparent;
 	border-image: url('#{$wow-textures}/ui/item-name-frame.png') 6 fill stretch;
 
@@ -445,6 +445,8 @@ onBeforeUnmount(() => {
 	font-weight: 400;
 	line-height: 1.25;
 	overflow-wrap: break-word;
+	// Fill each line like the quest log does; balanced lines leave a lone first word.
+	text-wrap: wrap;
 	text-shadow: 1px 1px 0 #000000;
 }
 
@@ -466,7 +468,6 @@ onBeforeUnmount(() => {
 .kanban-card__title-link.wow-difficulty-impossible { color: var(--wow-difficulty-impossible); }
 
 .complete-suffix {
-	margin-inline-start: .3em;
 	white-space: nowrap;
 	color: var(--wow-gray);
 }

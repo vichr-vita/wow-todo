@@ -57,6 +57,9 @@
 						:default-task-end-date="defaultTaskEndDate"
 						@update:task="updateTask"
 					/>
+					<Nothing v-if="!isLoading && tasks.size === 0">
+						{{ $t('project.gantt.empty') }}
+					</Nothing>
 				</div>
 
 				<template
@@ -81,6 +84,7 @@ import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
 import FancyCheckbox from '@/components/input/FancyCheckbox.vue'
 import TaskForm from '@/components/tasks/TaskForm.vue'
 import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
+import Nothing from '@/components/misc/Nothing.vue'
 
 import GanttChart from '@/components/gantt/GanttChart.vue'
 import {useGanttFilters} from '../../../views/project/helpers/useGanttFilters'

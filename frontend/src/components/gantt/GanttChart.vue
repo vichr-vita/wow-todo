@@ -346,9 +346,17 @@ function updateDayWidthPixels() {
 	const dayCount = getTimelineDayCount()
 
 	// A panel that is not laid out yet measures 0 and keeps the minimum.
-	dayWidthPixels.value = maxWidth > 0 && maxWidth < FIT_RANGE_BELOW_PIXELS
-		? maxWidth / dayCount
-		: Math.max(maxWidth / dayCount, DAY_WIDTH_PIXELS_MIN)
+	if (maxWidth <= 0) {
+		dayWidthPixels.value = DAY_WIDTH_PIXELS_MIN
+		return
+	}
+	if (maxWidth < FIT_RANGE_BELOW_PIXELS || maxWidth / dayCount >= DAY_WIDTH_PIXELS_MIN) {
+		dayWidthPixels.value = maxWidth / dayCount
+		return
+	}
+	// A range wider than the panel scrolls. The panel then shows a whole number of days,
+	// so no day column is cut at either edge.
+	dayWidthPixels.value = maxWidth / Math.floor(maxWidth / DAY_WIDTH_PIXELS_MIN)
 }
 
 // The container only exists once loading finished, so measure and observe when the element appears
@@ -375,7 +383,9 @@ async function scrollToToday(el: HTMLElement) {
 	if (todayIndex <= 0 || todayIndex >= getTimelineDayCount() || el.scrollWidth <= el.clientWidth) {
 		return
 	}
-	el.scrollLeft = todayIndex * dayWidthPixels.value - el.clientWidth / 3
+	// Today sits a third of the way in, with the scroll resting on a day boundary.
+	const daysBeforeToday = Math.floor(el.clientWidth / 3 / dayWidthPixels.value)
+	el.scrollLeft = Math.max(0, todayIndex - daysBeforeToday) * dayWidthPixels.value
 }
 
 onMounted(() => window.addEventListener('resize', updateDayWidthPixels))

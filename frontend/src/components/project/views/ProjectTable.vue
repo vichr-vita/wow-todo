@@ -441,6 +441,9 @@
 								</tr>
 							</tbody>
 						</table>
+						<Nothing v-if="tasks.length === 0 && !loading">
+							{{ $t('project.list.empty') }}
+						</Nothing>
 					</WowScrollArea>
 
 					<template #footer>
@@ -467,6 +470,7 @@ import {computed, ref, type ComponentPublicInstance, type Ref, watch} from 'vue'
 import {useStorage} from '@vueuse/core'
 
 import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
+import Nothing from '@/components/misc/Nothing.vue'
 import UserAvatar from '@/components/misc/UserAvatar.vue'
 import TaskGlanceTooltip from '@/components/tasks/partials/TaskGlanceTooltip.vue'
 import DateTableCell from '@/components/tasks/partials/DateTableCell.vue'

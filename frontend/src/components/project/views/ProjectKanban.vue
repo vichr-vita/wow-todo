@@ -50,6 +50,15 @@
 										@contextmenu="openBucketMenu"
 									>
 										<div class="bucket-plate">
+											<button
+												type="button"
+												class="collapse-toggle"
+												:class="{'is-collapsed': isCollapsed(bucket)}"
+												:aria-expanded="!isCollapsed(bucket)"
+												:aria-label="$t(isCollapsed(bucket) ? 'project.kanban.expand' : 'project.kanban.collapse')"
+												:data-sound="isCollapsed(bucket) ? 'window-open' : 'window-close'"
+												@click.stop="() => isCollapsed(bucket) ? unCollapseBucket(bucket) : collapseBucket(bucket)"
+											/>
 											<span
 												v-if="bucket.id !== 0 && view.done_bucket_id === bucket.id"
 												v-tooltip="$t('project.kanban.doneBucketHint')"
@@ -69,6 +78,10 @@
 											>
 												{{ bucket.title }}
 											</h2>
+											<span
+												v-if="isCollapsed(bucket)"
+												class="collapsed-count"
+											>({{ bucket.count }})</span>
 										</div>
 										<span
 											v-if="bucket.limit > 0 || alwaysShowBucketTaskCount"
@@ -485,7 +498,9 @@ const taskDragHandle = computed(() => isTouchDevice.value ? '.handle' : undefine
 
 const router = useRouter()
 
+// The touch handle on a card's item slot opens the quest like a tap on the card.
 function openTask(task: TaskResponse) {
+	playSound('quest-log-open')
 	router.push({
 		name: 'task.detail',
 		params: {id: task.id},
@@ -951,13 +966,14 @@ function unCollapseBucket(bucket: BucketResponse) {
 
 
 <style lang="scss">
-// Each stage is its own Classic dialog window standing beside the others, its name on the
-// dialog header plate. The stages share the board's width between a minimum and a
-// maximum and scroll sideways inside the board only when there are too many to fit.
-// On phones the stages stack instead.
+// Each stage is its own Classic dialog window standing beside the others, like the two
+// panels of the trade window, its name on the dialog header plate. The stages share the
+// board's whole width between a minimum and a maximum and scroll sideways inside the
+// board only when there are too many to fit; New Stage sits in a button row under them.
+// On phones the stages stack instead, each rolled up and down by its +/- button.
 $bucket-width: 300px;
-$bucket-min-width: 12.5rem;
-$bucket-max-width: 22rem;
+$bucket-min-width: 15rem;
+$bucket-max-width: 28rem;
 $bucket-right-margin: #{wow-px(8)};
 // The viewport less the header, the board frame's title bar and band, its bottom edge
 // and the view tabs that hang below it.
@@ -990,10 +1006,16 @@ $board-height: '100dvh - 16.5rem';
 		list-style: none;
 	}
 
-	// The stages' own list, inside the board, takes the width the add-stage column leaves.
+	// The board itself stacks the row of stages over the New Stage button row.
+	&.kanban-bucket-container {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	// The stages' own list fills the board, so a stage's height limit has a reference.
 	> .kanban-bucket-container {
 		flex: 1 1 auto;
-		min-inline-size: 0;
+		min-block-size: 0;
 	}
 
 	.ghost {
@@ -1055,15 +1077,16 @@ $board-height: '100dvh - 16.5rem';
 			transition: transform 0s;
 		}
 
-		// Only as wide as its button, so the stages keep the room.
+		// A button row under the stages, so the stages keep the board's whole width.
 		&.new-bucket {
 			flex: 0 0 auto;
+			align-self: flex-end;
 			min-inline-size: 0;
 			max-inline-size: none;
+			margin: 0 0 wow-px(4);
 			border: 0;
 			border-image: none;
 			background: transparent;
-			padding-block-start: wow-px(14);
 
 			.input {
 				inline-size: 12rem;
@@ -1130,9 +1153,10 @@ $board-height: '100dvh - 16.5rem';
 		align-items: center;
 		justify-content: center;
 		gap: wow-px(3);
+		inline-size: max-content;
 		min-inline-size: wow-px(150);
 		max-inline-size: calc(100% - #{wow-px(8)});
-		block-size: wow-px(41);
+		min-block-size: wow-px(41);
 		padding-block-end: wow-px(5);
 		border-style: solid;
 		border-color: transparent;
@@ -1143,6 +1167,43 @@ $board-height: '100dvh - 16.5rem';
 			border: 1px solid var(--wow-metal);
 			border-image: none;
 			background: var(--wow-surface);
+		}
+
+		// The +/- button of the quest log's zone headers rolls the stage up and down.
+		.collapse-toggle {
+			position: relative;
+			flex-shrink: 0;
+			inline-size: wow-px(14);
+			block-size: wow-px(14);
+			padding: 0;
+			border: 0;
+			background: url('#{$wow-textures}/buttons/ui-minusbutton-up.png') center / 100% 100% no-repeat;
+			cursor: pointer;
+
+			// A finger-sized hit area around the small button.
+			&::after {
+				content: '';
+				position: absolute;
+				inset: -10px;
+			}
+
+			&:active {
+				background-image: url('#{$wow-textures}/buttons/ui-minusbutton-down.png');
+			}
+
+			&.is-collapsed {
+				background-image: url('#{$wow-textures}/buttons/ui-plusbutton-up.png');
+
+				&:active {
+					background-image: url('#{$wow-textures}/buttons/ui-plusbutton-down.png');
+				}
+			}
+		}
+
+		// A rolled up stage still tells how many quests it holds.
+		.collapsed-count {
+			color: var(--wow-white);
+			text-shadow: 1px 1px 0 #000000;
 		}
 
 		.done-check {
@@ -1165,14 +1226,12 @@ $board-height: '100dvh - 16.5rem';
 			font-size: var(--wow-font-size);
 			font-weight: 400;
 			line-height: 1.2;
-			white-space: nowrap;
-			overflow: hidden;
-			text-overflow: ellipsis;
+			// A long stage name wraps onto a second line of the plate, never cut short.
+			overflow-wrap: anywhere;
 			cursor: pointer;
 
 			&[contenteditable] {
 				color: var(--wow-white);
-				text-overflow: clip;
 			}
 		}
 	}
@@ -1258,7 +1317,11 @@ $board-height: '100dvh - 16.5rem';
 				margin-block-start: wow-px(14);
 			}
 
+			// Rolled up to its header plate, like a collapsed zone in the quest log.
 			&.is-collapsed {
+				flex: none;
+				min-inline-size: 0;
+				min-block-size: wow-px(24);
 				transform: none;
 				margin: 0;
 			}
