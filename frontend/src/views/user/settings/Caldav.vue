@@ -68,8 +68,12 @@
 					v-for="tk in tokens"
 					:key="tk.id"
 				>
-					<td>{{ tk.id }}</td>
-					<td>{{ formatDateShort(tk.created) }}</td>
+					<td :data-label="$t('misc.id')">
+						{{ tk.id }}
+					</td>
+					<td :data-label="$t('misc.created')">
+						{{ formatDateShort(tk.created) }}
+					</td>
 					<td class="has-text-end">
 						<XButton
 							variant="secondary"

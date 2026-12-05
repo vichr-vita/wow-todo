@@ -1,6 +1,9 @@
 <template>
-	<div class="content">
-		<h1>{{ $t('user.export.downloadTitle') }}</h1>
+	<!-- A dialog box in the middle of the screen, like the game's confirmation popups. -->
+	<div class="export-download">
+		<h1 class="export-title">
+			{{ $t('user.export.downloadTitle') }}
+		</h1>
 		<template v-if="isLocalUser">
 			<p>{{ $t('user.export.descriptionPasswordRequired') }}</p>
 			<FormField
@@ -16,21 +19,21 @@
 			/>
 		</template>
 
-		<XButton
-			v-focus
-			:loading="downloadMutation.isPending.value"
-			class="mbs-4 mie-4"
-			@click="download()"
-		>
-			{{ $t('misc.download') }}
-		</XButton>
-		<XButton
-			class="mbs-4"
-			:to="{name:'user.settings.data-export'}"
-			variant="tertiary"
-		>
-			{{ $t('user.export.requestNew') }}
-		</XButton>
+		<div class="export-buttons">
+			<XButton
+				:to="{name:'user.settings.data-export'}"
+				variant="secondary"
+			>
+				{{ $t('user.export.requestNew') }}
+			</XButton>
+			<XButton
+				v-focus
+				:loading="downloadMutation.isPending.value"
+				@click="download()"
+			>
+				{{ $t('misc.download') }}
+			</XButton>
+		</div>
 	</div>
 </template>
 
@@ -58,3 +61,30 @@ function download() {
 	downloadMutation.mutate(password.value)
 }
 </script>
+
+<style lang="scss" scoped>
+.export-download {
+	@include wow-dialog;
+	inline-size: wow-px(400);
+	max-inline-size: 100%;
+	margin: 10vh auto 0;
+	padding: wow-px(14) wow-px(16) wow-px(12);
+	@include wow-text-highlight;
+}
+
+.export-title {
+	@include wow-text-gold;
+	font-size: 1.25rem;
+	font-weight: 400;
+	text-align: center;
+	margin-block-end: wow-px(8);
+}
+
+.export-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: wow-px(6);
+	margin-block-start: wow-px(12);
+}
+</style>

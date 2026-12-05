@@ -82,17 +82,21 @@ async function deleteSession() {
 						v-for="session in sessions"
 						:key="session.id"
 					>
-						<td>
+						<td :data-label="$t('user.settings.sessions.deviceInfo')">
 							{{ session.device_info }}
 							<span
 								v-if="session.id === authStore.currentSessionId"
-								class="tag is-primary mis-2"
+								class="current-session mis-2"
 							>
 								{{ $t('user.settings.sessions.current') }}
 							</span>
 						</td>
-						<td>{{ session.ip_address }}</td>
-						<td>{{ formatDateSince(session.last_active) }}</td>
+						<td :data-label="$t('user.settings.sessions.ipAddress')">
+							{{ session.ip_address }}
+						</td>
+						<td :data-label="$t('user.settings.sessions.lastActive')">
+							{{ formatDateSince(session.last_active) }}
+						</td>
 						<td class="has-text-end">
 							<XButton
 								v-if="session.id !== authStore.currentSessionId"
@@ -133,3 +137,11 @@ async function deleteSession() {
 		</Modal>
 	</Card>
 </template>
+
+<style lang="scss" scoped>
+// Marked in green like a friendly name in a Classic roster.
+.current-session {
+	color: var(--wow-green);
+	white-space: nowrap;
+}
+</style>

@@ -35,13 +35,13 @@
 			<i18n-t
 				keypath="apiConfig.use"
 				scope="global"
+				tag="span"
 			>
 				<span
 					v-tooltip="apiUrl"
 					class="url"
-				> {{ apiDomain }} </span>
+				>{{ apiDomain }}</span>
 			</i18n-t>
-			<br>
 			<ButtonLink
 				class="api-config__change-button"
 				@click="() => (configureApi = true)"
@@ -126,21 +126,27 @@ async function setApiUrl() {
 </script>
 
 <style lang="scss" scoped>
+// Shown like the version text in the corner of the login screen: small gold print.
 .api-config {
-	margin-block-end: .75rem;
+	@include wow-text-gold;
 }
 
 .api-url-info {
-	font-size: .9rem;
-	text-align: end;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 .75rem;
 }
 
 .url {
-	border-block-end: 1px dashed var(--primary);
+	color: var(--wow-white);
 }
 
 .api-config__change-button {
-	display: inline-block;
-    color: var(--link);
+	color: var(--wow-gold);
+	text-decoration: underline;
+
+	&:hover {
+		color: var(--wow-white);
+	}
 }
 </style>

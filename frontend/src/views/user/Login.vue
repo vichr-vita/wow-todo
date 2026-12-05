@@ -1,26 +1,25 @@
 <template>
-	<div>
-		<Message
+	<div class="login">
+		<GlueDialog
 			v-if="confirmedEmailSuccess"
 			variant="success"
-			text-align="center"
-			class="mbe-4"
+			@close="confirmedEmailSuccess = false"
 		>
 			{{ $t('user.auth.confirmEmailSuccess') }}
-		</Message>
-		<Message
+		</GlueDialog>
+		<GlueDialog
 			v-if="errorMessage"
-			variant="danger"
-			class="mbe-4"
+			@close="errorMessage = ''"
 		>
 			{{ errorMessage }}
-		</Message>
+		</GlueDialog>
 
 		<DesktopLogin v-if="isDesktop" />
 
 		<form
 			v-if="!isDesktop && (localAuthEnabled || ldapAuthEnabled)"
 			id="loginform"
+			class="login-form"
 			@submit.prevent="submit"
 		>
 			<FormField
@@ -38,19 +37,10 @@
 				@focusout="validateUsernameField()"
 			/>
 			<div class="field">
-				<div class="label-with-link">
-					<label
-						class="label"
-						for="password"
-					>{{ $t('user.auth.password') }}</label>
-					<RouterLink
-						v-if="localAuthEnabled"
-						:to="{ name: 'user.password-reset.request' }"
-						class="reset-password-link"
-					>
-						{{ $t('user.auth.forgotPassword') }}
-					</RouterLink>
-				</div>
+				<label
+					class="label"
+					for="password"
+				>{{ $t('user.auth.password') }}</label>
 				<Password
 					v-model="password"
 					:validate-initially="validatePasswordInitially"
@@ -71,46 +61,56 @@
 				inputmode="numeric"
 				@keyup.enter="submit"
 			/>
-			<FormCheckbox
-				v-model="rememberMe"
-				:label="$t('user.auth.remember')"
-			/>
 
 			<XButton
+				class="login-button"
 				:loading="isLoading"
 				@click="submit"
 			>
 				{{ $t('user.auth.login') }}
 			</XButton>
-			<p
-				v-if="registrationEnabled"
-				class="mbs-2"
-			>
-				{{ $t('user.auth.noAccountYet') }}
-				<RouterLink
-					:to="{ name: 'user.register' }"
-					type="secondary"
-					class="inline-link"
-				>
-					{{ $t('user.auth.createAccount') }}
-				</RouterLink>
-			</p>
+
+			<FormCheckbox
+				v-model="rememberMe"
+				class="remember-me"
+				:label="$t('user.auth.remember')"
+			/>
 		</form>
 
 		<div
 			v-if="!isDesktop && hasOpenIdProviders"
-			class="mbs-4"
+			class="openid-providers"
 		>
 			<XButton
 				v-for="(p, k) in openidConnect.providers"
 				:key="k"
 				variant="secondary"
-				class="is-fullwidth mbs-2"
 				@click="redirectToProvider(p)"
 			>
 				{{ $t('user.auth.loginWith', {provider: p.name}) }}
 			</XButton>
 		</div>
+
+		<!-- The account buttons down the left edge of the game's login screen. -->
+		<nav
+			v-if="!isDesktop && (registrationEnabled || localAuthEnabled)"
+			class="account-buttons"
+		>
+			<XButton
+				v-if="registrationEnabled"
+				:to="{ name: 'user.register' }"
+				variant="secondary"
+			>
+				{{ $t('user.auth.createAccount') }}
+			</XButton>
+			<XButton
+				v-if="localAuthEnabled"
+				:to="{ name: 'user.password-reset.request' }"
+				variant="secondary"
+			>
+				{{ $t('user.auth.forgotPassword') }}
+			</XButton>
+		</nav>
 	</div>
 </template>
 
@@ -121,13 +121,14 @@ import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
 import {useDebounceFn} from '@vueuse/core'
 
-import Message from '@/components/misc/Message.vue'
+import GlueDialog from '@/components/user/GlueDialog.vue'
 import Password from '@/components/input/Password.vue'
 import FormField from '@/components/input/FormField.vue'
 import FormCheckbox from '@/components/input/FormCheckbox.vue'
 import DesktopLogin from '@/views/user/DesktopLogin.vue'
 
 import {getErrorText} from '@/message'
+import {playSound} from '@/helpers/wowSound'
 import {getAutoRedirectProvider, redirectToProvider} from '@/helpers/redirectToProvider'
 import {useRedirectToLastVisited} from '@/composables/useRedirectToLastVisited'
 import {isDesktopApp} from '@/helpers/desktopAuth'
@@ -238,6 +239,7 @@ async function submit() {
 	try {
 		await authStore.login(credentials)
 		authStore.setNeedsTotpPasscode(false)
+		playSound('enter-world')
 
 		redirectIfSaved()
 	} catch (e) {
@@ -246,27 +248,71 @@ async function submit() {
 		}
 
 		errorMessage.value = getErrorText(e)
+		playSound('error')
 	}
 }
 </script>
 
 <style lang="scss" scoped>
-.reset-password-link {
-	display: inline-block;
-}
-
-// Underline links sitting inside body text so they're not distinguished by color alone
-.inline-link {
-	text-decoration: underline;
-}
-
-.label-with-link {
+// Classic login: the fields stacked in the middle of the screen, Log In below them,
+// the account buttons and "remember" check box down the left edge.
+.login-form {
 	display: flex;
-	justify-content: space-between;
-	margin-block-end: .5rem;
+	flex-direction: column;
+	align-items: stretch;
 
-	.label {
-		margin-block-end: 0;
+	:deep(.field) {
+		margin-block-end: wow-px(14);
+	}
+}
+
+.login-button {
+	align-self: center;
+	margin-block-start: wow-px(14);
+}
+
+.remember-me {
+	margin-block-start: wow-px(14);
+	align-self: center;
+	text-shadow: 1px 1px 0 #000000, 0 0 wow-px(4) #000000;
+	@include wow-text-gold;
+}
+
+.openid-providers {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: wow-px(6);
+	margin-block-start: wow-px(14);
+}
+
+.account-buttons {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: wow-px(6);
+	margin-block-start: wow-px(24);
+
+	.button {
+		min-inline-size: wow-px(170);
+	}
+}
+
+// On a wide screen they sit along the bottom left edge, like the game's.
+@media screen and (min-width: $tablet) {
+	.account-buttons {
+		position: absolute;
+		inset-inline-start: wow-px(18);
+		inset-block-end: wow-px(90);
+		margin: 0;
+		align-items: stretch;
+	}
+
+	.login-form .remember-me {
+		position: absolute;
+		inset-inline-start: wow-px(22);
+		inset-block-end: wow-px(56);
+		margin: 0;
 	}
 }
 </style>

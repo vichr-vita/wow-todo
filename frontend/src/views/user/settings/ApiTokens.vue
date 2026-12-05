@@ -145,9 +145,16 @@ function onTokenCreated(token: IApiToken) {
 						v-for="tk in tokens"
 						:key="tk.id"
 					>
-						<td>{{ tk.id }}</td>
-						<td>{{ tk.title }}</td>
-						<td class="is-capitalized">
+						<td :data-label="$t('misc.id')">
+							{{ tk.id }}
+						</td>
+						<td :data-label="$t('user.settings.apiTokens.attributes.title')">
+							{{ tk.title }}
+						</td>
+						<td
+							:data-label="$t('user.settings.apiTokens.attributes.permissions')"
+							class="is-capitalized"
+						>
 							<template
 								v-for="(v, p) in tk.permissions"
 								:key="'permission-' + p"
@@ -157,7 +164,7 @@ function onTokenCreated(token: IApiToken) {
 								<br>
 							</template>
 						</td>
-						<td>
+						<td :data-label="$t('user.settings.apiTokens.attributes.expiresAt')">
 							{{ formatDisplayDate(tk.expires_at) }}
 							<p
 								v-if="isApiTokenExpired(tk)"
@@ -166,7 +173,9 @@ function onTokenCreated(token: IApiToken) {
 								{{ $t('user.settings.apiTokens.expired', {ago: formatDateSince(tk.expires_at)}) }}
 							</p>
 						</td>
-						<td>{{ formatDisplayDate(tk.created) }}</td>
+						<td :data-label="$t('misc.created')">
+							{{ formatDisplayDate(tk.created) }}
+						</td>
 						<td class="has-text-end">
 							<div class="is-inline-flex">
 								<XButton

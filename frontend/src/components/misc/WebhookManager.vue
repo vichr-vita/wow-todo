@@ -283,11 +283,18 @@ function doDelete() {
 					v-for="w in webhooks"
 					:key="w.id"
 				>
-					<td class="webhook-target-url">
+					<td
+						:data-label="$t('project.webhooks.targetUrl')"
+						class="webhook-target-url"
+					>
 						{{ w.target_url }}
 					</td>
-					<td>{{ (w.events ?? []).join(', ') }}</td>
-					<td>{{ formatDateShort(w.created) }}</td>
+					<td :data-label="$t('project.webhooks.events')">
+						{{ (w.events ?? []).join(', ') }}
+					</td>
+					<td :data-label="$t('misc.created')">
+						{{ formatDateShort(w.created) }}
+					</td>
 					<td>
 						<User
 							:avatar-size="25"

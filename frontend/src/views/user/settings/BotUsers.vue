@@ -290,9 +290,15 @@ async function deleteToken(token: ApiToken) {
 								v-for="token in tokenPageByBot[bot.id]?.items ?? []"
 								:key="token.id"
 							>
-								<td>{{ token.title }}</td>
-								<td>{{ formatDisplayDate(token.expires_at) }}</td>
-								<td>{{ formatDisplayDate(token.created) }}</td>
+								<td :data-label="$t('user.settings.apiTokens.attributes.title')">
+									{{ token.title }}
+								</td>
+								<td :data-label="$t('user.settings.apiTokens.attributes.expiresAt')">
+									{{ formatDisplayDate(token.expires_at) }}
+								</td>
+								<td :data-label="$t('misc.created')">
+									{{ formatDisplayDate(token.created) }}
+								</td>
 								<td class="has-text-end">
 									<XButton
 										variant="secondary"

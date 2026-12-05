@@ -20,10 +20,13 @@ const legalLinks = useLegalLinks()
 </script>
 
 <style lang="scss" scoped>
+// The small copyright line along the bottom of the login screen.
 .legal-links {
-  margin-block-start: 1rem;
-  text-align: end;
-  color: var(--grey-300);
-  font-size: 1rem;
+	@include wow-text-gold;
+	font-size: .85rem;
+
+	a:hover {
+		color: var(--wow-white);
+	}
 }
 </style>

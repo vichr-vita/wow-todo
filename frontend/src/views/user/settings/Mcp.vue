@@ -148,8 +148,10 @@ async function deleteToken() {
 								:key="token.id"
 								:class="{'mcp-token-expired': isApiTokenExpired(token, now.getTime())}"
 							>
-								<td>{{ token.title }}</td>
-								<td>
+								<td :data-label="t('user.settings.apiTokens.attributes.title')">
+									{{ token.title }}
+								</td>
+								<td :data-label="t('user.settings.apiTokens.attributes.expiresAt')">
 									{{ formatDisplayDate(token.expires_at) }}
 									<p
 										v-if="isApiTokenExpired(token, now.getTime())"
@@ -158,7 +160,9 @@ async function deleteToken() {
 										{{ t('user.settings.apiTokens.expired', {ago: formatDateSince(token.expires_at)}) }}
 									</p>
 								</td>
-								<td>{{ formatDisplayDate(token.created) }}</td>
+								<td :data-label="t('misc.created')">
+									{{ formatDisplayDate(token.created) }}
+								</td>
 								<td class="has-text-end">
 									<XButton
 										variant="secondary"

@@ -117,8 +117,12 @@ async function unlink() {
 						v-for="identity in identities"
 						:key="identity.id"
 					>
-						<td>{{ identityName(identity) }}</td>
-						<td>{{ formatDisplayDate(identity.created) }}</td>
+						<td :data-label="$t('user.settings.linkedAccounts.provider')">
+							{{ identityName(identity) }}
+						</td>
+						<td :data-label="$t('user.settings.linkedAccounts.linkedAt')">
+							{{ formatDisplayDate(identity.created) }}
+						</td>
 						<td class="has-text-end">
 							<XButton
 								variant="secondary"

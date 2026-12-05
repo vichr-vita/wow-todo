@@ -14,12 +14,11 @@
 			<Message variant="success">
 				{{ $t('user.auth.resetPasswordSuccess') }}
 			</Message>
-			<XButton
-				:to="{ name: 'user.login' }"
-				class="mbs-4"
-			>
-				{{ $t('user.auth.login') }}
-			</XButton>
+			<div class="glue-buttons mbs-4">
+				<XButton :to="{ name: 'user.login' }">
+					{{ $t('user.auth.login') }}
+				</XButton>
+			</div>
 		</div>
 		<form
 			v-if="!isSuccess"
@@ -37,10 +36,9 @@
 				autocomplete="email"
 			/>
 
-			<div class="is-flex">
+			<div class="glue-buttons">
 				<XButton
 					type="submit"
-					class="mie-2"
 					:loading="passwordResetMutation.isPending.value"
 				>
 					{{ $t('user.auth.resetPasswordAction') }}

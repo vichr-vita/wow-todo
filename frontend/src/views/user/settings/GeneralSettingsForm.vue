@@ -219,10 +219,6 @@
 				/>
 			</FormField>
 			<FormCheckbox
-				v-model="settings.frontend_settings.play_sound_when_done"
-				:label="$t('user.settings.general.playSoundWhenDone')"
-			/>
-			<FormCheckbox
 				v-model="settings.frontend_settings.allow_icon_changes"
 				:label="$t('user.settings.general.allowIconChanges')"
 			/>
@@ -285,18 +281,23 @@
 		</div>
 	</Card>
 
+	<!-- The Okay and Cancel buttons along the bottom of the options frame. -->
 	<div class="sticky-save">
-		<CustomTransition name="fade">
-			<XButton
-				v-if="isDirty"
-				v-cy="'saveGeneralSettings'"
-				:loading="saving"
-				class="is-fullwidth"
-				@click="updateSettings()"
-			>
-				{{ $t('misc.save') }}
-			</XButton>
-		</CustomTransition>
+		<XButton
+			variant="secondary"
+			:disabled="!isDirty || saving"
+			@click="discardChanges"
+		>
+			{{ $t('misc.cancel') }}
+		</XButton>
+		<XButton
+			v-cy="'saveGeneralSettings'"
+			:disabled="!isDirty"
+			:loading="saving"
+			@click="updateSettings()"
+		>
+			{{ $t('misc.okay') }}
+		</XButton>
 	</div>
 </template>
 
@@ -315,7 +316,6 @@ import {PrefixMode} from '@/modules/quickAddMagic'
 
 import ProjectSearch from '@/components/tasks/partials/ProjectSearch.vue'
 import Multiselect from '@/components/input/Multiselect.vue'
-import CustomTransition from '@/components/misc/CustomTransition.vue'
 import FormField from '@/components/input/FormField.vue'
 import FormInput from '@/components/input/FormInput.vue'
 import FormSelect from '@/components/input/FormSelect.vue'
@@ -513,6 +513,11 @@ const filterUsedInOverview = computed({
 })
 const hasFilters = computed(() => projectList.projectsArray.some(isSavedFilterProject))
 
+// Cancel: drops the unsaved edits and shows the stored settings again.
+function discardChanges() {
+	settings.value = createUserSettingsDraft(savedSettings.value)
+}
+
 function updateSettings() {
 	if (props.saving) return
 	const submitted = createUserSettingsDraft(settings.value)
@@ -548,6 +553,12 @@ defineExpose({
 .sticky-save {
 	position: sticky;
 	inset-block-end: 0;
-	padding: .25rem 1rem 1rem;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: wow-px(6);
+	padding: wow-px(8) 0 wow-px(4);
+	background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, .9) 35%);
 }
 </style>
