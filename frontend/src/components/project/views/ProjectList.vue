@@ -37,7 +37,7 @@
 					>
 						<img
 							class="quest-log__portrait"
-							src="/wow/textures/questframe/ui-questlog-bookicon.png"
+							:src="'/wow/textures/questframe/ui-questlog-bookicon.png'"
 							alt=""
 						>
 						<h2
@@ -178,7 +178,7 @@
 					>
 						<img
 							class="quest-log__portrait"
-							src="/wow/textures/questframe/ui-questlog-bookicon.png"
+							:src="'/wow/textures/questframe/ui-questlog-bookicon.png'"
 							alt=""
 						>
 						<p class="quest-log__title is-detail">

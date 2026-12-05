@@ -17,7 +17,7 @@
 				patternContentUnits="objectBoundingBox"
 			>
 				<image
-					href="/wow/textures/targetingframe/ui-statusbar.png"
+					:href="'/wow/textures/targetingframe/ui-statusbar.png'"
 					width="1"
 					height="1"
 					preserveAspectRatio="none"

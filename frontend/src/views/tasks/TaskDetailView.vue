@@ -235,7 +235,7 @@
 				>
 					<img
 						class="quest-frame__portrait"
-						src="/wow/textures/questframe/ui-questlog-bookicon.png"
+						:src="'/wow/textures/questframe/ui-questlog-bookicon.png'"
 						alt=""
 					>
 					<p class="quest-frame__title">

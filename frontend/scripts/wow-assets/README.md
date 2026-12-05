@@ -20,7 +20,7 @@ After the first run, `uv run --with pillow frontend/scripts/wow-assets/extract.p
 
 ## Without the assets
 
-The app builds and runs without `frontend/public/wow/`. A probe in `src/main.ts` then adds the `no-wow-assets` class to `<html>`: frames fall back to plain borders, the fonts fall back to system serifs, and sounds stay silent.
+The app builds and runs without `frontend/public/wow/`, because the code only refers to the art by runtime URL: `url('/wow/...')` in styles and a bound `:src="'/wow/...'"` in templates. A static `src="/wow/..."` would be compiled into an import and break that build. A probe in `src/main.ts` then adds the `no-wow-assets` class to `<html>`: frames fall back to plain borders, the fonts fall back to system serifs, and sounds stay silent.
 
 ## The manifest
 
