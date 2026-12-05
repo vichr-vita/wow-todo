@@ -166,7 +166,8 @@ label.two-col :deep(.input),
 label.two-col :deep(.select),
 label.two-col :deep(.timezone-select),
 label.two-col :deep(.multiselect) {
-	flex: 0 0 50%;
+	// Each side takes half of what the gap leaves, so a row never outgrows its pane.
+	flex: 0 0 calc(50% - .25rem);
 	box-sizing: border-box;
 }
 </style>
