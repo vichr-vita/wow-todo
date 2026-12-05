@@ -30,7 +30,7 @@ const DropdownStub = defineComponent({
 	setup(_, {slots}) {
 		return () => h('div', [
 			slots.trigger?.({open: false, toggleOpen: () => {}}),
-			slots.default?.(),
+			slots.default?.({close: () => {}}),
 		])
 	},
 })

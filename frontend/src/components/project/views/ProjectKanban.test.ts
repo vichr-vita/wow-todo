@@ -77,6 +77,7 @@ vi.mock('@vueuse/router', () => ({
 
 vi.mock('vue-router', () => ({
 	useRouter: () => ({push: vi.fn(), currentRoute: {value: {fullPath: '/', params: {}}}}),
+	useRoute: () => ({name: 'project.kanban', params: {}}),
 }))
 
 vi.mock('vue-i18n', async importOriginal => ({
