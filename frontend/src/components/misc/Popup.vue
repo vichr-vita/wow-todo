@@ -9,6 +9,7 @@
 		v-if="asSheet && openValue"
 		variant="sheet"
 		:title="sheetTitle"
+		escape-sound="menu-close"
 		@close="close"
 	>
 		<template

@@ -6,6 +6,7 @@
 			:has-unread-notifications="unreadNotifications > 0"
 		>
 			<BaseButton
+				ref="trigger"
 				v-tooltip="$t('notification.title')"
 				class="trigger-button"
 				:aria-expanded="showNotifications"
@@ -26,6 +27,7 @@
 				v-if="showNotifications"
 				ref="popup"
 				class="notifications-list"
+				data-escape-popup
 			>
 				<div class="head">
 					<span>{{ $t('notification.title') }}</span>
@@ -136,6 +138,8 @@ import {formatDateLong, formatDisplayDate} from '@/helpers/time/formatDate'
 import {getDisplayName} from '@/helpers/user'
 import {useAuthStore} from '@/stores/auth'
 import {useWebSocket} from '@/composables/useWebSocket'
+import {playSound} from '@/helpers/wowSound'
+import {useEventListener} from '@vueuse/core'
 import XButton from '@/components/input/Button.vue'
 
 const {authenticated, isAwaitingFirstConnection} = useWebSocket()
@@ -180,6 +184,23 @@ function hidePopup(e: MouseEvent) {
 		closeWhenClickedOutside(e, popup.value, () => showNotifications.value = false)
 	}
 }
+
+const trigger = ref<InstanceType<typeof BaseButton> | null>(null)
+
+// Escape closes Mail and nothing else, the way the game peels off one window per press.
+// On the document, so it runs before the window-level useGameEscape sees the key.
+useEventListener(document, 'keydown', (e: KeyboardEvent) => {
+	if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented || !showNotifications.value) {
+		return
+	}
+	e.preventDefault()
+	playSound('menu-close')
+	const hadFocus = popup.value?.contains(document.activeElement) ?? false
+	showNotifications.value = false
+	if (hadFocus) {
+		trigger.value?.$el?.focus()
+	}
+})
 
 async function to(n: NotificationRow) {
 	if (!n.route) return

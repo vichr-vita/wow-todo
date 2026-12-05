@@ -5,13 +5,15 @@ import {playSound} from '@/helpers/wowSound'
 
 // Marks the close box that Escape presses for the page's frame (`data-escape-close`).
 export const ESCAPE_CLOSE_ATTRIBUTE = 'data-escape-close'
+// Marks a popup that is neither a dialog nor a popover and closes itself on Escape, such as Mail.
+export const ESCAPE_POPUP_ATTRIBUTE = 'data-escape-popup'
 
 function isVisible(element: Element) {
 	return element.checkVisibility()
 }
 
 function openPopupOrDialog() {
-	if (document.querySelector('dialog[open]')) {
+	if (document.querySelector('dialog[open]') || lastVisible(`[${ESCAPE_POPUP_ATTRIBUTE}]`)) {
 		return true
 	}
 	try {
@@ -28,7 +30,7 @@ function lastVisible(selector: string) {
 	return [...document.querySelectorAll<HTMLElement>(selector)].filter(isVisible).at(-1)
 }
 
-// Escape as in the game, for the signed-in layout (ContentAuth). A dialog, popover or menu
+// Escape as in the game, for the signed-in layout (ContentAuth). A dialog, popover, marked popup or menu
 // handles its own Escape. A text field takes Escape first: an editor saves and leaves edit mode, a plain field
 // with text loses focus and keeps it. Otherwise Escape closes the topmost window through its own close box, a page
 // without one returns to the Overview, and with no window open Escape opens the Main Menu.

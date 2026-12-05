@@ -8,6 +8,7 @@ import {useI18n} from 'vue-i18n'
 import {nextTick, ref, useId} from 'vue'
 import Popup from '@/components/misc/Popup.vue'
 import {useAuthStore} from '@/stores/auth'
+import {playSound} from '@/helpers/wowSound'
 
 type ReactionSubject = {
 	entityKind: 'tasks',
@@ -100,8 +101,11 @@ const showEmojiPicker = ref(false)
 const emojiPickerButtonRef = ref<InstanceType<typeof BaseButton> | null>(null)
 const pickerId = useId()
 
+// Opened from a chat line's React entry, with the sound the picker's own button makes.
 function openEmojiPicker() {
-	if (!props.disabled) showEmojiPicker.value = true
+	if (props.disabled || showEmojiPicker.value) return
+	playSound('menu-open')
+	showEmojiPicker.value = true
 }
 
 defineExpose({openEmojiPicker})
@@ -110,6 +114,12 @@ async function closeEmojiPicker() {
 	showEmojiPicker.value = false
 	await nextTick()
 	emojiPickerButtonRef.value?.$el?.focus()
+}
+
+// Escape in the picker closes it with the menu sound.
+function dismissEmojiPicker() {
+	playSound('menu-close')
+	closeEmojiPicker()
 }
 
 function hasCurrentUserReactedWithEmoji(value: string | number): boolean {
@@ -170,7 +180,7 @@ async function toggleReaction(value: string | number) {
 					v-if="showEmojiPicker"
 					:id="pickerId"
 					@select="addReaction"
-					@keydown.esc.stop.prevent="closeEmojiPicker"
+					@keydown.esc.stop.prevent="dismissEmojiPicker"
 				/>
 			</template>
 		</Popup>

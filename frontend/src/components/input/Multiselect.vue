@@ -184,6 +184,7 @@ import {autoUpdate, computePosition, flip, size} from '@floating-ui/dom'
 import {useI18n} from 'vue-i18n'
 
 import {closeWhenClickedOutside} from '@/helpers/closeWhenClickedOutside'
+import {playSound} from '@/helpers/wowSound'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -488,6 +489,7 @@ function handleEscape(e: KeyboardEvent) {
 	// preventDefault cancels a wrapping native <dialog>'s Escape close request.
 	e.preventDefault()
 	e.stopPropagation()
+	playSound('menu-close')
 	closeSearchResults()
 }
 
@@ -513,6 +515,7 @@ function refocusInput() {
 function closeAndRefocus(e: KeyboardEvent) {
 	e.preventDefault()
 	e.stopPropagation()
+	playSound('menu-close')
 	closeSearchResults()
 	refocusInput()
 }
