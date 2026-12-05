@@ -563,9 +563,12 @@ function searchTasks() {
 
 	if (projectName !== null) {
 		const project = projectList.findProjectByExactname(projectName)
-		if (project !== null) {
-			filters.push('project = ' + project.id)
+		// A partial zone name matches no zone yet, and an empty filter would list every quest.
+		if (project === null) {
+			taskSearchParams.value = null
+			return
 		}
+		filters.push('project = ' + project.id)
 	}
 
 	if (labels.length > 0) {

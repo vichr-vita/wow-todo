@@ -125,6 +125,20 @@ describe('QuickActions', () => {
 		expect(sdk.tasksList).not.toHaveBeenCalled()
 	})
 
+	it('finds no quests for a zone prefix that matches no zone exactly', async () => {
+		const {wrapper, errors} = await mountQuickActions(null)
+		sdk.tasksList.mockClear()
+
+		const input = wrapper.get('input.input')
+		await input.setValue('+Dusk')
+		await input.trigger('keyup', {key: 'k'})
+		await new Promise(resolve => setTimeout(resolve, 200))
+		await flushPromises()
+
+		expect(errors).toEqual([])
+		expect(sdk.tasksList).not.toHaveBeenCalled()
+	})
+
 	it('opens the new task command with a prefill', async () => {
 		const {wrapper, errors} = await mountQuickActions(null, {title: 'Page', url: 'https://example.com', description: ''})
 
