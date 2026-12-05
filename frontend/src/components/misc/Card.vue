@@ -115,6 +115,24 @@ const showLoading = useDelayedLoading(() => props.loading)
 	&:hover {
 		color: var(--wow-white);
 	}
+
+	// The close box of a Classic window, kept inside a touch-sized hit area.
+	&.close {
+		min-inline-size: 44px;
+		background: url('#{$wow-textures}/ui/close-up.png') center / #{wow-px(24)} #{wow-px(23)} no-repeat;
+
+		&:active {
+			background-image: url('#{$wow-textures}/ui/close-down.png');
+		}
+
+		.icon {
+			visibility: hidden;
+		}
+
+		@at-root .no-wow-assets & .icon {
+			visibility: visible;
+		}
+	}
 }
 
 .card-content {

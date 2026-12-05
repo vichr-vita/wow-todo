@@ -16,7 +16,7 @@ const artMissing = ref(false)
 		>
 		<img
 			v-else-if="!artMissing"
-			src="/wow/textures/glues/common/glues-wow-foreverlogo.png"
+			src="/wow/textures/ui/logo.png"
 			alt="Quest Log"
 			class="logo"
 			@error="artMissing = true"
