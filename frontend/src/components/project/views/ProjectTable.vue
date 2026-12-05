@@ -97,7 +97,7 @@
 					:has-content="false"
 				>
 					<div class="has-horizontal-overflow">
-						<table class="table has-actions is-hoverable is-fullwidth mbe-0">
+						<table class="table quest-roster is-fullwidth mbe-0">
 							<thead>
 								<tr>
 									<th
@@ -243,15 +243,23 @@
 									v-for="t in tasks"
 									:key="t.id"
 								>
-									<td v-if="activeColumns.index">
+									<td
+										v-if="activeColumns.index"
+										class="cell-index"
+									>
 										<RouterLink :to="taskDetailRoutes[t.id]">
 											{{ getTaskIdentifier(t) }}
 										</RouterLink>
 									</td>
-									<td v-if="activeColumns.done">
-										<Done
-											:is-done="t.done"
-											variant="small"
+									<td
+										v-if="activeColumns.done"
+										class="cell-done"
+									>
+										<span
+											v-if="t.done"
+											class="done-mark"
+											role="img"
+											:aria-label="$t('task.attributes.done')"
 										/>
 									</td>
 									<td v-if="activeColumns.project">
@@ -262,29 +270,47 @@
 											{{ projectList.projects[t.project_id].title }}
 										</RouterLink>
 									</td>
-									<td v-if="activeColumns.title">
+									<td
+										v-if="activeColumns.title"
+										class="cell-title"
+									>
 										<TaskGlanceTooltip :task="t">
-											<RouterLink :to="taskDetailRoutes[t.id]">
+											<RouterLink
+												:to="taskDetailRoutes[t.id]"
+												class="quest-title"
+												:class="difficultyClass(t.priority, t.done)"
+											>
 												{{ t.title }}
 											</RouterLink>
 										</TaskGlanceTooltip>
 									</td>
-									<td v-if="activeColumns.priority">
-										<PriorityLabel
-											:priority="t.priority"
-											:show-all="true"
-										/>
+									<td
+										v-if="activeColumns.priority"
+										:class="difficultyClass(t.priority)"
+									>
+										{{ $t(difficultyLabelKey(t.priority)) }}
 									</td>
-									<td v-if="activeColumns.labels">
-										<Labels :labels="t.labels" />
+									<td
+										v-if="activeColumns.labels"
+										class="cell-tags"
+									>
+										<span
+											v-for="label in t.labels"
+											:key="label.id"
+										>({{ label.title }})</span>
 									</td>
-									<td v-if="activeColumns.assignees">
-										<AssigneeList
-											v-if="t.assignees.length > 0"
-											:assignees="t.assignees"
-											:avatar-size="28"
-											class="mis-1"
-											:inline="true"
+									<td
+										v-if="activeColumns.assignees"
+										class="cell-party"
+									>
+										<UserAvatar
+											v-for="user in t.assignees"
+											:key="user.id"
+											v-tooltip="getDisplayName(user)"
+											:user="user"
+											:size="20"
+											:alt="$t('misc.avatarOfUser', {user: getDisplayName(user)})"
+											class="portrait"
 										/>
 									</td>
 									<DateTableCell
@@ -317,11 +343,17 @@
 										v-if="activeColumns.updated"
 										:date="t.updated"
 									/>
-									<td v-if="activeColumns.createdBy">
-										<User
-											:avatar-size="27"
-											:show-username="false"
-											:user="t.created_by ?? {}"
+									<td
+										v-if="activeColumns.createdBy"
+										class="cell-party"
+									>
+										<UserAvatar
+											v-if="t.created_by"
+											v-tooltip="getDisplayName(t.created_by)"
+											:user="t.created_by"
+											:size="20"
+											:alt="$t('misc.avatarOfUser', {user: getDisplayName(t.created_by)})"
+											class="portrait"
 										/>
 									</td>
 								</tr>
@@ -351,10 +383,7 @@ import {computed, ref, type ComponentPublicInstance, type Ref, watch} from 'vue'
 import {useStorage} from '@vueuse/core'
 
 import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
-import Done from '@/components/misc/Done.vue'
-import User from '@/components/misc/User.vue'
-import PriorityLabel from '@/components/tasks/partials/PriorityLabel.vue'
-import Labels from '@/components/tasks/partials/Labels.vue'
+import UserAvatar from '@/components/misc/UserAvatar.vue'
 import TaskGlanceTooltip from '@/components/tasks/partials/TaskGlanceTooltip.vue'
 import DateTableCell from '@/components/tasks/partials/DateTableCell.vue'
 import CommentCount from '@/components/tasks/partials/CommentCount.vue'
@@ -371,7 +400,8 @@ import type {TaskResponse} from '@/client/queries/tasks'
 import type {ProjectView} from '@/client/generated'
 import {useTableSort} from '@/composables/useTableSort'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
-import AssigneeList from '@/components/tasks/partials/AssigneeList.vue'
+import {getDisplayName} from '@/helpers/user'
+import {difficultyClass, difficultyLabelKey} from '@/helpers/wowDifficulty'
 import {getTaskIdentifier} from '@/helpers/task'
 import { camelCase } from 'change-case'
 import {isSavedFilterProject} from '@/client/queries/projects'
@@ -472,22 +502,177 @@ const taskDetailRoutes = computed(() => Object.fromEntries(
 </script>
 
 <style lang="scss" scoped>
-.table {
+// A Classic roster list (Who list, guild roster, auction browse): dark column tabs
+// with gold names and sort arrows over tight single-line rows without cell borders.
+.quest-roster {
 	background: transparent;
-	overflow-x: auto;
-	overflow-y: hidden;
+	border-collapse: collapse;
+	font-size: calc(var(--wow-font-size) * .93);
 
 	th {
+		position: relative;
+		isolation: isolate;
+		padding: wow-px(3) wow-px(8);
+		border: 0;
+		@include wow-text-gold;
+		font-weight: 400;
+		white-space: nowrap;
+		vertical-align: middle;
+
+		// The column tab texture, inset so neighbouring tabs show a small gap.
+		&::before {
+			content: '';
+			position: absolute;
+			inset: 0 wow-px(1);
+			z-index: -1;
+			border: wow-px(3) solid transparent;
+			border-image: url('#{$wow-textures}/ui/column-tab.png') 3 fill stretch;
+		}
+	}
+
+	thead tr {
+		border-block-end: wow-px(4) solid transparent;
+	}
+
+	td {
+		padding: wow-px(1) wow-px(8);
+		border: 0;
+		vertical-align: middle;
+		color: var(--wow-white);
+		text-shadow: 1px 1px 0 #000000;
 		white-space: nowrap;
 	}
 
-	.user {
-		margin: 0;
+	tbody tr {
+		background: none;
+
+		&:hover,
+		&:focus-within {
+			background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat;
+			background-blend-mode: screen;
+		}
+	}
+
+	a {
+		color: inherit;
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+
+	.cell-index {
+		color: var(--wow-gray);
+	}
+
+	.cell-title {
+		white-space: normal;
+	}
+
+	.quest-title {
+		color: var(--wow-gold);
+	}
+
+	.quest-title.wow-difficulty-trivial { color: var(--wow-difficulty-trivial); }
+	.quest-title.wow-difficulty-standard { color: var(--wow-difficulty-standard); }
+	.quest-title.wow-difficulty-difficult { color: var(--wow-difficulty-difficult); }
+	.quest-title.wow-difficulty-verydifficult { color: var(--wow-difficulty-verydifficult); }
+	.quest-title.wow-difficulty-impossible { color: var(--wow-difficulty-impossible); }
+
+	td.wow-difficulty-trivial { color: var(--wow-difficulty-trivial); }
+	td.wow-difficulty-standard { color: var(--wow-difficulty-standard); }
+	td.wow-difficulty-difficult { color: var(--wow-difficulty-difficult); }
+	td.wow-difficulty-verydifficult { color: var(--wow-difficulty-verydifficult); }
+	td.wow-difficulty-impossible { color: var(--wow-difficulty-impossible); }
+
+	.done-mark {
+		display: inline-block;
+		inline-size: wow-px(16);
+		block-size: wow-px(16);
+		vertical-align: middle;
+		background: url('#{$wow-textures}/ui/checkbox-check.png') center / contain no-repeat;
+	}
+
+	.cell-tags span + span {
+		margin-inline-start: .3em;
+	}
+
+	.cell-party {
+		line-height: 0;
+	}
+
+	.portrait {
+		inline-size: wow-px(16);
+		block-size: wow-px(16);
+		margin-inline-end: wow-px(3);
+		border-radius: 50%;
+		box-shadow: 0 0 0 1px #a08c46, 0 0 0 2px #000000;
+		vertical-align: middle;
+	}
+
+	:deep(.comment-count) {
+		color: var(--wow-white);
+	}
+
+	// On phones each quest folds into two lines: number, mark and title first, the other
+	// columns after it. The header tabs wrap the same way and keep their sort buttons.
+	@media screen and (max-width: $tablet) {
+		&,
+		thead,
+		tbody {
+			display: block;
+		}
+
+		thead tr {
+			display: flex;
+			flex-wrap: wrap;
+			gap: wow-px(2) 0;
+		}
+
+		th {
+			display: block;
+			padding: wow-px(2) wow-px(6);
+		}
+
+		tbody tr {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0 wow-px(8);
+			padding: wow-px(3) wow-px(6);
+
+			// Ends the first line after the title.
+			&::after {
+				content: '';
+				order: -1;
+				flex-basis: 100%;
+			}
+		}
+
+		td {
+			display: block;
+			padding: 0;
+
+			&:empty {
+				display: none;
+			}
+		}
+
+		.cell-index,
+		.cell-done {
+			order: -2;
+		}
+
+		.cell-title {
+			order: -1;
+			flex: 1 1 0;
+		}
 	}
 }
 
 .table-view__add-task {
-	padding: 1rem;
+	padding: wow-px(8) wow-px(8) 0;
 }
 
 .columns-filter {
@@ -497,7 +682,6 @@ const taskDetailRoutes = computed(() => Object.fromEntries(
 		display: flex;
 		flex-direction: column;
 	}
-
 }
 
 .link-share-view .card {

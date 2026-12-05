@@ -18,7 +18,7 @@
 				role="columnheader"
 				:aria-label="$t('project.gantt.monthLabel', {month: monthGroup.label})"
 			>
-				{{ monthGroup.label }}
+				<span class="month-label">{{ monthGroup.label }}</span>
 			</div>
 		</div>
         
@@ -48,8 +48,11 @@
 					class="timeunit-wrapper"
 					:class="{'today': dateIsToday(date)}"
 				>
-					<span>{{ date.getDate() }}</span>
-					<span class="weekday">
+					<span v-if="showsDayNumber(date)">{{ date.getDate() }}</span>
+					<span
+						v-if="dayWidthPixels >= WEEKDAY_MIN_PIXELS"
+						class="weekday"
+					>
 						{{ weekDayFromDate(date) }}
 					</span>
 				</div>
@@ -68,6 +71,22 @@ const props = defineProps<{
     timelineData: Date[]
     dayWidthPixels: number
 }>()
+
+// On a phone the range is squeezed to fit, so labels drop out as the days get narrower:
+// first the weekday, then every day number except Mondays, then the long month name.
+const WEEKDAY_MIN_PIXELS = 28
+const DAY_NUMBER_MIN_PIXELS = 16
+const LONG_MONTH_MIN_PIXELS = 130
+const SHORT_MONTH_MIN_PIXELS = 36
+
+function showsDayNumber(date: Date) {
+	return props.dayWidthPixels >= DAY_NUMBER_MIN_PIXELS || date.getDay() === 1
+}
+
+function monthLabel(date: Date, width: number) {
+	if (width >= LONG_MONTH_MIN_PIXELS) return dayjs(date).format('MMMM YYYY')
+	return width >= SHORT_MONTH_MIN_PIXELS ? dayjs(date).format('MMM') : ''
+}
 
 const weekDayFromDate = useWeekDayFromDate()
 const { now: today } = useGlobalNow()
@@ -90,66 +109,79 @@ const monthGroups = computed(() => {
 			} else {
 				groups.push({
 					key,
-					label: dayjs(date).format('MMMM YYYY'),
+					date,
 					width: props.dayWidthPixels,
 				})
 			}
 
 			return groups
 		},
-		[] as Array<{key: string; label: string; width: number}>,
+		[] as Array<{key: string; date: Date; width: number}>,
 	)
 
-	return groups
+	return groups.map(group => ({...group, label: monthLabel(group.date, group.width)}))
 })
 </script>
 
 <style scoped lang="scss">
+// Gold labels on a dark strip, like the column header band of the Classic list frames.
 .gantt-timeline {
-	background: var(--white);
-	border-block-end: 1px solid var(--grey-200);
 	position: sticky;
 	inset-block-start: 0;
 	z-index: 10;
+	background: rgba(0, 0, 0, .75);
+	border-block-end: 1px solid var(--wow-metal);
+	text-shadow: 1px 1px 0 #000000;
 }
 
 .gantt-timeline-months {
 	display: flex;
 
 	.timeunit-month {
-		background: var(--white);
-		font-family: $vikunja-font;
-		font-weight: bold;
-		border-inline-end: 1px solid var(--grey-200);
-		padding: 0.5rem 0;
-		text-align: center;
-		font-size: 1rem;
-		color: var(--grey-800);
+		padding: wow-px(3) 0;
+		border-inline-end: 1px solid rgba(107, 100, 87, .6);
+		color: var(--wow-gold);
+		font-family: $wow-font;
+		font-size: var(--wow-font-size);
+		white-space: nowrap;
+	}
+
+	// Stays at the visible edge while the timeline scrolls inside its panel.
+	.month-label {
+		position: sticky;
+		inset-inline-start: 0;
+		padding-inline: wow-px(8);
 	}
 }
 
 .gantt-timeline-days {
 	display: flex;
+	border-block-start: 1px solid rgba(107, 100, 87, .4);
 
 	.timeunit {
 		.timeunit-wrapper {
-			padding: 0.5rem 0;
-			font-size: 1rem;
 			display: flex;
 			flex-direction: column;
 			align-items: center;
 			inline-size: 100%;
-			font-family: $vikunja-font;
+			padding: wow-px(2) 0;
+			color: var(--wow-white);
+			font-family: $wow-font;
+			font-size: calc(var(--wow-font-size) * .9);
+			line-height: 1.2;
 
 			&.today {
-				background: var(--primary);
-				color: var(--white);
-				border-radius: 5px 5px 0 0;
-				font-weight: bold;
+				color: var(--wow-gold);
+				background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat;
 			}
 
 			.weekday {
-				font-size: 0.8rem;
+				color: var(--wow-gray);
+				font-size: .8em;
+			}
+
+			&.today .weekday {
+				color: var(--wow-gold);
 			}
 		}
 	}

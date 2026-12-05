@@ -8,6 +8,22 @@
 		:aria-label="$t('project.gantt.taskBarsForRow', { rowId })"
 		:data-row-id="rowId"
 	>
+		<!-- The status bar texture, stretched over each bar's box and multiplied onto its colour. -->
+		<defs>
+			<pattern
+				:id="`statusbar-${rowId}`"
+				width="1"
+				height="1"
+				patternContentUnits="objectBoundingBox"
+			>
+				<image
+					href="/wow/textures/targetingframe/ui-statusbar.png"
+					width="1"
+					height="1"
+					preserveAspectRatio="none"
+				/>
+			</pattern>
+		</defs>
 		<GanttBarPrimitive
 			v-for="bar in bars"
 			:key="bar.id"
@@ -50,6 +66,34 @@
 						stop-opacity="0"
 					/>
 				</linearGradient>
+				<!-- The same fade as a mask, so the bar texture and rim fade with the colour. -->
+				<linearGradient
+					:id="`fade-gradient-${bar.id}`"
+					x1="0"
+					y1="0"
+					x2="1"
+					y2="0"
+				>
+					<stop
+						:offset="bar.meta?.dateType === 'endOnly' ? '0%' : '60%'"
+						stop-color="#fff"
+						:stop-opacity="bar.meta?.dateType === 'endOnly' ? 0 : 1"
+					/>
+					<stop
+						:offset="bar.meta?.dateType === 'endOnly' ? '40%' : '100%'"
+						stop-color="#fff"
+						:stop-opacity="bar.meta?.dateType === 'endOnly' ? 1 : 0"
+					/>
+				</linearGradient>
+				<mask :id="`fade-${bar.id}`">
+					<rect
+						:x="getBarX(bar)"
+						:y="BAR_Y"
+						:width="getBarWidth(bar)"
+						:height="BAR_HEIGHT"
+						:fill="`url(#fade-gradient-${bar.id})`"
+					/>
+				</mask>
 			</defs>
 
 			<!-- Main bar (regular task) -->
@@ -57,10 +101,10 @@
 				v-if="!bar.meta?.isParent"
 				v-tooltip="getBarTooltip(bar)"
 				:x="getBarX(bar)"
-				:y="4"
+				:y="BAR_Y"
 				:width="getBarWidth(bar)"
-				:height="32"
-				:rx="4"
+				:height="BAR_HEIGHT"
+				:rx="3"
 				:fill="getBarFillAttr(bar)"
 				:opacity="bar.meta?.isDone ? 0.5 : 1"
 				:stroke="getBarStroke(bar)"
@@ -71,6 +115,28 @@
 				:aria-label="getBarAriaLabel(bar)"
 				:aria-pressed="isRowFocused"
 				@pointerdown="handleBarPointerDown(bar, $event)"
+			/>
+			<rect
+				v-if="!bar.meta?.isParent && !isDateless(bar)"
+				:x="getBarX(bar)"
+				:y="BAR_Y"
+				:width="getBarWidth(bar)"
+				:height="BAR_HEIGHT"
+				:rx="2"
+				:fill="`url(#statusbar-${rowId})`"
+				:opacity="bar.meta?.isDone ? 0.5 : 1"
+				:mask="isPartialDate(bar) ? `url(#fade-${bar.id})` : undefined"
+				class="gantt-bar-texture"
+			/>
+			<rect
+				v-if="!bar.meta?.isParent && !isDateless(bar)"
+				:x="getBarX(bar)"
+				:y="BAR_Y"
+				:width="getBarWidth(bar)"
+				:height="BAR_HEIGHT"
+				:rx="3"
+				:mask="isPartialDate(bar) ? `url(#fade-${bar.id})` : undefined"
+				class="gantt-bar-border"
 			/>
 
 			<!-- Parent summary bar (full height with diamond endpoints) -->
@@ -85,20 +151,37 @@
 			>
 				<rect
 					:x="getBarX(bar)"
-					:y="4"
+					:y="BAR_Y"
 					:width="getBarWidth(bar)"
-					:height="32"
-					:rx="4"
+					:height="BAR_HEIGHT"
+					:rx="3"
 					:fill="getBarFillAttr(bar)"
 					:opacity="bar.meta?.isDone ? 0.5 : 1"
 					:stroke="getBarStroke(bar)"
 					:stroke-width="getBarStrokeWidth(bar)"
 					:stroke-dasharray="bar.meta?.hasDerivedDates ? '4,2' : 'none'"
 				/>
+				<rect
+					:x="getBarX(bar)"
+					:y="BAR_Y"
+					:width="getBarWidth(bar)"
+					:height="BAR_HEIGHT"
+					:rx="2"
+					:fill="`url(#statusbar-${rowId})`"
+					class="gantt-bar-texture"
+				/>
+				<rect
+					:x="getBarX(bar)"
+					:y="BAR_Y"
+					:width="getBarWidth(bar)"
+					:height="BAR_HEIGHT"
+					:rx="3"
+					class="gantt-bar-border"
+				/>
 				<!-- Left diamond -->
 				<polygon
 					:points="getLeftDiamondPoints(bar)"
-					:fill="getParentDiamondFill(bar)"
+					:fill="getParentDiamondFill()"
 					:stroke="getBarFillAttr(bar)"
 					stroke-width="1"
 					:opacity="bar.meta?.isDone ? 0.5 : 1"
@@ -106,7 +189,7 @@
 				<!-- Right diamond -->
 				<polygon
 					:points="getRightDiamondPoints(bar)"
-					:fill="getParentDiamondFill(bar)"
+					:fill="getParentDiamondFill()"
 					:stroke="getBarFillAttr(bar)"
 					stroke-width="1"
 					:opacity="bar.meta?.isDone ? 0.5 : 1"
@@ -117,12 +200,12 @@
 			<rect
 				v-if="bar.meta?.dateType !== 'endOnly'"
 				:x="getBarX(bar) - RESIZE_HANDLE_OFFSET"
-				:y="4"
+				:y="BAR_Y"
 				:width="6"
-				:height="32"
+				:height="BAR_HEIGHT"
 				:rx="3"
-				fill="var(--white)"
-				stroke="var(--primary)"
+				fill="var(--wow-gold)"
+				stroke="#000"
 				stroke-width="1"
 				class="gantt-resize-handle gantt-resize-left"
 				role="button"
@@ -134,12 +217,12 @@
 			<rect
 				v-if="bar.meta?.dateType !== 'startOnly'"
 				:x="getBarX(bar) + getBarWidth(bar) - RESIZE_HANDLE_OFFSET"
-				:y="4"
+				:y="BAR_Y"
 				:width="6"
-				:height="32"
+				:height="BAR_HEIGHT"
 				:rx="3"
-				fill="var(--white)"
-				stroke="var(--primary)"
+				fill="var(--wow-gold)"
+				stroke="#000"
 				stroke-width="1"
 				class="gantt-resize-handle gantt-resize-right"
 				role="button"
@@ -152,16 +235,16 @@
 				<clipPath :id="`clip-${bar.id}`">
 					<rect
 						:x="getBarX(bar) + 2"
-						:y="4"
-						:width="getBarWidth(bar) - 4"
-						:height="32"
-						:rx="4"
+						:y="BAR_Y"
+						:width="Math.max(0, getBarWidth(bar) - 4)"
+						:height="BAR_HEIGHT"
+						:rx="3"
 					/>
 				</clipPath>
 			</defs>
 			<text
 				:x="getBarTextX(bar)"
-				:y="24"
+				:y="BAR_Y + BAR_HEIGHT / 2 + 5"
 				:text-anchor="bar.meta?.dateType === 'endOnly' ? 'end' : 'start'"
 				class="gantt-bar-text"
 				:fill="getBarTextColor(bar)"
@@ -200,12 +283,12 @@
 			<polygon
 				v-if="isCollapsed"
 				points="2,0 10,5 2,10"
-				fill="var(--grey-500)"
+				fill="var(--wow-gold)"
 			/>
 			<polygon
 				v-else
 				points="0,2 10,2 5,10"
-				fill="var(--grey-500)"
+				fill="var(--wow-gold)"
 			/>
 		</g>
 	</svg>
@@ -217,10 +300,10 @@ import dayjs from 'dayjs'
 import {useI18n} from 'vue-i18n'
 
 import type {GanttBarModel} from '@/composables/useGanttBar'
-import {getTextColor, LIGHT} from '@/helpers/color/getTextColor'
 import {getNaturalDayCount} from '@/helpers/time/roundToNaturalDayBoundary'
 
 import GanttBarPrimitive from './primitives/GanttBarPrimitive.vue'
+import {difficultyColor} from '@/helpers/wowDifficulty'
 
 const props = defineProps<{
 	bars: GanttBarModel[]
@@ -255,6 +338,11 @@ const emit = defineEmits<{
 const {t} = useI18n({useScope: 'global'})
 
 const RESIZE_HANDLE_OFFSET = 3
+// A slim Classic status bar centred in the 40px row, like the reputation and skill bars.
+const BAR_Y = 9
+const BAR_HEIGHT = 22
+// The blue of the skill bars, for quests without a difficulty or colour.
+const SKILL_BAR_BLUE = '#2533b4'
 const LABEL_PADDING = 8
 
 let measureCtx: CanvasRenderingContext2D | null | undefined
@@ -359,12 +447,8 @@ function getRightDiamondPoints(bar: GanttBarModel): string {
 	return `${x - DIAMOND_SIZE * 2},${cy} ${x - DIAMOND_SIZE},${cy - DIAMOND_SIZE} ${x},${cy} ${x - DIAMOND_SIZE},${cy + DIAMOND_SIZE}`
 }
 
-function getParentDiamondFill(bar: GanttBarModel): string {
-	// Use a darker shade for contrast on the full-height bar
-	if (bar.meta?.color) {
-		return 'var(--white)'
-	}
-	return 'var(--white)'
+function getParentDiamondFill(): string {
+	return 'var(--wow-gold)'
 }
 
 function isPartialDate(bar: GanttBarModel) {
@@ -375,23 +459,20 @@ function isDateless(bar: GanttBarModel) {
 	return !bar.meta?.hasActualDates && !isPartialDate(bar)
 }
 
+// Bars are tinted like the game tints its status bars: the quest's own colour when it has
+// one, otherwise its difficulty colour, otherwise the skill bar blue. Completed quests go grey.
 function getBarFill(bar: GanttBarModel) {
-	// Partial dates still have "actual" dates on one side — use the task color
-	if (isPartialDate(bar)) {
-		if (bar.meta?.color) {
-			return bar.meta.color
-		}
-		return 'var(--primary)'
+	if (isDateless(bar)) {
+		return 'rgba(255, 255, 255, .06)'
 	}
-
-	if (bar.meta?.hasActualDates) {
-		if (bar.meta?.color) {
-			return bar.meta.color
-		}
-		return 'var(--primary)'
+	if (bar.meta?.isDone) {
+		return 'var(--wow-difficulty-trivial)'
 	}
-
-	return 'var(--grey-100)'
+	if (bar.meta?.color) {
+		return bar.meta.color
+	}
+	const task = bar.meta?.task as {priority?: number} | undefined
+	return difficultyColor(task?.priority) ?? SKILL_BAR_BLUE
 }
 
 function getBarFillAttr(bar: GanttBarModel): string {
@@ -403,28 +484,21 @@ function getBarFillAttr(bar: GanttBarModel): string {
 
 function getBarStroke(bar: GanttBarModel) {
 	if (isDateless(bar)) {
-		return 'var(--grey-300)' // Gray for dashed border
+		return 'var(--wow-metal)' // Dashed outline for quests without dates
 	}
 	return 'none'
 }
 
 function getBarStrokeWidth(bar: GanttBarModel) {
 	if (isDateless(bar)) {
-		return '2'
+		return '1.5'
 	}
 	return '0'
 }
 
+// Status bar text is always white with a black outline; dateless placeholders read grey.
 function getBarTextColor(bar: GanttBarModel) {
-	if (isDateless(bar)) {
-		return 'var(--grey-800)'
-	}
-
-	if (bar.meta?.color) {
-		return getTextColor(bar.meta.color)
-	}
-
-	return LIGHT
+	return isDateless(bar) ? 'var(--wow-header)' : 'var(--wow-white)'
 }
 
 function getBarAriaLabel(bar: GanttBarModel): string {
@@ -468,7 +542,7 @@ function startResize(bar: GanttBarModel, edge: 'start' | 'end', event: PointerEv
 		pointer-events: all;
 
 		&:hover {
-			opacity: 0.8;
+			filter: brightness(1.25);
 		}
 
 		&:active {
@@ -487,20 +561,39 @@ function startResize(bar: GanttBarModel, edge: 'start' | 'end', event: PointerEv
 	cursor: pointer;
 
 	&:hover polygon {
-		fill: var(--grey-700);
+		fill: var(--wow-white);
 	}
 
 	&:focus {
 		outline: none;
 
 		polygon {
-			fill: var(--primary);
+			fill: var(--wow-white);
 		}
 	}
 }
 
+.gantt-bar-texture {
+	mix-blend-mode: multiply;
+	pointer-events: none;
+}
+
+// The thin grey rim of the skill and reputation bars.
+.gantt-bar-border {
+	fill: none;
+	stroke: #9a9a9a;
+	stroke-width: 1.5;
+	pointer-events: none;
+}
+
+// GameFontHighlightSmall: white with a hard black outline so it reads on every bar colour.
 .gantt-bar-text {
+	font-family: $wow-font;
 	font-size: .85rem;
+	stroke: #000000;
+	stroke-width: 2.5px;
+	stroke-linejoin: round;
+	paint-order: stroke;
 	pointer-events: none;
 	user-select: none;
 }
@@ -537,7 +630,7 @@ function startResize(bar: GanttBarModel, edge: 'start' | 'end', event: PointerEv
 	outline: none; // Remove default browser outline
 	
 	.gantt-bar {
-		stroke: var(--primary) !important;
+		stroke: var(--wow-gold) !important;
 		stroke-width: 3 !important;
 	}
 }

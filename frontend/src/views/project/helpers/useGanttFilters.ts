@@ -28,8 +28,10 @@ export interface GanttFilters {
 
 const DEFAULT_SHOW_TASKS_WITHOUT_DATES = false
 
-const DEFAULT_DATEFROM_DAY_OFFSET = -15
-const DEFAULT_DATETO_DAY_OFFSET = +55
+// A phone shows the whole range without scrolling sideways, so it starts with two weeks.
+const isPhone = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 768px)').matches === true
+const DEFAULT_DATEFROM_DAY_OFFSET = isPhone ? -3 : -15
+const DEFAULT_DATETO_DAY_OFFSET = isPhone ? +10 : +55
 
 const now = new Date()
 

@@ -212,5 +212,14 @@ const dateRange = computed({
 	.label {
 		font-size: .9rem;
 	}
+
+	// The Reset button's label only lines the button up with the labelled field beside it.
+	.label[aria-hidden='true'] {
+		visibility: hidden;
+
+		@media screen and (max-width: $tablet) {
+			display: none;
+		}
+	}
 }
 </style>

@@ -336,7 +336,7 @@ function handleBubbleSave(event: FocusEvent) {
 	button {
 		background: transparent;
 		border: none;
-		color: var(--danger);
+		color: var(--wow-red);
 		padding-inline-end: .75rem;
 		cursor: pointer;
 	}
@@ -344,8 +344,8 @@ function handleBubbleSave(event: FocusEvent) {
 	&-form {
 		margin-block-end: .5rem;
 		padding: .5rem;
-		border: 1px solid var(--grey-200);
-		border-radius: $radius;
+		border: 1px solid rgba(107, 100, 87, .5);
+		border-radius: 0;
 		inline-size: 100%;
 	}
 }

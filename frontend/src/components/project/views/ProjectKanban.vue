@@ -32,7 +32,7 @@
 						:component-data="bucketDraggableComponentData"
 						@update:modelValue="updateBuckets"
 						@end="updateBucketPosition"
-						@start="() => dragBucket = true"
+						@start="handleBucketDragStart"
 					>
 						<template #item="{element: bucket, index: bucketIndex }">
 							<li
@@ -45,37 +45,35 @@
 									@click="() => unCollapseBucket(bucket)"
 									@dragenter="() => expandWhileDragging(bucket)"
 								>
-									<span
-										v-if="bucket.id !== 0 && view.done_bucket_id === bucket.id"
-										v-tooltip="$t('project.kanban.doneBucketHint')"
-										class="icon is-small has-text-success mie-2"
-										@click.stop="() => collapseBucket(bucket)"
-									>
-										<Icon icon="check-double" />
-									</span>
-									<h2
-										class="title input"
-										:contenteditable="(bucketTitleEditable && canWrite && !collapsedBuckets[bucket.id]) ? true : undefined"
-										:spellcheck="false"
-										@keydown.enter.prevent.stop="!$event.isComposing && ($event.target as HTMLElement).blur()"
-										@keydown.esc.prevent.stop="!$event.isComposing && ($event.target as HTMLElement).blur()"
-										@blur="saveBucketTitle(bucket.id, ($event.target as HTMLElement).textContent as string)"
-										@click="focusBucketTitle"
-									>
-										{{ bucket.title }}
-									</h2>
+									<div class="bucket-plate">
+										<span
+											v-if="bucket.id !== 0 && view.done_bucket_id === bucket.id"
+											v-tooltip="$t('project.kanban.doneBucketHint')"
+											class="done-check"
+											role="img"
+											:aria-label="$t('project.kanban.doneBucket')"
+											@click.stop="() => collapseBucket(bucket)"
+										/>
+										<h2
+											class="title input"
+											:contenteditable="(bucketTitleEditable && canWrite && !collapsedBuckets[bucket.id]) ? true : undefined"
+											:spellcheck="false"
+											@keydown.enter.prevent.stop="!$event.isComposing && ($event.target as HTMLElement).blur()"
+											@keydown.esc.prevent.stop="!$event.isComposing && ($event.target as HTMLElement).blur()"
+											@blur="saveBucketTitle(bucket.id, ($event.target as HTMLElement).textContent as string)"
+											@click="focusBucketTitle"
+										>
+											{{ bucket.title }}
+										</h2>
+									</div>
 									<span
 										v-if="bucket.limit > 0 || alwaysShowBucketTaskCount"
 										v-tooltip="isBucketFull(bucket) ? $t('project.kanban.bucketLimitReached') : ''"
 										:class="{'is-max': isBucketFull(bucket)}"
 										class="limit"
 									>
-										<Icon
-											v-if="isBucketFull(bucket)"
-											icon="exclamation-circle"
-											class="mie-1"
-										/>
-										{{ bucket.limit > 0 ? `${bucket.count}/${bucket.limit}` : bucket.count }}
+										{{ $t('project.kanban.questCount') }}
+										<span class="limit-value">{{ bucket.limit > 0 ? `${bucket.count}/${bucket.limit}` : bucket.count }}</span>
 										<span
 											v-if="isBucketFull(bucket)"
 											class="is-sr-only"
@@ -210,7 +208,7 @@
 											<XButton
 												v-else
 												v-tooltip="isBucketFull(bucket) ? $t('project.kanban.bucketLimitReached') : ''"
-												class="is-fullwidth has-text-centered"
+												class="add-task-button"
 												:shadow="false"
 												icon="plus"
 												variant="secondary"
@@ -343,6 +341,7 @@ import {getSavedFilterIdFromProjectId, isSavedFilterProject} from '@/client/quer
 import {savedFilterQuery} from '@/client/queries/savedFilters'
 import {useCurrentProject} from '@/composables/useCurrentProject'
 import {useTaskDragToProject} from '@/composables/useTaskDragToProject'
+import {playSound} from '@/helpers/wowSound'
 import type {TaskFilterParams, TaskResponse} from '@/client/queries/tasks'
 import type {ProjectView} from '@/client/generated'
 import {createProjectViewUpdate, useUpdateProjectViewMutation} from '@/client/queries/projectViews'
@@ -614,6 +613,12 @@ function updateTasks(bucketId: number, tasks: BucketResponse['tasks']) {
 async function updateTaskPosition(e: SortableEvent & {originalEvent?: MouseEvent}) {
 	const project = projectId.value
 	const view = props.viewId
+	// Moving a quest into the complete stage completes it, which has its own sound.
+	const targetBucketId = buckets.value[Number(e.to.dataset.bucketIndex)]?.id
+	const completes = targetBucketId !== undefined
+		&& targetBucketId !== sourceBucket.value
+		&& targetBucketId === props.view.done_bucket_id
+	playSound(completes ? 'quest-complete' : 'drop')
 	drag.value = false
 	dragExpandedBuckets.value.clear()
 	try {
@@ -776,6 +781,7 @@ function handleRecurringTaskCompletion() {
 async function updateBucketPosition(e: { item: HTMLElement }) {
 	// (2) bucket positon is changed
 	dragBucket.value = false
+	playSound('drop')
 
 	// Sortable reports a DOM index which can point past the last bucket, for example while a
 	// deleted bucket is still leaving the transition group. The buckets are already updated here.
@@ -848,7 +854,13 @@ function dragstart(bucket: BucketResponse) {
 	sourceBucket.value = bucket.id
 }
 
+function handleBucketDragStart() {
+	dragBucket.value = true
+	playSound('pickup')
+}
+
 function handleTaskDragStart(e: SortableEvent) {
+	playSound('pickup')
 	const taskId = Number(e.item.dataset.taskId)
 	const bucketIndex = Number(e.from.dataset.bucketIndex)
 	const bucket = buckets.value[bucketIndex]
@@ -933,38 +945,29 @@ function unCollapseBucket(bucket: BucketResponse) {
 
 
 <style lang="scss">
-$ease-out: all .3s cubic-bezier(0.23, 1, 0.32, 1);
+// Each stage is its own Classic dialog window standing beside the others, its name on the
+// dialog header plate. On phones the stages stack instead of scrolling sideways.
 $bucket-width: 300px;
-$bucket-header-height: 60px;
 $bucket-right-margin: 1rem;
 $crazy-height-calculation: '100vh - 4.5rem - 1.5rem - 1rem - 1.5rem - 11px';
-$crazy-height-calculation-tasks: '#{$crazy-height-calculation} - 1rem - 2.5rem - 2rem - #{$button-height} - 1rem';
-$filter-container-height: '1rem - #{$switch-view-height}';
 
 .kanban {
+	--bucket-header-height: #{wow-px(18)};
+
 	overflow-x: auto;
 	overflow-y: hidden;
 	block-size: calc(#{$crazy-height-calculation});
 	margin: 0 -1.5rem;
-	padding: 0 1.5rem;
+	// Room above the stages for the header plates that stick out of the frames.
+	padding: wow-px(18) 1.5rem 0;
 
 	&:focus, .bucket .tasks:focus {
 		box-shadow: none;
 	}
 
-	@media screen and (max-width: $tablet) {
-		block-size: calc(#{$crazy-height-calculation} - #{$filter-container-height} + 9px);
-		scroll-snap-type: x mandatory;
-		margin: 0 -0.5rem;
-
-		// Snapping undoes sortable's small auto-scroll steps, so the board never scrolls while dragging.
-		&.is-dragging {
-			scroll-snap-type: none;
-		}
-	}
-
 	&-bucket-container {
 		display: flex;
+		align-items: flex-start;
 		list-style: none;
 	}
 
@@ -978,50 +981,33 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 		&::after {
 			content: '';
 			position: absolute;
-			display: block;
-			inset-block-start: 0.25rem;
-			inset-inline-end: 0.5rem;
-			inset-block-end: 0.25rem;
-			inset-inline-start: 0.5rem;
-			border: 3px dashed var(--grey-300);
-			border-radius: $radius;
+			inset: wow-px(2) 0;
+			border: 1px solid rgba(255, 209, 0, .5);
+			background: rgba(255, 209, 0, .08);
 		}
 	}
 
 	.bucket {
-		border-radius: $radius;
+		@include wow-dialog;
 		position: relative;
-
 		margin: 0 $bucket-right-margin 0 0;
 		max-block-size: calc(100% - 1rem); // 1rem spacing to the bottom
 		min-block-size: 20px;
 		inline-size: $bucket-width;
+		flex-shrink: 0;
 		display: flex;
 		flex-direction: column;
-		overflow: hidden; // Make sure the edges are always rounded
-
-		@media screen and (max-width: $tablet) {
-			scroll-snap-align: center;
-		}
 
 		.tasks {
 			overflow: hidden auto;
 			block-size: 100%;
 			list-style: none;
+			padding: 0 wow-px(4);
 		}
 
 		.task-item {
-			background-color: var(--grey-100);
-			padding: .25rem .5rem;
+			padding: wow-px(3) 0;
 			position: relative;
-
-			&:first-of-type {
-				padding-block-start: .5rem;
-			}
-
-			&:last-of-type {
-				padding-block-end: .5rem;
-			}
 
 			.handle {
 				position: absolute;
@@ -1038,22 +1024,14 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 			transition: transform 0s;
 		}
 
-		h2 {
-			font-size: 1rem;
-			margin: 0;
-			font-weight: 600 !important;
-		}
-
 		&.new-bucket {
-			// Because of reasons, this button ignores the margin we gave it to the right.
-			// To make it still look like it has some, we modify the container to have a padding of 1rem,
-			// which is the same as the margin it should have. Then we make the container itself bigger
-			// to hide the fact we just made the button smaller.
-			min-inline-size: calc(#{$bucket-width} + 1rem);
+			border: 0;
+			border-image: none;
 			background: transparent;
+			min-inline-size: calc(#{$bucket-width} + 1rem);
+			padding-block-start: wow-px(14);
 
 			.button {
-				background: var(--grey-100);
 				inline-size: 100%;
 			}
 		}
@@ -1063,7 +1041,7 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 			transform: rotate(90deg) translateY(-100%);
 			transform-origin: top left;
 			// Using negative margins instead of translateY here to make all other buckets fill the empty space
-			margin-inline-end: calc((#{$bucket-width} - #{$bucket-header-height} - #{$bucket-right-margin}) * -1);
+			margin-inline-end: calc((#{$bucket-width} - var(--bucket-header-height) - #{$bucket-right-margin}) * -1);
 			cursor: pointer;
 
 			.tasks, .bucket-footer {
@@ -1073,37 +1051,103 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 	}
 
 	.bucket-header {
-		background-color: var(--grey-100);
+		position: relative;
 		display: flex;
-		align-items: center;
+		align-items: flex-end;
 		justify-content: space-between;
-		padding: .5rem;
-		block-size: $bucket-header-height;
-
-		.icon.has-text-success {
-			cursor: pointer;
-		}
+		gap: .5rem;
+		min-block-size: var(--bucket-header-height);
+		padding: 0 wow-px(4) wow-px(2);
+		flex-shrink: 0;
 
 		.limit {
-			padding: 0 .5rem;
-			font-weight: bold;
+			@include wow-text-gold;
+			margin-block-start: wow-px(14);
 			white-space: nowrap;
+			font-size: calc(var(--wow-font-size) * .9);
 
-			&.is-max {
-				color: var(--danger-text);
+			.limit-value {
+				color: var(--wow-white);
+			}
+
+			&.is-max .limit-value {
+				color: var(--wow-red);
 			}
 		}
 
-		.title.input {
-			block-size: auto;
-			padding: .4rem .5rem;
-			display: inline-block;
-			cursor: pointer;
+		// Sits in the top corner beside the plate, where a frame's close button would be.
+		.options {
+			position: absolute;
+			inset-block-start: wow-px(-4);
+			inset-inline-end: 0;
 		}
 	}
 
-	:deep(.dropdown-trigger) {
-		padding: .5rem;
+	// The DialogHeader plate, centred on the top edge of the frame. Its ends keep
+	// their shape while the middle stretches to fit the stage name.
+	.bucket-plate {
+		position: absolute;
+		inset-block-start: wow-px(-28);
+		inset-inline-start: 50%;
+		transform: translateX(-50%);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: wow-px(3);
+		min-inline-size: wow-px(150);
+		max-inline-size: calc(100% - #{wow-px(8)});
+		block-size: wow-px(41);
+		padding-block-end: wow-px(5);
+		border-style: solid;
+		border-color: transparent;
+		border-width: 0 wow-px(22);
+		border-image: url('#{$wow-textures}/ui/dialog-header.png') 0 44 fill stretch;
+
+		@at-root .no-wow-assets & {
+			border: 1px solid var(--wow-metal);
+			border-image: none;
+			background: var(--wow-surface);
+		}
+
+		.done-check {
+			flex-shrink: 0;
+			inline-size: wow-px(14);
+			block-size: wow-px(14);
+			background: url('#{$wow-textures}/ui/checkbox-check.png') center / contain no-repeat;
+			cursor: pointer;
+		}
+
+		.title.input {
+			@include wow-text-gold;
+			block-size: auto;
+			min-inline-size: 0;
+			margin: 0;
+			padding: 0 wow-px(2);
+			border: 0;
+			background: transparent;
+			font-family: $wow-font;
+			font-size: var(--wow-font-size);
+			font-weight: 400;
+			line-height: 1.2;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			cursor: pointer;
+
+			&[contenteditable] {
+				color: var(--wow-white);
+				text-overflow: clip;
+			}
+		}
+	}
+
+	.options .dropdown-trigger {
+		padding: wow-px(2) wow-px(4);
+		color: var(--wow-gold);
+
+		&:hover {
+			color: var(--wow-white);
+		}
 	}
 
 	.bucket-footer {
@@ -1111,32 +1155,59 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 		inset-block-end: 0;
 		z-index: 2;
 		block-size: min-content;
-		padding: .5rem;
-		background-color: var(--grey-100);
-		border-end-start-radius: $radius;
-		border-end-end-radius: $radius;
+		padding: wow-px(6) 0 wow-px(2);
+		// The dialog's own tile, so cards scrolling under the footer disappear behind it.
+		background: url('#{$wow-textures}/dialogframe/ui-dialogbox-background.png') var(--wow-surface);
+		text-align: center;
 		transform: none;
-		// At fractional device pixel ratios the scroll clip ends below the sticky footer, showing a sliver of tasks
-		box-shadow: 0 1px 0 var(--grey-100);
 
-		.button {
-			background-color: transparent;
+		.add-task-button {
+			max-inline-size: 100%;
+		}
 
-			&:hover {
-				background-color: var(--white);
+		.input {
+			inline-size: 100%;
+		}
+	}
+
+	@media screen and (max-width: $tablet) {
+		block-size: auto;
+		overflow: visible;
+		margin: 0;
+		padding-inline: 0;
+
+		&-bucket-container {
+			flex-direction: column;
+			align-items: stretch;
+		}
+
+		.kanban-bucket-container {
+			gap: wow-px(30);
+		}
+
+		.bucket {
+			inline-size: 100%;
+			max-block-size: none;
+			margin: 0;
+
+			.tasks {
+				max-block-size: 70vh;
+			}
+
+			&.new-bucket {
+				min-inline-size: 0;
+				margin-block-start: wow-px(14);
+			}
+
+			&.is-collapsed {
+				transform: none;
+				margin: 0;
 			}
 		}
 	}
 }
 
-// FIXME: This does not seem to work
-.task-dragging {
-	transform: rotateZ(3deg);
-	transition: transform 0.18s ease;
-}
-
 .move-card-move {
-	transform: rotateZ(3deg);
 	transition: transform $transition-duration;
 }
 

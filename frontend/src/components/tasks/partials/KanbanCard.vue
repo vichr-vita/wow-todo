@@ -5,10 +5,10 @@
 		:class="{
 			'is-loading': showLoading,
 			'draggable': !loadingInternal,
-			'has-light-text': !colorIsDark(color),
-			'has-custom-background-color': color ?? undefined,
+			'is-done': task.done,
+			'has-color': color ?? undefined,
 		}"
-		:style="{'background-color': color ?? undefined}"
+		:style="{'--task-color': color ?? undefined}"
 		:data-task-id="task.id"
 		:data-is-overdue="isOverdue || undefined"
 		@click.exact="openTaskDetail()"
@@ -19,76 +19,114 @@
 			v-if="coverImageBlobUrl"
 			:src="coverImageBlobUrl"
 			alt=""
-			class="tw:w-full"
+			class="cover"
 		>
-		<div class="p-2">
-			<div class="tw:flex tw:justify-between">
-				<span class="task-id">
-					<Done
-						class="kanban-card__done"
-						:is-done="task.done"
-						variant="small"
-					/>
-					{{ getTaskIdentifier(task) }}
-					<span
-						v-if="showTaskPosition"
-						class="tw:text-red-600 tw:ps-2"
-					>
-						{{ task.position }}
-					</span>
-				</span>
-				<span
-					v-if="new Date(task.due_date ?? 0).getTime() > 0"
-					v-tooltip="formatDateLong(task.due_date)"
-					class="due-date"
-				>
-					<span class="icon">
-						<OverdueIndicator v-if="isOverdue" />
-						<Icon
-							v-else
-							:icon="['far', 'calendar-alt']"
-						/>
-					</span>
-					<time :datetime="formatISO(task.due_date)">
-						{{ formatDisplayDate(task.due_date) }}
-					</time>
-				</span>
-			</div>
-			
-			<h3>
-				<RouterLink
-					:to="{ name: 'task.detail', params: {id: task.id} }"
-					class="kanban-card__title-link"
-					draggable="false"
-					@click.exact.prevent.stop="openTaskDetail()"
-					@click.ctrl.stop
-					@click.meta.stop
-				>
-					{{ task.title }}
-				</RouterLink>
-			</h3>
-			
-			<span
-				v-if="projectTitle"
-				class="project-title"
+		<h3 class="tooltip-title">
+			<RouterLink
+				:to="{ name: 'task.detail', params: {id: task.id} }"
+				class="kanban-card__title-link"
+				:class="difficultyClass(task.priority, task.done)"
+				draggable="false"
+				@click.exact.prevent.stop="openTaskDetail()"
+				@click.ctrl.stop
+				@click.meta.stop
 			>
-				{{ projectTitle }}
-			</span>
+				{{ task.title }}
+			</RouterLink>
+			<span
+				v-if="task.done"
+				class="complete-suffix"
+			>({{ $t('task.attributes.done') }})</span>
+		</h3>
 
-			<ProgressBar
-				v-if="task.percent_done > 0"
-				class="task-progress"
-				:value="task.percent_done * 100"
-			/>
-			<div class="footer">
-				<Labels :labels="task.labels" />
-				<PriorityLabel
-					:priority="task.priority"
-					:done="task.done"
-					class="is-inline-flex is-align-items-center"
+		<div class="tooltip-line">
+			<span
+				v-if="showDifficulty"
+				class="difficulty"
+			>{{ difficultyLabel }}</span>
+			<span class="task-id">
+				{{ getTaskIdentifier(task) }}
+				<span
+					v-if="showTaskPosition"
+					class="task-position"
+				>{{ task.position }}</span>
+			</span>
+		</div>
+
+		<p
+			v-if="task.labels.length > 0"
+			class="tooltip-line tags"
+		>
+			<span
+				v-for="label in task.labels"
+				:key="label.id"
+				class="tag-text"
+			>({{ label.title }})</span>
+		</p>
+
+		<p
+			v-if="hasDueDate"
+			class="tooltip-line due-date"
+		>
+			<span>
+				<span class="field-label">{{ $t('task.attributes.dueDate') }}:</span>
+				<time
+					v-tooltip="formatDateLong(task.due_date)"
+					:datetime="formatISO(task.due_date)"
+					class="field-value"
+				>{{ formatDisplayDate(task.due_date) }}</time>
+			</span>
+		</p>
+
+		<p
+			v-if="checklist.total > 0"
+			class="tooltip-line"
+		>
+			<span>
+				<span class="field-label">{{ $t('project.kanban.objectives') }}:</span>
+				<span
+					class="field-value"
+					:class="{'is-all-done': checklist.checked === checklist.total}"
+				>{{ checklist.checked }}/{{ checklist.total }}</span>
+			</span>
+		</p>
+
+		<p
+			v-if="task.percent_done > 0"
+			class="tooltip-line"
+		>
+			<span>
+				<span class="field-label">{{ $t('task.attributes.percentDone') }}:</span>
+				<span class="field-value">{{ Math.round(task.percent_done * 100) }}%</span>
+			</span>
+		</p>
+
+		<p
+			v-if="projectTitle"
+			class="tooltip-line project-title"
+		>
+			{{ projectTitle }}
+		</p>
+
+		<div
+			v-if="hasFooter"
+			class="tooltip-line footer"
+		>
+			<span class="party">
+				<UserAvatar
+					v-for="user in task.assignees"
+					:key="user.id"
+					v-tooltip="getDisplayName(user)"
+					:user="user"
+					:size="20"
+					:alt="$t('misc.avatarOfUser', {user: getDisplayName(user)})"
+					class="portrait"
 				/>
+			</span>
+			<span class="markers">
 				<span
 					v-if="task.attachments.length > 0"
+					v-tooltip="$t('task.attributes.attachment', task.attachments.length)"
 					class="icon"
 					role="img"
 					:aria-label="$t('task.attributes.attachment', task.attachments.length)"
@@ -111,28 +149,21 @@
 					:task="task"
 					class="project-task-icon"
 				/>
-				<AssigneeList
-					v-if="task.assignees.length > 0"
-					:assignees="task.assignees"
-					:avatar-size="24"
-				/>
-				<ChecklistSummary
-					:task="task"
-					class="checklist"
-				/>
-				<span
-					v-if="showUpdated"
-					v-tooltip="{content: updatedTooltip, popperClass: 'is-multiline'}"
-					class="updated"
-				>
-					<Icon :icon="['far', 'clock']" />
-					<span class="is-sr-only">{{ updatedLabel }}</span>
-					<time :datetime="formatISO(task.updated)">
-						{{ formatDateSince(task.updated) }}
-					</time>
-				</span>
-			</div>
+			</span>
 		</div>
+
+		<p
+			v-if="showUpdated"
+			v-tooltip="{content: updatedTooltip, popperClass: 'is-multiline'}"
+			class="tooltip-line updated"
+		>
+			<span>
+				<span class="is-sr-only">{{ updatedLabel }}</span>
+				<time :datetime="formatISO(task.updated)">
+					{{ formatDateSince(task.updated) }}
+				</time>
+			</span>
+		</p>
 	</div>
 </template>
 
@@ -143,12 +174,7 @@ import {useI18n} from 'vue-i18n'
 
 import {useGlobalNow} from '@/composables/useGlobalNow'
 
-import PriorityLabel from '@/components/tasks/partials/PriorityLabel.vue'
-import OverdueIndicator from '@/components/tasks/partials/OverdueIndicator.vue'
-import ProgressBar from '@/components/misc/ProgressBar.vue'
-import Done from '@/components/misc/Done.vue'
-import Labels from '@/components/tasks/partials/Labels.vue'
-import ChecklistSummary from './ChecklistSummary.vue'
+import UserAvatar from '@/components/misc/UserAvatar.vue'
 import CommentCount from './CommentCount.vue'
 
 import {getHexColor, getTaskIdentifier} from '@/helpers/task'
@@ -160,16 +186,19 @@ import {fetchAttachmentUrl, releaseAttachmentUrl} from '@/helpers/attachments'
 import {ApiError} from '@/client/problem'
 
 import {formatDateLong, formatDateSince, formatDisplayDate, formatISO} from '@/helpers/time/formatDate'
-import {colorIsDark} from '@/helpers/color/colorIsDark'
 import {useUpdateTaskMutation} from '@/client/queries/taskMutations'
-import AssigneeList from '@/components/tasks/partials/AssigneeList.vue'
-import {playPopSound} from '@/helpers/playPop'
+import {playSound} from '@/helpers/wowSound'
+import {difficultyClass, difficultyLabelKey} from '@/helpers/wowDifficulty'
+import {getChecklistStatistics} from '@/helpers/checklistFromText'
+import {PRIORITIES} from '@/constants/priorities'
 import {isEditorContentEmpty} from '@/helpers/editorContentEmpty'
 import {useProjects} from '@/composables/useProjects'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import {TASK_REPEAT_MODES} from '@/types/IRepeatMode'
 import {useAuthStore} from '@/stores/auth'
 
+// A quest card on the kanban board, drawn as an item tooltip: the title in its difficulty
+// colour, then white and gold detail lines. Ctrl or Cmd click completes the quest.
 const props = defineProps<{
 	task: TaskResponse,
 	projectId: number,
@@ -210,6 +239,21 @@ const isOverdue = computed(() => (
 	new Date(props.task.due_date ?? 0).getTime() <= now.value.getTime()
 ))
 
+const hasDueDate = computed(() => new Date(props.task.due_date ?? 0).getTime() > 0)
+
+const checklist = computed(() => getChecklistStatistics(props.task.description ?? ''))
+
+// Follows the user's minimum visible difficulty, like the quest log's difficulty label.
+const minimumPriority = computed(() => authStore.settings.frontend_settings.minimum_priority || PRIORITIES.MEDIUM)
+const showDifficulty = computed(() => !props.task.done && props.task.priority >= minimumPriority.value)
+const difficultyLabel = computed(() => t(difficultyLabelKey(props.task.priority)))
+
+const hasFooter = computed(() => props.task.assignees.length > 0
+	|| props.task.attachments.length > 0
+	|| !isEditorContentEmpty(props.task.description)
+	|| props.task.repeat_after > 0
+	|| (props.task.comment_count ?? 0) > 0)
+
 const showUpdated = computed(() => authStore.settings.frontend_settings.show_kanban_card_updated)
 
 // The server sets updated to created on creation, so equal values mean the task was never changed.
@@ -237,7 +281,7 @@ async function toggleTaskDone(task: TaskResponse) {
 		})
 
 		if (updatedTask.done) {
-			playPopSound()
+			playSound('quest-complete')
 		}
 		
 		// Emit event if this was a recurring task being marked as done
@@ -339,195 +383,160 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
-$task-background: var(--white);
-
+// The card is a GameTooltip: the thin rounded tooltip box, tight lines, no chips.
 .task {
+	@include wow-tooltip;
 	-webkit-touch-callout: none; // iOS Safari
 	user-select: none;
 	cursor: pointer;
-	box-shadow: var(--shadow-xs);
 	display: block;
+	padding: wow-px(4) wow-px(6) wow-px(5);
+	font-size: calc(var(--wow-font-size) * .9);
+	line-height: 1.3;
+	@include wow-text-highlight;
 
-	font-size: .9rem;
-	border-radius: $radius;
-	background: $task-background;
-	overflow: hidden;
+	&:hover {
+		background-color: rgba(30, 30, 56, .95);
+	}
+
+	// The task colour as a thin stripe down the inner left edge.
+	&.has-color {
+		box-shadow: inset wow-px(3) 0 0 var(--task-color);
+		padding-inline-start: wow-px(9);
+	}
 
 	&.loader-container.is-loading::after {
 		inline-size: 1.5rem;
 		block-size: 1.5rem;
 		inset-block-start: calc(50% - .75rem);
 		inset-inline-start: calc(50% - .75rem);
-		border-width: 2px;
-	}
-
-	h3 {
-		font-family: $family-sans-serif;
-		font-size: .85rem;
-		word-break: break-word;
-	}
-
-	.kanban-card__title-link {
-		color: inherit;
-		text-decoration: none;
-	}
-
-	.due-date {
-		float: inline-end;
-		display: flex;
-		align-items: center;
-		padding: 0 .25rem;
-		font-size: .85rem;
-
-		.icon {
-			margin-inline-end: .25rem;
-		}
-
-	}
-
-	&[data-is-overdue] .due-date {
-		color: var(--danger-text);
-	}
-
-	.label-wrapper .tag {
-		margin: .5rem .5rem 0 0;
-	}
-
-	.footer {
-		background: transparent;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: .25rem;
-		margin-block-start: .25rem;
-
-		:deep(.checklist-summary) {
-			padding-inline-start: 0;
-		}
-
-		.assignees {
-			display: flex;
-
-			.user {
-				display: inline;
-				margin: 0;
-
-				img {
-					margin: 0;
-				}
-			}
-		}
-
-		.priority-label {
-			font-size: .75rem;
-			padding: 0 .5rem 0 .25rem;
-
-			.icon {
-				block-size: 1rem;
-				padding: 0 .25rem;
-				margin-block-start: 0;
-			}
-		}
-	}
-
-	.updated {
-		display: flex;
-		align-items: center;
-		gap: .25rem;
-		padding: 0 .25rem;
-		font-size: .75rem;
-		color: var(--grey-500);
-	}
-
-	.footer .icon,
-	.due-date,
-	.priority-label {
-		background: var(--grey-100);
-		border-radius: $radius;
-		padding: 0 .5rem;
-	}
-
-	.task-id, .project-title {
-		color: var(--grey-500);
-		font-size: .8rem;
-		margin-block-end: .25rem;
-		display: flex;
 	}
 
 	&.is-moving {
 		opacity: .5;
 	}
-
-	span {
-		inline-size: auto;
-	}
-
-	&.has-custom-background-color {
-		color: #000000; // pure black, not grey-800: guarantees 4.5:1 at the luminance flip point
-
-		.footer .icon,
-		.due-date,
-		.priority-label {
-			background: hsl(220, 13%, 91%);
-		}
-
-		// beat component-level color: var(--grey-500) so secondary text tracks the guaranteed main text color
-		.task-id, .project-title, .updated {
-			color: inherit;
-		}
-
-		.footer :deep(.checklist-summary) {
-			color: inherit;
-		}
-	}
-
-	&.has-light-text {
-		--white: hsla(var(--white-h), var(--white-s), var(--white-l), var(--white-a)) !important;
-		color: var(--white);
-
-		.footer .icon,
-		.due-date,
-		.priority-label {
-			background: hsl(215, 27.9%, 16.9%); // grey-800
-		}
-
-		.footer {
-			.icon svg {
-				fill: var(--white);
-			}
-		}
-
-		// beat component-level color: var(--grey-500) so secondary text tracks the guaranteed main text color
-		.task-id, .project-title, .updated {
-			color: inherit;
-		}
-
-		.footer :deep(.checklist-summary) {
-			color: inherit;
-		}
-
-		// var(--danger-text)/PriorityLabel's --danger-text fail on the dark grey-800 chip bg; brightened red keeps hue/sat, hits >= 4.5:1
-		&[data-is-overdue] .due-date,
-		.priority-label.high-priority {
-			color: hsl(var(--danger-h), var(--danger-s), 68%);
-		}
-	}
 }
 
-.kanban-card__done {
-	margin-inline-end: .25rem;
-}
-
-.task-progress {
-	margin: 8px 0 0;
+.cover {
+	display: block;
 	inline-size: 100%;
-	block-size: 0.5rem;
+	margin-block-end: wow-px(3);
 }
 
-:deep(.comment-count) {
-	background: var(--grey-100);
-	border-radius: $radius;
-	padding: 0.25rem;
+.tooltip-title {
+	margin: 0;
+	font-family: $wow-font;
+	font-size: calc(var(--wow-font-size) * 1.05);
+	font-weight: 400;
+	line-height: 1.25;
+	word-break: break-word;
+	text-shadow: 1px 1px 0 #000000;
+}
+
+.kanban-card__title-link {
+	color: var(--wow-gold);
+	text-decoration: none;
+
+	&:hover {
+		text-decoration: underline;
+	}
+}
+
+// Specificity above `.kanban-card__title-link` so the difficulty colour wins.
+.kanban-card__title-link.wow-difficulty-trivial { color: var(--wow-difficulty-trivial); }
+.kanban-card__title-link.wow-difficulty-standard { color: var(--wow-difficulty-standard); }
+.kanban-card__title-link.wow-difficulty-difficult { color: var(--wow-difficulty-difficult); }
+.kanban-card__title-link.wow-difficulty-verydifficult { color: var(--wow-difficulty-verydifficult); }
+.kanban-card__title-link.wow-difficulty-impossible { color: var(--wow-difficulty-impossible); }
+
+.complete-suffix {
+	margin-inline-start: .3em;
+	color: var(--wow-gray);
+}
+
+// One tooltip line: left text, optional right-aligned text (like "Legs ... Cloth").
+.tooltip-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0 .5rem;
+	margin: 0;
+	color: var(--wow-white);
+}
+
+.task-id {
+	margin-inline-start: auto;
+	color: var(--wow-gray);
+}
+
+.task-position {
+	color: var(--wow-red);
+	padding-inline-start: .5rem;
+}
+
+.tags {
+	justify-content: flex-start;
+	gap: 0 .35em;
+}
+
+.field-label {
+	color: var(--wow-gold);
+	margin-inline-end: .3em;
+}
+
+.field-value.is-all-done {
+	color: var(--wow-gray);
+}
+
+.task[data-is-overdue] .due-date .field-value {
+	color: var(--wow-red);
+}
+
+.project-title {
+	color: var(--wow-gold);
+}
+
+.footer {
+	margin-block-start: wow-px(3);
+	min-block-size: wow-px(18);
+}
+
+.party {
+	display: flex;
+	gap: wow-px(2);
+}
+
+// A small round unit portrait inside the gold ring of the party frames.
+.portrait {
+	inline-size: wow-px(18);
+	block-size: wow-px(18);
+	border-radius: 50%;
+	box-shadow: 0 0 0 1px #a08c46, 0 0 0 2px #000000;
+	object-fit: cover;
+}
+
+.markers {
+	display: flex;
+	align-items: center;
+	gap: wow-px(4);
+	margin-inline-start: auto;
+	color: var(--wow-gold);
+
+	.icon {
+		inline-size: auto;
+		block-size: auto;
+		font-size: .8em;
+	}
+
+	:deep(.comment-count) {
+		color: var(--wow-gold);
+		font-size: .85em;
+	}
+}
+
+.updated {
+	color: var(--wow-gray);
+	font-size: .85em;
 }
 </style>

@@ -133,6 +133,8 @@ const emit = defineEmits<{
 }>()
 
 const DAY_WIDTH_PIXELS_MIN = 30
+// A panel narrower than this (a phone) squeezes the whole range into view instead of scrolling sideways.
+const FIT_RANGE_BELOW_PIXELS = 600
 const dayWidthPixels = ref(0)
 let resizeObserver: ResizeObserver | undefined
 
@@ -343,10 +345,10 @@ function updateDayWidthPixels() {
 
 	const dayCount = getTimelineDayCount()
 
-	dayWidthPixels.value = Math.max(
-		maxWidth / dayCount,
-		DAY_WIDTH_PIXELS_MIN,
-	)
+	// A panel that is not laid out yet measures 0 and keeps the minimum.
+	dayWidthPixels.value = maxWidth > 0 && maxWidth < FIT_RANGE_BELOW_PIXELS
+		? maxWidth / dayCount
+		: Math.max(maxWidth / dayCount, DAY_WIDTH_PIXELS_MIN)
 }
 
 // The container only exists once loading finished, so measure and observe when the element appears
@@ -362,7 +364,19 @@ watch(ganttContainer, el => {
 	updateDayWidthPixels()
 	resizeObserver = new ResizeObserver(updateDayWidthPixels)
 	resizeObserver.observe(el)
+	scrollToToday(el)
 }, {flush: 'post', immediate: true})
+
+// When the timeline is wider than its panel (phones, long ranges), it opens at today
+// instead of at the start of the range, which usually lies in the past.
+async function scrollToToday(el: HTMLElement) {
+	await nextTick()
+	const todayIndex = getCalendarDayDiff(dateFromDate.value, new Date())
+	if (todayIndex <= 0 || todayIndex >= getTimelineDayCount() || el.scrollWidth <= el.clientWidth) {
+		return
+	}
+	el.scrollLeft = todayIndex * dayWidthPixels.value - el.clientWidth / 3
+}
 
 onMounted(() => window.addEventListener('resize', updateDayWidthPixels))
 
@@ -846,9 +860,9 @@ onUnmounted(() => {
 
 .gantt-group-band {
 	position: absolute;
-	background: hsla(var(--primary-h), var(--primary-s), var(--primary-l), 0.06);
-	border: 1px solid hsla(var(--primary-h), var(--primary-s), var(--primary-l), 0.12);
-	border-radius: 6px;
+	background: rgba(255, 209, 0, .05);
+	border: 1px solid rgba(255, 209, 0, .15);
+	border-radius: 0;
 	pointer-events: none;
 	z-index: 1;
 }
