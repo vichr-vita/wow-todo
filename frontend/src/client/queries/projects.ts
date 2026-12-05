@@ -299,7 +299,7 @@ export function createProjectMutationOptions() {
 			)
 		},
 		onSettled: (_input, client) => client.invalidateQueries({queryKey: projectKeys.list(), refetchType: 'none'}),
-		successMessage: () => i18n.global.t('project.create.createdSuccess'),
+		successMessage: created => i18n.global.t('project.create.createdSuccess', {zone: created.title}),
 		toastError,
 	})
 }

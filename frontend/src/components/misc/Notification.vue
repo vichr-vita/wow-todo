@@ -1,12 +1,13 @@
 <template>
 	<Teleport :to="teleportTarget">
 		<Notifications
-			ref="group"
-			:position="isRtl ? 'bottom right' : 'bottom left'"
-			:max="2"
+			position="top center"
+			:max="3"
 			:ignore-duplicates="true"
-			:width="isMobile ? '100%' : 300"
-			:style="{bottom: `${bannersOffset}px`}"
+			:width="isMobile ? '100%' : 560"
+			:speed="0"
+			animation-type="css"
+			animation-name="wow-system-text"
 			class="global-notification"
 			role="status"
 			aria-live="polite"
@@ -48,27 +49,19 @@
 						<template v-else>
 							{{ item.text }}
 						</template>
-						<span
-							v-if="item.duplicates > 0"
-							class="tw:text-xs tw:font-bold tw:ml-1"
-						>
-							×{{ item.duplicates + 1 }}
+						<span v-if="item.duplicates > 0">
+							(x{{ item.duplicates + 1 }})
 						</span>
-					</div>
-					<div
-						v-if="item.data?.actions?.length > 0"
-						class="mbs-2 tw:flex tw:justify-end tw:gap-2"
-					>
-						<XButton
-							v-for="(action, i) in item.data.actions"
+						<button
+							v-for="(action, i) in item.data?.actions ?? []"
 							:key="'action_' + i"
-							:shadow="false"
-							class="is-small"
-							variant="secondary"
+							type="button"
+							class="notification-action"
+							data-sound="click"
 							@click="action.callback"
 						>
-							{{ action.title }}
-						</XButton>
+							[{{ action.title }}]
+						</button>
 					</div>
 				</div>
 			</template>
@@ -77,22 +70,15 @@
 </template>
 
 <script lang="ts" setup>
-import {nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef} from 'vue'
-import {useElementBounding} from '@vueuse/core'
+import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue'
 import {notify, type NotificationItem} from '@kyvg/vue3-notification'
 import {useIsMobile} from '@/composables/useIsMobile'
-import {useIsRtl} from '@/composables/useIsRtl'
-import {useBottomBannersOffset} from '@/composables/useBottomBanners'
 
 import {ACTION_TOAST_DURATION, type ToastData} from '@/message'
 import {pausableTimeout} from '@/message/pausableTimeout'
 import {captureFocus} from '@/composables/useFocusAfterRemoval'
 
 const isMobile = useIsMobile()
-const isRtl = useIsRtl()
-
-const {left, right} = useElementBounding(useTemplateRef('group'))
-const bannersOffset = useBottomBannersOffset(() => ({left: left.value, right: right.value}))
 
 const teleportTarget = ref<string | HTMLElement>('body')
 let observer: MutationObserver | null = null
@@ -164,34 +150,53 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
-// The library clips each toast, which hides its shadow.
+// Feedback prints the way the game prints quest progress and errors: plain lines in the
+// upper middle of the screen, yellow for system messages and red for errors, with no box.
+// Each message is its own line and a new one appears at once, so two never overlap.
+.global-notification {
+	inset-block-start: 4.75rem !important;
+	pointer-events: none;
+
+	@media screen and (max-width: $tablet) {
+		inset-block-start: 7.25rem !important;
+	}
+}
+
 .global-notification :deep(.vue-notification-wrapper) {
 	overflow: visible;
 }
 
-// A toast is a Classic tooltip box holding one line of feedback in the yellow of system
-// messages; errors print in the red of UIErrorsFrame. The generic title is for screen readers only.
 // The type classes repeat in the selector to outrank the library's fills.
 .vue-notification {
 	z-index: 9999;
-	// On the toast, not the group: a padded group stays visible when empty.
-	margin: 0 .75rem .75rem;
-	padding: wow-px(6) wow-px(10) wow-px(8);
+	margin: 0 .75rem .15rem;
+	padding: 0;
+	border: 0;
+	background: none;
 	font-family: $wow-font;
-	font-size: .9rem;
+	font-size: 1.05rem;
 	line-height: 1.3;
-	@include wow-text-highlight;
+	text-align: center;
+	pointer-events: auto;
+	cursor: default;
 
 	&.success,
 	&.error,
 	&.warn {
-		@include wow-tooltip;
-		// Nearly opaque, so the page behind a toast does not show through its text.
-		background: rgba(10, 10, 22, .97) padding-box;
+		border: 0;
+		background: none;
 	}
 
 	.notification-content {
-		@include wow-text-gold;
+		color: #ffff00;
+		// The heavy outline of the game's on-screen text keeps it readable over any frame.
+		text-shadow:
+			1px 1px 0 #000000,
+			-1px -1px 0 #000000,
+			1px -1px 0 #000000,
+			-1px 1px 0 #000000,
+			0 0 4px #000000,
+			0 0 8px #000000;
 	}
 
 	// Classic feedback text carries no icons; the colour says what happened.
@@ -200,11 +205,28 @@ onBeforeUnmount(() => {
 	}
 
 	&.error .notification-content {
-		color: var(--wow-red);
+		color: #ff2020;
 	}
 
-	:deep(.button) {
-		min-inline-size: wow-px(70);
+	&.warn .notification-content {
+		color: #ff8040;
+	}
+}
+
+// An action prints like a chat hyperlink: white text in square brackets.
+.notification-action {
+	margin-inline-start: .35em;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--wow-white);
+	font: inherit;
+	text-shadow: inherit;
+	cursor: pointer;
+
+	&:hover,
+	&:focus-visible {
+		color: #71d5ff;
 	}
 }
 </style>

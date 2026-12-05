@@ -191,10 +191,6 @@ onBeforeUnmount(() => {
 
 .app-container {
 	min-block-size: calc(100vh - 65px);
-
-	@media screen and (max-width: $tablet) {
-		padding-block-start: $navbar-height;
-	}
 }
 
 .app-content {

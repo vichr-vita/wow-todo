@@ -1,8 +1,8 @@
 <template>
 	<BaseButton
 		v-shortcut="SHORTCUTS.toggleMenu"
+		v-tooltip="$t('keyboardShortcuts.toggleMenu')"
 		class="menu-show-button"
-		:title="$t('keyboardShortcuts.toggleMenu')"
 		:aria-label="menuActive ? $t('misc.hideMenu') : $t('misc.showMenu')"
 		:aria-expanded="menuActive"
 		:data-sound="menuActive ? 'quest-log-close' : 'quest-log-open'"

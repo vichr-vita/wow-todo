@@ -1,12 +1,5 @@
 <template>
 	<div class="home">
-		<h1
-			v-if="salutation"
-			class="zone-text"
-		>
-			{{ salutation }}
-		</h1>
-
 		<Message
 			v-if="deletionScheduledAt !== null"
 			variant="danger"
@@ -22,10 +15,6 @@
 				{{ $t('user.deletion.scheduledCancel') }}
 			</RouterLink>
 		</Message>
-		<AddTask
-			class="home-block"
-			@tasksAdded="updateTaskKey"
-		/>
 		<div class="home-block import-hint">
 			<ImportHint v-if="tasksLoaded" />
 		</div>
@@ -37,12 +26,21 @@
 				class="show-tasks"
 				@tasksLoaded="tasksLoaded = true"
 				@clearLabelFilter="handleClearLabelFilter"
+			>
+				<template #accept>
+					<AddTask @tasksAdded="updateTaskKey" />
+				</template>
+			</ShowTasks>
+			<AddTask
+				v-else
+				@tasksAdded="updateTaskKey"
 			/>
 			<QuestLogFrame
 				v-if="authStore.settings.frontend_settings.show_last_viewed !== false && projectHistory.length > 0"
 				:title="$t('home.lastViewed')"
 				portrait="/wow/textures/icons/inv_misc_map_01.png"
 				class="recent-zones"
+				:close-to="null"
 			>
 				<ProjectCardGrid
 					v-cy="'projectCardGrid'"
@@ -68,13 +66,10 @@ import {getHistory} from '@/modules/projectHistory'
 import {parseDateOrNull} from '@/helpers/parseDateOrNull'
 import {parseQuickAddPrefill, QUICK_ADD_PREFILL_PARAMS} from '@/helpers/quickAddPrefill'
 import {formatDateSince, formatDisplayDate} from '@/helpers/time/formatDate'
-import {useDaytimeSalutation} from '@/composables/useDaytimeSalutation'
 
 import {useProjects} from '@/composables/useProjects'
 import {useAuthStore} from '@/stores/auth'
 import {useBaseStore} from '@/stores/base'
-
-const salutation = useDaytimeSalutation()
 
 const authStore = useAuthStore()
 const projectList = useProjects()
@@ -157,7 +152,6 @@ function handleClearLabelFilter() {
 	gap: 0 1rem;
 	inline-size: 100%;
 	max-inline-size: 60rem;
-	margin-block-start: wow-px(16);
 
 	@media screen and (min-width: $widescreen) {
 		&:has(.recent-zones) {
@@ -171,19 +165,6 @@ function handleClearLabelFilter() {
 .home-windows .show-tasks {
 	max-inline-size: none;
 	margin-inline: 0;
-}
-
-// Centre screen zone text, like "Discovered: Darnassus".
-.zone-text {
-	margin: wow-px(12) 0 wow-px(20);
-	color: var(--wow-gold);
-	font-family: $wow-font;
-	font-size: clamp(1.75rem, 4vw, 2.6rem);
-	font-weight: 400;
-	line-height: 1.15;
-	text-align: center;
-	text-shadow: 0 0 6px #000000, 2px 2px 3px #000000, -1px -1px 2px #000000;
-	text-wrap: balance;
 }
 
 .import-hint:empty {

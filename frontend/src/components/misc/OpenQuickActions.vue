@@ -38,8 +38,9 @@ function openQuickActions() {
 
 <template>
 	<BaseButton
+		v-tooltip="$t('keyboardShortcuts.quickSearch')"
 		class="trigger-button"
-		:title="$t('keyboardShortcuts.quickSearch')"
+		:aria-label="$t('keyboardShortcuts.quickSearch')"
 		@click="openQuickActions"
 	>
 		<Icon icon="search" />

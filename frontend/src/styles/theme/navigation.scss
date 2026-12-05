@@ -42,20 +42,25 @@
       }
     }
 
+    // The zone menu's arrow button shows under the pointer or keyboard focus only. A touch
+    // screen reaches the same menu from the arrow beside the zone name in the header.
     li > div {
       .menu-list-dropdown {
-        opacity: 1;
-        transition: $transition;
-      }
+        align-self: center;
+        margin-inline-end: wow-px(4);
+        opacity: 0;
 
-      @media(hover: hover) and (pointer: fine) {
-        .menu-list-dropdown {
-          opacity: 0;
+        @media (hover: none) {
+          display: none;
         }
 
-        &:hover .menu-list-dropdown {
+        &:has([aria-expanded='true']) {
           opacity: 1;
         }
+      }
+
+      &:hover .menu-list-dropdown {
+        opacity: 1;
       }
     }
 
@@ -89,12 +94,6 @@
           visibility: visible;
         }
       }
-    }
-
-    .menu-list-dropdown-trigger {
-      display: flex;
-      padding: 0.35rem 0.5rem;
-      color: var(--wow-gold);
     }
 
     .flip-list-move {

@@ -6,6 +6,7 @@
 			:has-unread-notifications="unreadNotifications > 0"
 		>
 			<BaseButton
+				v-tooltip="$t('notification.title')"
 				class="trigger-button"
 				:aria-expanded="showNotifications"
 				:data-sound="showNotifications ? 'menu-close' : 'menu-open'"
@@ -31,21 +32,19 @@
 					<div class="actions">
 						<BaseButton
 							v-if="notifications.length > 0"
-							v-tooltip="$t('notification.clearAll')"
 							class="action-link"
-							:aria-label="$t('notification.clearAll')"
 							@click="clearAll"
 						>
-							<Icon icon="check-double" />
+							{{ $t('notification.clearAll') }}
 						</BaseButton>
 						<BaseButton
 							v-tooltip="$t('notification.subscribeFeed')"
 							class="action-link"
+							:aria-label="$t('notification.subscribeFeed')"
 							:to="{name: 'user.settings.feeds'}"
 							@click="showNotifications = false"
 						>
-							<span class="is-sr-only">{{ $t('notification.subscribeFeed') }}</span>
-							<Icon icon="rss" />
+							{{ $t('notification.feed') }}
 						</BaseButton>
 					</div>
 				</div>
@@ -218,8 +217,8 @@ function clearAll() { clearMutation.mutate() }
 
 	.notifications-list {
 		@include wow-tooltip;
-		// Nearly opaque so the page behind does not show through the lines.
-		background: rgba(10, 10, 22, .97) padding-box;
+		// Opaque so the page behind does not show through the lines.
+		background: #0a0a16 padding-box;
 		position: absolute;
 		z-index: 10;
 		inset-inline-end: 1rem;
@@ -252,8 +251,10 @@ function clearAll() { clearMutation.mutate() }
 				gap: .75rem;
 			}
 
+			// Small text links, like the links in a chat line.
 			.action-link {
-				color: var(--wow-gold);
+				color: var(--wow-header);
+				font-size: .8rem;
 
 				&:hover,
 				&:focus-visible {

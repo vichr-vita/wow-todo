@@ -68,38 +68,21 @@
 			v-if="currentProject?.id"
 			class="project-title-wrapper"
 		>
-			<span class="project-title">
-				{{ currentProject.title === '' ? $t('misc.loading') : getProjectTitle(currentProject) }}
-			</span>
-
-			<BaseButton
-				v-if="!isEditorContentEmpty(currentProject.description)"
-				:to="{ name: 'project.info', params: { projectId: currentProject.id } }"
-				class="project-title-button"
+			<!-- A zone with a description links its name to that description. -->
+			<component
+				:is="hasDescription ? BaseButton : 'span'"
+				v-tooltip="hasDescription ? $t('project.description') : undefined"
+				class="project-title"
+				:to="hasDescription ? { name: 'project.info', params: { projectId: currentProject.id } } : undefined"
 			>
-				<span class="is-sr-only">{{ $t('project.description') }}</span>
-				<Icon icon="circle-info" />
-			</BaseButton>
+				{{ currentProject.title === '' ? $t('misc.loading') : getProjectTitle(currentProject) }}
+			</component>
 
 			<ProjectSettingsDropdown
 				v-if="canWriteCurrentProject && currentProject.id !== -1"
 				class="project-title-dropdown"
 				:project="currentProject"
-			>
-				<template #trigger="{ toggleOpen, open }">
-					<BaseButton
-						class="project-title-button"
-						:aria-expanded="open"
-						@click="toggleOpen"
-					>
-						<span class="is-sr-only">{{ $t('project.openSettingsMenu') }}</span>
-						<Icon
-							icon="ellipsis-h"
-							class="icon"
-						/>
-					</BaseButton>
-				</template>
-			</ProjectSettingsDropdown>
+			/>
 		</div>
 
 		<div
@@ -114,9 +97,9 @@
 			<OpenQuickActions />
 			<Notifications />
 			<BaseButton
+				v-tooltip="soundMuted ? $t('navigation.unmuteSound') : $t('navigation.muteSound')"
 				class="trigger-button sound-button"
 				:class="{'is-muted': soundMuted}"
-				:title="soundMuted ? $t('navigation.unmuteSound') : $t('navigation.muteSound')"
 				:aria-label="soundMuted ? $t('navigation.unmuteSound') : $t('navigation.muteSound')"
 				:aria-pressed="soundMuted"
 				@click="soundMuted = !soundMuted"
@@ -162,6 +145,7 @@ const canWriteCurrentProject = computed(() =>
 	currentProject.value.max_permission > Permissions.READ,
 )
 const menuActive = computed(() => baseStore.menuActive)
+const hasDescription = computed(() => !isEditorContentEmpty(currentProject.value?.description ?? ''))
 
 // Standalone pages (no project) surface their route's title in the header.
 const route = useRoute()
@@ -195,16 +179,23 @@ const adminPanelEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEA
 	z-index: 30;
 
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: space-between;
 	align-items: stretch;
-	gap: var(--navbar-gap-width);
+	gap: 0 var(--navbar-gap-width);
 	min-block-size: $navbar-height;
 
 	background: var(--site-background);
 
+	// On a phone the header is in the page flow, so it can grow a second line for the zone name.
+	@media screen and (max-width: $tablet) {
+		position: sticky;
+	}
+
 	@media screen and (min-width: $tablet) {
 		--player-frame-scale: .84;
 		--navbar-gap-width: 1rem;
+		flex-wrap: nowrap;
 		padding-inline-start: .5rem;
 	}
 
@@ -381,10 +372,18 @@ const adminPanelEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEA
 	margin-inline: auto;
 	display: flex;
 	align-items: center;
-
-	// this makes the truncated text of the project title work
-	// inside the flexbox parent
+	gap: wow-px(6);
 	min-inline-size: 0;
+
+	// A phone has no room beside the unit frame, so the zone name takes its own line below it.
+	@media screen and (max-width: $tablet) {
+		order: 1;
+		flex: 1 0 100%;
+		box-sizing: border-box;
+		max-inline-size: 100%;
+		justify-content: center;
+		padding: 0 .5rem .35rem;
+	}
 
 	@media screen and (min-width: $tablet) {
 		padding-inline: var(--navbar-gap-width);
@@ -394,39 +393,28 @@ const adminPanelEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEA
 // The zone name, set like the zone text that fades in when you cross a border.
 .project-title {
 	@include wow-text-gold;
+	min-inline-size: 0;
 	font-family: $wow-font;
-	font-size: 1.05rem;
-	// We need the following for overflowing ellipsis to work
-	text-overflow: ellipsis;
-	overflow: hidden;
-	white-space: nowrap;
+	font-size: 1.25rem;
+	line-height: 1.15;
+	text-align: center;
+	text-shadow: 2px 2px 0 #000000;
+	// Long zone names wrap instead of being cut off.
+	overflow-wrap: anywhere;
 
 	@media screen and (min-width: $tablet) {
 		font-size: 1.6rem;
-		text-shadow: 2px 2px 0 #000000;
+	}
+
+	&:is(a, button):hover,
+	&:is(a, button):focus-visible {
+		color: var(--wow-white);
 	}
 }
 
 .project-title-dropdown {
-	align-self: stretch;
-
-	.project-title-button {
-		flex-grow: 1;
-	}
-}
-
-.project-title-button {
-	align-self: stretch;
-	min-inline-size: var(--navbar-button-min-width);
-	display: flex;
-	place-items: center;
-	justify-content: center;
-	font-size: var(--navbar-icon-size);
-	color: var(--wow-gold);
-
-	&:hover {
-		color: var(--wow-white);
-	}
+	flex: 0 0 auto;
+	align-self: center;
 }
 
 .navbar-end {
@@ -457,12 +445,11 @@ const adminPanelEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEA
 	&::after {
 		content: '';
 		position: absolute;
-		inset-block-start: 0;
-		inset-inline-start: 0;
-		inline-size: wow-px(56);
-		block-size: wow-px(56);
+		// The ring is a little wider than the button and fills the top left of the art, which
+		// is drawn at twice the button's size. The box stays small so it never widens the page.
+		inset: wow-px(-3);
 		pointer-events: none;
-		background: url('#{$wow-textures}/minimap/minimap-trackingborder.png') 0 0 / 100% 100% no-repeat;
+		background: url('#{$wow-textures}/minimap/minimap-trackingborder.png') wow-px(3) wow-px(3) / wow-px(56) wow-px(56) no-repeat;
 	}
 
 	&:hover,

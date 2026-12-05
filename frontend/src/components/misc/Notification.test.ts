@@ -1,21 +1,10 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, mount, type VueWrapper} from '@vue/test-utils'
-import {defineComponent, h} from 'vue'
 import Notifications from '@kyvg/vue3-notification'
 
 import Notification from './Notification.vue'
 import {ACTION_TOAST_DURATION, success, type Action, type ToastOptions} from '@/message'
 import {createI18n} from 'vue-i18n'
-
-const XButton = defineComponent({
-	emits: ['click'],
-	setup(_, {emit, slots}) {
-		return () => h('button', {
-			type: 'button',
-			onClick: () => emit('click'),
-		}, slots.default?.())
-	},
-})
 
 // Notification.vue reads the locale for its RTL position
 const i18n = createI18n({
@@ -32,7 +21,6 @@ function mountToasts() {
 				Notifications,
 				i18n,
 			],
-			components: {XButton},
 		},
 	})
 }
@@ -49,7 +37,7 @@ function toast() {
 }
 
 function toastButton(label: string) {
-	return [...toast()?.querySelectorAll('button') ?? []].find(button => button.textContent === label) ?? null
+	return [...toast()?.querySelectorAll('button') ?? []].find(button => button.textContent?.trim() === `[${label}]`) ?? null
 }
 
 async function showToast(options: ToastOptions = {}, actions: Action[] = [{

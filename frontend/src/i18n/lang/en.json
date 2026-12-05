@@ -1,42 +1,11 @@
 {
   "home": {
-    "welcomeNight": "Good night, {username}",
-    "welcomeNightOwl": "Hello, night owl {username}",
-    "welcomeNightBurning": "Burning the midnight oil, {username}?",
-    "welcomeNightQuiet": "Quiet hours, {username}",
-    "welcomeNightLate": "It's late, {username}",
-    "welcomeNightMoonlit": "Moonlit planning, {username}?",
-    "welcomeMorning": "Good morning, {username}",
-    "welcomeMorningHey": "Hey {username}, ready to go?",
-    "welcomeMorningFresh": "Fresh start, {username}",
-    "welcomeMorningCoffee": "Coffee and quests, {username}?",
-    "welcomeMorningRise": "Rise and plan, {username}",
-    "welcomeMorningBack": "Welcome back, {username}",
-    "welcomeMondayFresh": "Fresh week, {username}",
-    "welcomeTuesday": "Happy Tuesday, {username}",
-    "welcomeWednesdayMid": "Midweek already, {username}",
-    "welcomeThursday": "Almost there, {username}",
-    "welcomeFridayPush": "Friday push, {username}?",
-    "welcomeSaturday": "Weekend mode, {username}",
-    "welcomeSundaySession": "Sunday session, {username}?",
-    "welcomeDay": "Well met, {username}",
-    "welcomeDayBack": "Back at it, {username}",
-    "welcomeDayFocus": "Let's focus, {username}",
-    "welcomeDayKeepGoing": "Keep going, {username}",
-    "welcomeDayWhatsNext": "What's next, {username}?",
-    "welcomeDayGood": "Good afternoon, {username}",
-    "welcomeEvening": "Good evening, {username}",
-    "welcomeEveningWind": "Winding down, {username}?",
-    "welcomeEveningReturns": "{username} returns",
-    "welcomeEveningWrap": "Time to wrap up, {username}?",
-    "welcomeEveningOneMore": "One more thing, {username}?",
-    "welcomeEveningStill": "Still at it, {username}?",
     "lastViewed": "Recent Zones",
     "addToHomeScreen": "Add this app to your home screen for faster access and improved experience.",
     "goToOverview": "Go to overview",
     "project": {
-      "importText": "Import your zones and quests from other services into Vikunja:",
-      "import": "Import your data into Vikunja"
+      "importText": "Bring your zones and quests over from another realm:",
+      "import": "Import"
     }
   },
   "demo": {
@@ -63,18 +32,18 @@
     "auth": {
       "username": "Account Name",
       "usernameEmail": "Account Name or Email Address",
-      "usernamePlaceholder": "e.g. frederick",
-      "email": "Email address",
-      "emailPlaceholder": "e.g. frederic{'@'}vikunja.io",
+      "email": "Email Address",
       "password": "Password",
+      "accountPassword": "Account Password",
+      "passwordShow": "Show",
+      "passwordHide": "Hide",
       "passwordPlaceholder": "Your password",
-      "forgotPassword": "Forgot your password?",
-      "resetPassword": "Reset your password",
-      "resetPasswordAction": "Send me a password reset link",
-      "resetPasswordSuccess": "Check your inbox! You should have an email with instructions on how to reset your password.",
-      "confirmEmailSuccess": "You successfully confirmed your email! You can log in now.",
+      "forgotPassword": "Forgot Password",
+      "resetPassword": "Reset Password",
+      "resetPasswordAction": "Send Reset Link",
+      "resetPasswordSuccess": "A reset link is on its way. Check your inbox.",
+      "confirmEmailSuccess": "Email confirmed. You may now log in.",
       "totpTitle": "Two Factor Authentication Code",
-      "totpPlaceholder": "e.g. 123456",
       "login": "Log In",
       "createAccount": "Create Account",
       "loginWith": "Log In with {provider}",
@@ -87,7 +56,7 @@
       "oauthRedirectedToApp": "You have been redirected to the app. You can close this tab now.",
       "desktopTryDemo": "Try the Demo",
       "desktopCustomServer": "Custom Server URL",
-      "desktopCustomServerDescription": "Enter the URL of your Vikunja server to get started.",
+      "desktopCustomServerDescription": "Enter the address of your realm.",
       "desktopWaitingForAuth": "Waiting for authentication…",
       "desktopOAuthError": "Authentication failed: {error}",
       "logout": "Log Out",
@@ -100,16 +69,18 @@
       "passwordNotMax": "Password must have at most 72 characters.",
       "showPassword": "Show the password",
       "hidePassword": "Hide the password",
-      "remember": "Stay logged in",
+      "remember": "Stay Logged In",
       "registrationDisabled": "Account creation is disabled.",
       "passwordResetTokenMissing": "Password reset token is missing.",
       "registrationFailed": "An error occurred during registration. Please check your input and try again.",
-      "registrationConfirmEmail": "Your account was created successfully! Please check your inbox and click the link in the confirmation email before logging in.",
+      "registrationConfirmEmail": "Account created. Follow the link in the email we sent you, then log in.",
       "inviteInvalid": "This invite link is invalid or expired.",
       "inviteLoadFailed": "Could not load this invitation. Please try again.",
       "inviteTeams": "You will join: {teams}"
     },
     "settings": {
+      "advanced": "Advanced",
+      "copy": "Copy",
       "bots": {
         "title": "Bot Users",
         "description": "Bot users are API-only users you own. They can be added to zones and quest parties, and authenticated with API tokens. They cannot log in interactively.",
@@ -127,14 +98,14 @@
         }
       },
       "title": "Options",
-      "newPasswordTitle": "Update Your Password",
+      "newPasswordTitle": "Password",
       "newPassword": "New password",
       "currentPassword": "Current password",
       "currentPasswordPlaceholder": "Your current password",
-      "passwordUpdateSuccess": "The password was successfully updated.",
-      "updateEmailTitle": "Update Your Email Address",
+      "passwordUpdateSuccess": "Password changed.",
+      "updateEmailTitle": "Email Address",
       "updateEmailNew": "New email address",
-      "updateEmailSuccess": "Your email address was successfully updated.",
+      "updateEmailSuccess": "Email address changed.",
       "updateEmailPending": "Your new email address {email} is waiting for confirmation. Until you click the link we sent there, your current address stays active.",
       "updateEmailPendingSuccess": "We've sent a confirmation link to your new address. Your current address stays active until you confirm.",
       "updateEmailResend": "Resend confirmation email",
@@ -143,7 +114,7 @@
       "updateEmailCancelSuccess": "The email change was cancelled.",
       "updateEmailConfirmed": "Your new email address is confirmed.",
       "general": {
-        "title": "General Options",
+        "title": "General",
         "name": "My Name",
         "newName": "The new name",
         "savedSuccess": "Options saved.",
@@ -209,7 +180,7 @@
         "shortcutRecorderClear": "Clear shortcut"
       },
       "totp": {
-        "title": "Two Factor Authentication",
+        "title": "Authenticator",
         "enroll": "Enroll",
         "finishSetupPart1": "To finish your setup, use this secret in your TOTP app (Google Authenticator or similar):",
         "finishSetupPart2": "After that, enter a code from your app below.",
@@ -217,14 +188,14 @@
         "passcode": "Passcode",
         "passcodePlaceholder": "A code generated by your TOTP application",
         "confirmNotice": "After enabling two factor authentication, you will be logged out of all sessions and need to log in again.",
-        "setupSuccess": "You've successfully set up two factor authentication!",
-        "enterPassword": "Please Enter Your Password",
+        "setupSuccess": "Authenticator attached.",
+        "enterPassword": "Enter Your Password",
         "disable": "Disable two factor authentication",
-        "confirmSuccess": "You've successfully enabled two factor authentication!",
-        "disableSuccess": "Two factor authentication was successfully disabled."
+        "confirmSuccess": "Authenticator enabled.",
+        "disableSuccess": "Authenticator removed."
       },
       "linkedAccounts": {
-        "title": "Linked accounts",
+        "title": "Linked Accounts",
         "description": "Link an account at an identity provider to log in with it in addition to your password.",
         "provider": "Provider",
         "linkedAt": "Linked at",
@@ -233,25 +204,25 @@
         "unlink": "Unlink",
         "unlinkHeader": "Unlink {provider}",
         "unlinkText": "You will no longer be able to log in with this account. Enter your password to confirm.",
-        "linkSuccess": "The account was linked successfully.",
-        "unlinkSuccess": "The account was unlinked successfully.",
+        "linkSuccess": "Account linked.",
+        "unlinkSuccess": "Account unlinked.",
         "confirmTitle": "Link {provider} to your account",
         "confirmAccount": "Account to link:",
-        "confirmText": "Enter your password to link this {provider} account to your Vikunja account. You can then log in with either.",
+        "confirmText": "Enter your password to link this {provider} account. You can then log in with either.",
         "confirm": "Link account",
         "noSession": "You need to be logged in to link an account. Log in with your password and start linking again from the settings.",
         "backToLinkedAccounts": "Back to linked accounts"
       },
       "caldav": {
         "title": "CalDAV",
-        "howTo": "You can connect Vikunja to CalDAV clients to view and manage all your quests from different clients. Enter this URL into your client:",
+        "howTo": "Calendar clients that speak CalDAV can show and edit your quests. Enter this address in your client:",
         "urlLabel": "CalDAV URL",
-        "more": "More information about CalDAV in Vikunja",
+        "more": "More about CalDAV",
         "tokens": "CalDAV Tokens",
         "tokensHowTo": "For CalDAV authentication you can use either your normal account password or a dedicated CalDAV token.",
         "createToken": "Create a CalDAV token",
         "tokenCreated": "Here is your new token: {token}",
-        "deleteSuccess": "The CalDAV token was deleted successfully.",
+        "deleteSuccess": "CalDAV token deleted.",
         "wontSeeItAgain": "Write it down or save it securely. You will not be able to see it again.",
         "mustUseToken": "You need to create a CalDAV token to use CalDAV with any third-party client. Enter the token in the password field of your client.",
         "usernameIs": "Your username for CalDAV is: {0}",
@@ -259,20 +230,20 @@
       },
       "feeds": {
         "title": "Atom Feed",
-        "howTo": "You can subscribe to your Vikunja notifications from any Atom-compatible feed reader. Use the following URL:",
+        "howTo": "Follow your notifications in any Atom feed reader with this address:",
         "usernameIs": "Your username for the feed is: {0}",
         "apiTokenHint": "Authenticate with an API token that has the {scope} permission. Create one in {link}.",
         "tokenTitle": "Atom feed"
       },
       "avatar": {
-        "title": "Avatar",
+        "title": "Portrait",
         "initials": "Initials",
         "gravatar": "Gravatar",
         "marble": "Marble",
         "upload": "Upload",
         "uploadAvatar": "Upload Avatar",
-        "statusUpdateSuccess": "Avatar status was updated successfully!",
-        "setSuccess": "The avatar has been set successfully!",
+        "statusUpdateSuccess": "Portrait changed.",
+        "setSuccess": "Portrait set.",
         "ldap": "Your avatar is automagically synced from your organization's directory service (LDAP). You can ask your IT team for information on how to change it.",
         "openid": "Your avatar is automagically synced from your login provider ({provider}). To change it, please update it there instead."
       },
@@ -280,19 +251,19 @@
         "title": "Quick Add Magic Mode",
         "disabled": "Disabled",
         "todoist": "Todoist",
-        "vikunja": "Vikunja"
+        "vikunja": "Quest Log"
       },
       "backgroundBrightness": {
         "title": "Background brightness"
       },
       "webhooks": {
-        "title": "Webhook Notifications",
+        "title": "Webhooks",
         "description": "Configure webhook URLs to receive POST requests when reminder or overdue events fire. These webhooks receive events from all your zones."
       },
       "apiTokens": {
         "title": "API Tokens",
-        "general": "API tokens allow you to use Vikunja's API without user credentials.",
-        "apiDocs": "Check out the api docs",
+        "general": "API tokens let scripts and other programs use the API without your password.",
+        "apiDocs": "API documentation",
         "createAToken": "Create a token",
         "createToken": "Create token",
         "30d": "30 Days",
@@ -304,7 +275,7 @@
         "permissionRequired": "Please select at least one permission from the list.",
         "expired": "This token has expired {ago}.",
         "tokenCreatedSuccess": "Here is your new api token: {token}",
-        "tokenCreatedNotSeeAgain": "Store it in a secure location, you won't see it again!",
+        "tokenCreatedNotSeeAgain": "Store it somewhere safe. It is shown only once.",
         "presets": {
           "title": "Quick presets",
           "readOnly": "Read only",
@@ -338,16 +309,18 @@
         "ipAddress": "IP Address",
         "lastActive": "Last Active",
         "current": "Current session",
+        "deviceName": "{browser} on {system}",
         "delete": {
           "header": "Revoke session",
           "text": "Are you sure you want to revoke this session? The device will be logged out. It may take up to 10 minutes for the session to fully expire."
         },
-        "deleteSuccess": "Session revoked successfully. It may take up to 10 minutes for the session to fully expire.",
+        "deleteSuccess": "Session revoked. It can take up to 10 minutes to expire.",
         "noOtherSessions": "No other active sessions."
       },
       "mcp": {
+        "title": "MCP",
         "intro": "Connect an AI assistant to your quests, zones, and tags with the Model Context Protocol (MCP).",
-        "more": "More information about MCP in Vikunja",
+        "more": "More about MCP",
         "endpoint": "MCP endpoint",
         "tokens": "MCP tokens",
         "manageTokens": "Manage all API tokens",
@@ -391,15 +364,15 @@
       }
     },
     "deletion": {
-      "title": "Delete your Vikunja Account",
+      "title": "Delete Account",
       "text1": "The deletion of your account is permanent and cannot be undone. We will delete all your zones, quests and everything associated with it.",
       "text2": "To proceed, please enter your password. You will receive an email with further instructions.",
       "text3": "To proceed, please press the button below. You will receive an email with further instructions.",
       "confirm": "Delete my account",
       "requestSuccess": "The request was successful. You'll receive an email with further instructions.",
       "passwordRequired": "Please enter your password.",
-      "confirmSuccess": "You've successfully confirmed the deletion of your account. We will delete your account in three days.",
-      "scheduled": "We will delete your Vikunja account at {date} ({dateSince}).",
+      "confirmSuccess": "Deletion confirmed. Your account will be deleted in three days.",
+      "scheduled": "Your account will be deleted on {date} ({dateSince}).",
       "scheduledCancel": "To cancel the deletion of your account, click here.",
       "scheduledCancelText": "To cancel the deletion of your account, please enter your password below:",
       "scheduledCancelButton": "To cancel the deletion of your account, please press the button below:",
@@ -407,12 +380,12 @@
       "scheduledCancelSuccess": "We will not delete your account."
     },
     "export": {
-      "title": "Export your Vikunja data",
-      "description": "You can request a copy of all your Vikunja data. This includes Zones, Quests and everything associated to them. You can import this data in any Vikunja instance through the migration function.",
-      "descriptionPasswordRequired": "Please enter your password to proceed:",
-      "request": "Request a copy of my Vikunja Data",
-      "success": "You've successfully requested your Vikunja Data! We will send you an email once it's ready to download.",
-      "downloadTitle": "Download your exported Vikunja data",
+      "title": "Export Data",
+      "description": "Request a copy of your zones, quests and everything tied to them. Any realm can import it again under Import.",
+      "descriptionPasswordRequired": "Enter your password to continue.",
+      "request": "Request Export",
+      "success": "Export requested. You will get an email when it is ready.",
+      "downloadTitle": "Download Export",
       "ready": "Your export is ready to download. You can download it until {0}.",
       "requestNew": "Request another export"
     }
@@ -440,9 +413,9 @@
     "favoriteDescription": "This zone shows all tracked quests.",
     "create": {
       "header": "New Zone",
-      "titlePlaceholder": "The zone's title goes here…",
+      "prompt": "Enter the name of the new zone:",
       "addTitleRequired": "Please specify a title.",
-      "createdSuccess": "The zone was successfully created.",
+      "createdSuccess": "Discovered: {zone}",
       "addProjectRequired": "Please specify a zone or set a default zone in the options."
     },
     "archive": {
@@ -451,7 +424,7 @@
       "unarchive": "Un-Archive this zone",
       "unarchiveText": "You will be able to accept quests or edit it.",
       "archiveText": "You won't be able to edit this zone or accept quests until you un-archive it.",
-      "success": "The zone was successfully archived."
+      "success": "Zone archived."
     },
     "background": {
       "title": "Set zone background",
@@ -460,8 +433,8 @@
       "searchPlaceholder": "Search for a background…",
       "poweredByUnsplash": "Powered by Unsplash",
       "loadMore": "Load more photos",
-      "success": "The background has been set successfully!",
-      "removeSuccess": "The background has been removed successfully!",
+      "success": "Background set.",
+      "removeSuccess": "Background removed.",
       "searchError": "Loading backgrounds from Unsplash failed.",
       "retry": "Try again",
       "setBackground": "Set as zone background",
@@ -471,7 +444,7 @@
     "delete": {
       "title": "Delete \"{project}\"",
       "header": "Delete Zone",
-      "success": "The zone has been moved to the trash.",
+      "success": "Zone moved to the trash.",
       "toTrash": "Moves this zone and {tasks} to the trash. They are deleted permanently after {days} days.",
       "toTrashFallback": "Moves this zone and everything in it to the trash. It is deleted permanently after {days} days.",
       "toTrashWithSubProjects": "Moves this zone, {subProjects} and {tasks} to the trash. They are deleted permanently after {days} days.",
@@ -486,7 +459,7 @@
       "label": "Duplicate",
       "text": "Select a parent zone which should hold the duplicated zone:",
       "shares": "Copy shares (users, guilds and link shares) to the duplicate",
-      "success": "The zone was successfully duplicated."
+      "success": "Zone duplicated."
     },
     "edit": {
       "header": "Edit This Zone",
@@ -498,7 +471,7 @@
       "description": "Description",
       "descriptionPlaceholder": "Enter a description for this zone, hit '/' for more options…",
       "color": "Color",
-      "success": "The zone was successfully updated."
+      "success": "Zone updated."
     },
     "share": {
       "header": "Share this zone",
@@ -507,7 +480,7 @@
       "links": {
         "title": "Share Links",
         "what": "What is a share link?",
-        "explanation": "Share Links allow you to easily share a zone with other users who don't have an account on Vikunja.",
+        "explanation": "A share link lets someone without an account visit this zone.",
         "create": "Create a link share",
         "name": "Name (optional)",
         "namePlaceholder": "e.g. Lorem Ipsum",
@@ -517,8 +490,8 @@
         "noName": "No name set",
         "remove": "Remove a link share",
         "removeText": "Are you sure you want to remove this link share? It will no longer be possible to access this zone with this link share. This cannot be undone!",
-        "createSuccess": "The link share was successfully created.",
-        "deleteSuccess": "The link share was successfully deleted",
+        "createSuccess": "Link share created.",
+        "deleteSuccess": "Link share removed.",
         "view": "View",
         "sharedBy": "Shared by {0}"
       },
@@ -533,9 +506,9 @@
         "removeHeader": "Remove a {type} from the {sharable}",
         "removeText": "Are you sure you want to remove this {sharable} from the {type}? This cannot be undone!",
         "removeCleanupText": "Anyone who loses access to this zone, or the zones under it, through this will also lose:",
-        "removeSuccess": "The {sharable} was successfully removed from the {type}.",
-        "addedSuccess": "The {type} was successfully added.",
-        "updatedSuccess": "The {type} was successfully added.",
+        "removeSuccess": "The {sharable} left the {type}.",
+        "addedSuccess": "The {type} joined.",
+        "updatedSuccess": "The {type} was updated.",
         "search": "Search for a {type} to share this zone with",
         "permissionFor": "Permission for {sharable}"
       },
@@ -607,41 +580,47 @@
       "partialDatesEnd": "End date only (open-ended)",
       "expandGroup": "Expand group: {task}",
       "collapseGroup": "Collapse group: {task}",
-      "toggleRelationArrows": "Toggle relation arrows"
+      "toggleRelationArrows": "Toggle relation arrows",
+      "frameTitle": "Quest Timeline",
+      "reset": "Reset"
     },
     "table": {
       "title": "Table",
       "columns": "Columns",
-      "sortBy": "Sort by {column}"
+      "sortBy": "Sort by {column}",
+      "frameTitle": "Browse Quests",
+      "icon": "Icon"
     },
     "kanban": {
       "title": "Kanban",
+      "frameTitle": "Quest Board",
       "limit": "Limit: {limit}",
       "doneBucket": "Complete stage",
       "doneBucketHint": "All quests moved into this stage will automatically be marked as complete.",
       "doneBucketHintExtended": "All quests moved into the complete stage will be marked as complete automatically. All quests completed from elsewhere will be moved as well.",
-      "doneBucketSavedSuccess": "The complete stage has been saved successfully.",
+      "doneBucketSavedSuccess": "Complete stage saved.",
       "defaultBucket": "Default stage",
       "defaultBucketHint": "When accepting quests without specifying a stage, they will be added to this stage.",
-      "defaultBucketSavedSuccess": "The default stage has been saved successfully.",
+      "defaultBucketSavedSuccess": "Default stage saved.",
       "deleteLast": "You cannot remove the last stage.",
       "addTaskPlaceholder": "Enter the new quest title…",
       "addTask": "Accept a quest",
-      "addAnotherTask": "Accept another quest",
-      "addBucket": "Create a stage",
+      "addAnotherTask": "Accept a quest",
+      "addBucket": "New Stage",
       "addBucketPlaceholder": "Enter the new stage title…",
       "deleteHeaderBucket": "Delete the stage",
       "deleteBucketText1": "Are you sure you want to delete this stage?",
       "deleteBucketText2": "This will not abandon any quests but move them into the default stage.",
-      "deleteBucketSuccess": "The stage has been deleted successfully.",
-      "bucketTitleSavedSuccess": "The stage title has been saved successfully.",
-      "bucketLimitSavedSuccess": "The stage limit has been saved successfully.",
+      "deleteBucketSuccess": "Stage removed.",
+      "bucketTitleSavedSuccess": "Stage renamed.",
+      "bucketLimitSavedSuccess": "Stage limit saved.",
       "collapse": "Collapse this stage",
       "bucketLimitReached": "You have reached the stage limit. Remove quests or increase the limit to add new quests.",
       "bucketLimitReachedShort": "Limit reached",
       "bucketOptions": "Stage options",
       "questCount": "Quests:",
-      "objectives": "Objectives"
+      "objectives": "Objectives",
+      "repeatable": "Repeatable"
     },
     "pseudo": {
       "favorites": {
@@ -658,7 +637,7 @@
       "selectAllEvents": "Select all",
       "delete": "Delete this webhook",
       "deleteText": "Are you sure you want to delete this webhook? External targets will not be notified of its events anymore.",
-      "deleteSuccess": "The webhook was successfully deleted.",
+      "deleteSuccess": "Webhook removed.",
       "create": "Create webhook",
       "secret": "Secret",
       "basicauthuser": "Basic Auth User",
@@ -678,14 +657,14 @@
       "filter": "Filter",
       "bucketFilter": "Filter for {title}",
       "create": "Create view",
-      "createSuccess": "The view was created successfully.",
+      "createSuccess": "View created.",
       "titleRequired": "Please provide a title.",
       "delete": "Delete this view",
       "edit": "Edit this view",
       "deleteText": "Are you sure you want to remove this view? It will no longer be possible to use it to view quests in this zone. This action won't abandon any quests. This cannot be undone!",
-      "deleteSuccess": "The view was deleted successfully.",
+      "deleteSuccess": "View removed.",
       "onlyAdminsCanEdit": "Only zone admins can edit views.",
-      "updateSuccess": "The view was updated successfully.",
+      "updateSuccess": "View updated.",
       "includeSubprojects": "Include subzones",
       "includeSubprojectsHint": "Show quests from all subzones of this zone.",
       "includeSubprojectsFromView": "Enabled in this view's settings. Change it there to turn it off."
@@ -695,6 +674,7 @@
     "modes": {
       "simple": "Simple",
       "advanced": "Advanced",
+      "copy": "Copy",
       "tooAdvanced": "This filter is too advanced for Simple mode.",
       "clear": "Clear and use Simple"
     },
@@ -709,6 +689,7 @@
       "until": "until {date}"
     },
     "title": "Filters",
+    "savedFilters": "Saved Filters",
     "clear": "Clear Filters",
     "showResults": "Show results",
     "noResults": "No results",
@@ -716,25 +697,23 @@
     "fromViewBoth": "It will be used in combination with what you enter here.",
     "attributes": {
       "title": "Title",
-      "titlePlaceholder": "The saved filter title goes here…",
       "description": "Description",
-      "descriptionPlaceholder": "Add a description for this filter here, hit '/' for more options…",
       "includeNulls": "Include quests which don't have a value set"
     },
     "create": {
       "title": "New Saved Filter",
-      "description": "A saved filter is a virtual zone which is computed from a set of filters each time it is accessed.",
+      "description": "Gathers quests from every zone by the rules below.",
       "action": "Create saved filter",
       "titleRequired": "Please provide a title for the filter."
     },
     "delete": {
       "header": "Delete this saved filter",
       "text": "Are you sure you want to delete this saved filter?",
-      "success": "The filter was deleted successfully."
+      "success": "Filter removed."
     },
     "edit": {
       "title": "Edit This Saved Filter",
-      "success": "The filter was saved successfully."
+      "success": "Filter saved."
     },
     "query": {
       "label": "Filter query",
@@ -792,7 +771,7 @@
   "sorting": {
     "manually": "Manually",
     "apply": "Apply sort",
-    "description": "Choose how quests in this list are sorted. When sorting manually, you can drag and drop quests to reorder them.",
+    "description": "Manual order lets you drag quests into place.",
     "options": {
       "titleAsc": "Title (A–Z)",
       "titleDesc": "Title (Z–A)",
@@ -813,19 +792,19 @@
     }
   },
   "migrate": {
-    "title": "Import from other services",
-    "titleService": "Import your data from {name} into Vikunja",
-    "description": "Click on the logo of one of the third-party services below to get started.",
-    "descriptionDo": "Vikunja will import all lists, quests, notes, reminders and files you have access to.",
-    "authorize": "To authorize Vikunja to access your {name} Account, click the button below.",
+    "title": "Import",
+    "titleService": "Import from {name}",
+    "description": "Choose where to import from.",
+    "descriptionDo": "Imports every list, quest, note, reminder and file you can reach there.",
+    "authorize": "Allow access to your {name} account to begin.",
     "getStarted": "Get Started",
     "inProgress": "Importing in progress…",
     "alreadyMigrated1": "It looks like you've already imported your stuff from {name} at {date}.",
     "alreadyMigrated2": "Importing again is possible, but might create duplicates. Are you sure?",
-    "confirm": "I am sure, please start migrating now!",
-    "importUpload": "To import data from {name} into Vikunja, click the button below to select a file.",
+    "confirm": "Import Again",
+    "importUpload": "Choose the file you exported from {name}.",
     "upload": "Upload file",
-    "migrationStartedWillReciveEmail": "Vikunja will now import your lists/zones, quests, notes, reminders and files from {service}. As this will take a while, we will send you an email once done. You can close this window now.",
+    "migrationStartedWillReciveEmail": "Importing your zones, quests, notes, reminders and files from {service}. You will get an email when it is done. You can close this window.",
     "migrationFinished": "The import from {service} has finished. Everything it imported is now available in your zones.",
     "migrationFailed": "The import from {service} failed: {reason}",
     "failure": {
@@ -837,8 +816,8 @@
     },
     "migrationInProgress": "A migration is currently in progress. Please wait until it is done.",
     "credentials": {
-      "description": "Enter the address of your {name} instance and how Vikunja should log in. Vikunja imports all projects and boards you have access to; the credentials are only used for this import and are not stored.",
-      "descriptionTokenOnly": "Enter the address of your {name} instance and an API key. Vikunja imports all projects and boards you have access to; the API key is only used for this import and is not stored.",
+      "description": "Enter the address of your {name} instance and how to log in. Every project and board you can reach is imported. The credentials are used once and not stored.",
+      "descriptionTokenOnly": "Enter the address of your {name} instance and an API key. Every project and board you can reach is imported. The key is used once and not stored.",
       "url": "{name} URL",
       "authMethod": "Log in with",
       "apiKey": "API key",
@@ -857,13 +836,13 @@
       "description": "Import quests from a CSV file with custom column mapping.",
       "uploadDescription": "Select a CSV file to import. The file should contain quest data with headers in the first row.",
       "selectFile": "Select CSV file",
-      "columnMappingDescription": "Map each column in your CSV file to a quest attribute. Vikunja has auto-detected the most likely mappings. The preview below will update automatically when you change settings.",
+      "columnMappingDescription": "Match each column of the file to a quest field. The likely matches are already chosen, and the preview follows your changes.",
       "parsingOptions": "Parsing Options",
       "delimiter": "Delimiter",
       "dateFormat": "Date Format",
       "skipRows": "Skip Rows",
       "mapColumns": "Map Columns",
-      "example": "e.g.",
+      "example": "Sample",
       "preview": "Preview",
       "previewDescription": "Showing first 5 of {count} quests that will be imported.",
       "import": "Import Quests",
@@ -880,22 +859,21 @@
   "label": {
     "title": "Tags",
     "manage": "Manage tags",
-    "description": "Click on a tag to edit it. You can edit all tags you created, and use all tags associated with a quest in a zone you have access to.",
+    "owner": "Owner",
     "newCTA": "No Tags",
     "create": {
       "header": "New Tag",
       "title": "Create a Tag",
       "titleRequired": "Please specify a title.",
-      "success": "The tag was successfully created."
+      "success": "Tag created."
     },
     "edit": {
       "header": "Edit Tag",
-      "success": "The tag was successfully updated."
+      "success": "Tag updated."
     },
-    "deleteSuccess": "The tag was successfully deleted.",
+    "deleteSuccess": "Tag removed.",
     "attributes": {
       "title": "Title",
-      "titlePlaceholder": "The tag title goes here…",
       "description": "Description",
       "color": "Color"
     }
@@ -951,6 +929,7 @@
     "hideMenu": "Hide the menu",
     "forExample": "For example:",
     "okay": "Okay",
+    "accept": "Accept",
     "category": "Category",
     "serverAlert": "Server Alert",
     "custom": "Custom",
@@ -979,7 +958,8 @@
   },
   "input": {
     "projectColor": "Zone color",
-    "resetColor": "Reset Color",
+    "resetColor": "Reset",
+    "colorNone": "None",
     "datepicker": {
       "today": "Today",
       "tomorrow": "Tomorrow",
@@ -1011,40 +991,30 @@
       "edit": "Edit",
       "label": "Rich text editor",
       "heading1": "Heading 1",
-      "heading1Tooltip": "Big section heading.",
       "heading2": "Heading 2",
-      "heading2Tooltip": "Medium section heading.",
       "heading3": "Heading 3",
-      "heading3Tooltip": "Smaller section header.",
       "bold": "Bold",
       "italic": "Italic",
       "strikethrough": "Strikethrough",
       "underline": "Underline",
       "code": "Code",
-      "codeTooltip": "Capture a code snippet.",
       "quote": "Quote",
-      "quoteTooltip": "Capture a quote.",
       "bulletList": "Bullet list",
-      "bulletListTooltip": "Create a simple bullet list.",
       "orderedList": "Ordered list",
-      "orderedListTooltip": "Create a list with numbering.",
       "link": "Link",
       "urlPlaceholder": "URL",
       "image": "Image",
-      "imageTooltip": "Upload an image from your computer.",
       "altText": "Alt text",
       "altTextPlaceholder": "Describe this image",
       "toolbarLabel": "Text formatting",
-      "more": "More formatting options",
+      "format": "Format",
+      "noCommand": "Nothing matches",
       "horizontalRule": "Horizontal Rule",
-      "horizontalRuleTooltip": "Divide a section.",
       "text": "Text",
-      "textTooltip": "Just start typing with plain text.",
       "taskList": "Objectives",
-      "taskListTooltip": "Track objectives with a checklist.",
       "undo": "Undo",
       "redo": "Redo",
-      "placeholder": "Type some text or hit '/' to see more options…",
+      "placeholder": "Write here…",
       "table": {
         "title": "Table",
         "insert": "Insert table",
@@ -1096,7 +1066,7 @@
     },
     "multiselect": {
       "createPlaceholder": "Create",
-      "selectPlaceholder": "Click or press enter to select",
+      "selectPlaceholder": "Select",
       "removeItem": "Remove this item",
       "clear": "Clear selection",
       "moreResultsHint": "Showing the first {shown} of {total} matches. Refine your search to find the rest."
@@ -1145,8 +1115,8 @@
       }
     },
     "datemathHelp": {
-      "canuse": "You can use date math to filter for relative dates.",
-      "learnhow": "Check out how it works",
+      "canuse": "Date math works here too, such as now+7d.",
+      "learnhow": "How date math works",
       "title": "Date Math",
       "intro": "Specify relative dates which are resolved on the fly by Vikunja when applying the filter.",
       "expression": "Each Date Math expression starts with an anchor date, which can either be {0}, or a date string ending with {1}. This anchor date can optionally be followed by one or more maths expressions.",
@@ -1184,7 +1154,7 @@
     "bulkCreateUnexpectedResponse": "The server returned an unexpected number of accepted quests.",
     "addReminder": "Add a reminder…",
     "removeReminder": "Remove this reminder",
-    "doneSuccess": "Quest complete.",
+    "doneSuccess": "Quest completed.",
     "undoneSuccess": "Quest reopened.",
     "readOnlyCheckbox": "You only have read access to this quest and cannot complete it.",
     "movedToProject": "The quest was moved to {project}.",
@@ -1225,10 +1195,10 @@
       "updateSuccess": "Saved.",
       "deleteSuccess": "Quest abandoned.",
       "abandonConfirm": "Abandon \"{title}\"?",
-      "duplicateSuccess": "The quest was duplicated successfully.",
+      "duplicateSuccess": "Quest duplicated.",
       "noBucket": "No stage",
       "bucketSelectLabel": "Kanban stage: {bucket}",
-      "bucketChangedSuccess": "The quest stage has been changed successfully.",
+      "bucketChangedSuccess": "Quest stage changed.",
       "belongsToProject": "This quest belongs to zone '{project}'",
       "back": "Back to zone",
       "due": "Due {at}",
@@ -1296,38 +1266,36 @@
     "attachment": {
       "title": "Quest Items",
       "createdBy": "created {0} by {1}",
-      "downloadTooltip": "Download this quest item",
+      "menu": "Options for {file}",
+      "open": "Open",
+      "download": "Download",
+      "copyLink": "Copy link",
       "upload": "Upload quest item",
-      "drop": "Drop files here to upload",
+      "drop": "Drop files to add them as quest items",
       "delete": "Delete quest item",
-      "deleteTooltip": "Delete this quest item",
       "deleteText1": "Are you sure you want to delete the quest item {filename}?",
-      "deleteSuccess": "The quest item was successfully deleted.",
-      "copyUrlTooltip": "Copy the url of this quest item for usage in text",
+      "deleteSuccess": "Quest item destroyed.",
       "setAsCover": "Make cover",
       "unsetAsCover": "Remove cover",
-      "successfullyChangedCoverImage": "The cover image was successfully changed.",
+      "successfullyChangedCoverImage": "Cover image changed.",
       "usedAsCover": "Cover image",
       "play": "Play",
       "playFile": "Play {file}",
-      "audioError": "Could not play this audio file.",
-      "viewMode": "Quest item view",
-      "viewDetailed": "Show with large previews",
-      "viewList": "Show as list",
-      "viewGallery": "Show as gallery"
+      "audioError": "Could not play this audio file."
     },
     "comment": {
       "title": "Comments",
       "loading": "Loading comments…",
       "edited": "edited {date}",
       "creating": "Creating comment…",
-      "placeholder": "Add your comment, hit '/' for more options…",
+      "placeholder": "Write a comment…",
       "comment": "Comment",
       "delete": "Delete this comment",
       "deleteText1": "Are you sure you want to delete this comment?",
-      "deleteSuccess": "The comment was deleted successfully.",
-      "addedSuccess": "The comment was added successfully.",
+      "deleteSuccess": "Comment removed.",
+      "addedSuccess": "Comment added.",
       "permalink": "Copy permalink to this comment",
+      "permalinkShort": "Copy link",
       "sortNewestFirst": "Newest first",
       "sortOldestFirst": "Oldest first",
       "reply": "Reply",
@@ -1344,7 +1312,7 @@
       "1week": "1 week"
     },
     "description": {
-      "placeholder": "Enter a description, hit '/' for more options…"
+      "placeholder": "Describe the quest…"
     },
     "assignee": {
       "placeholder": "Type to add a party member…",
@@ -1358,9 +1326,9 @@
       "createPlaceholder": "Add this as new tag",
       "linkShareCannotCreate": "New tags can't be created from a shared link. Only tags already used in this zone can be added.",
       "removeLabel": "Remove tag {label}",
-      "addSuccess": "The tag has been added successfully.",
-      "removeSuccess": "The tag has been removed successfully.",
-      "addCreateSuccess": "The tag has been created and added successfully.",
+      "addSuccess": "Tag added.",
+      "removeSuccess": "Tag removed.",
+      "addCreateSuccess": "Tag created and added.",
       "createFailed": "These tags could not be created and were not added: {labels}",
       "delete": {
         "header": "Delete this tag",
@@ -1378,12 +1346,14 @@
     },
     "relation": {
       "add": "Add a New Quest Relation",
+      "addShort": "Add",
       "new": "New Quest Relation",
       "searchPlaceholder": "Type to search for a quest to add as related…",
       "createPlaceholder": "Add this as related quest",
       "differentProject": "This quest belongs to a different zone.",
       "noneYet": "No quest relations yet.",
       "delete": "Delete Quest Relation",
+      "remove": "Remove",
       "deleteText1": "Are you sure you want to delete this quest relation?",
       "select": "Select a relation kind",
       "taskRequired": "Please select a quest or enter a new quest title.",
@@ -1468,35 +1438,36 @@
     "noTeams": "You are not in a guild.",
     "create": {
       "title": "Create a Guild",
-      "success": "The guild was successfully created."
+      "success": "Guild created."
     },
     "edit": {
       "title": "Edit Guild \"{team}\"",
       "members": "Guild Members",
       "info": "Guild Information",
-      "search": "Type to search for an adventurer…",
+      "search": "Adventurer name",
       "addUser": "Add Member",
+      "remove": "Remove",
       "makeMember": "Demote",
       "makeAdmin": "Promote",
       "you": "you",
-      "success": "The guild was successfully updated.",
-      "userAddedSuccess": "The guild member was successfully added.",
-      "madeMember": "The guild member was successfully made member.",
-      "madeAdmin": "The guild member was successfully made admin.",
+      "success": "Guild updated.",
+      "userAddedSuccess": "Member added to the guild.",
+      "madeMember": "Demoted to member.",
+      "madeAdmin": "Promoted to officer.",
       "mustSelectUser": "Please select an adventurer.",
       "delete": {
         "header": "Disband Guild",
         "text1": "Are you sure you want to disband this guild and remove all of its members?",
         "text2": "All guild members will lose access to zones shared with this guild. This CANNOT BE UNDONE!",
         "cleanupText": "On zones the guild members lose access to, the following will also be deleted:",
-        "success": "The guild was successfully disbanded."
+        "success": "Guild disbanded."
       },
       "deleteUser": {
         "header": "Remove a member from the guild",
         "text1": "Are you sure you want to remove this member from the guild?",
         "text2": "They will lose access to all zones this guild has access to. This CANNOT BE UNDONE!",
         "cleanupText": "On zones this member loses access to, the following will also be deleted:",
-        "success": "The member was successfully removed from the guild."
+        "success": "Member removed from the guild."
       },
       "leave": {
         "title": "Leave Guild",
@@ -1508,10 +1479,8 @@
     },
     "attributes": {
       "name": "Guild Name",
-      "namePlaceholder": "The guild's name goes here…",
       "nameRequired": "Please specify a name.",
       "description": "Description",
-      "descriptionPlaceholder": "Describe the guild here, hit '/' for more options…",
       "admin": "Officer",
       "member": "Member",
       "rank": "Rank",
@@ -1526,8 +1495,8 @@
     "allPages": "These shortcuts work on all pages.",
     "currentPageOnly": "These shortcuts work only on the current page.",
     "somePagesOnly": "These shortcuts work only on some pages.",
-    "toggleMenu": "Toggle The Menu",
-    "quickSearch": "Open the search/quick action bar",
+    "toggleMenu": "Quest Log",
+    "quickSearch": "Search",
     "then": "then",
     "task": {
       "title": "Quest Page",
@@ -1584,7 +1553,7 @@
     }
   },
   "update": {
-    "available": "A new version of Vikunja is available.",
+    "available": "A new version is available.",
     "do": "Refresh"
   },
   "menu": {
@@ -1602,12 +1571,11 @@
   },
   "apiConfig": {
     "url": "Realm URL",
-    "urlPlaceholder": "e.g. https://localhost:3456",
     "change": "Change Realm",
     "use": "Realm: {0}",
-    "error": "Could not find or use Vikunja installation at \"{domain}\". Please check if the url has the correct format and you can reach it when accessing it directly and try again.",
-    "success": "Using Vikunja installation at \"{domain}\".",
-    "urlRequired": "A url is required."
+    "error": "No realm answers at \"{domain}\". Check the address and try again.",
+    "success": "Realm set to \"{domain}\".",
+    "urlRequired": "Enter a realm address."
   },
   "loadingError": {
     "failed": "Loading failed, please {0}. If the error persists, please {1}.",
@@ -1615,24 +1583,25 @@
     "contact": "contact us"
   },
   "notification": {
-    "title": "Notifications",
-    "none": "You don't have any notifications.",
-    "explainer": "Notifications will appear here when actions, zones or quests you subscribed to happen.",
+    "title": "Mail",
+    "none": "You have no mail.",
+    "explainer": "News about zones and quests you watch arrives here.",
     "read": "Read",
     "unread": "Unread",
-    "markAllRead": "Mark all notifications as read",
-    "markAllReadSuccess": "Successfully marked all notifications as read.",
-    "subscribeFeed": "Subscribe to notifications via Atom feed",
-    "clearAll": "Clear notifications",
-    "clearAllSuccess": "All notifications have been cleared.",
-    "loadMore": "Load older notifications"
+    "markAllRead": "Mark all as read",
+    "markAllReadSuccess": "All mail marked as read.",
+    "subscribeFeed": "Read your mail in a feed reader",
+    "feed": "Feed",
+    "clearAll": "Clear all",
+    "clearAllSuccess": "Mailbox emptied.",
+    "loadMore": "Older mail"
   },
   "quickActions": {
     "title": "Search and quick actions",
     "heading": "Search",
     "notLoggedIn": "Please log in to the main Vikunja window first.",
     "commands": "Commands",
-    "placeholder": "Type a command or search…",
+    "hintShort": "Search quests, zones, tags and guilds.",
     "hint": "Prefix {project} for a zone, {label} for a tag or {assignee} for a guild. A number finds the quest with that number.",
     "tasks": "Quests",
     "projects": "Zones",

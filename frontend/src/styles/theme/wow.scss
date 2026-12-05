@@ -378,6 +378,40 @@ label.label {
   }
 }
 
+// The small round arrow button that opens a drop-down menu (UIDropDownMenu's button).
+.wow-menu-button {
+  flex: 0 0 auto;
+  display: inline-block;
+  inline-size: wow-px(24);
+  block-size: wow-px(24);
+  background: url('#{$wow-textures}/chatframe/ui-chaticon-scrolldown-up.png') center / 100% 100% no-repeat;
+
+  &:hover,
+  &:focus-visible {
+    filter: brightness(1.25);
+  }
+
+  &:active,
+  &[aria-expanded='true'] {
+    background-image: url('#{$wow-textures}/chatframe/ui-chaticon-scrolldown-down.png');
+  }
+
+  > svg,
+  > .icon {
+    display: none;
+  }
+
+  @at-root .no-wow-assets & {
+    background: none;
+    color: var(--wow-gold);
+
+    > svg,
+    > .icon {
+      display: inline-block;
+    }
+  }
+}
+
 // Quest difficulty, mapped from task priority.
 .wow-difficulty-trivial { color: var(--wow-difficulty-trivial); }
 .wow-difficulty-standard { color: var(--wow-difficulty-standard); }

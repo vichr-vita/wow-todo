@@ -3,12 +3,19 @@
 		v-cy="'showTasks'"
 		:title="frameTitle"
 		class="show-tasks-frame"
+		:close-to="showAll ? null : undefined"
 	>
 		<template #controls>
 			<span class="quest-count">
 				<span class="quest-count__label">{{ $t('task.show.countLabel') }}</span>
 				{{ tasks?.length ?? 0 }}
 			</span>
+			<div
+				v-if="$slots.accept"
+				class="quest-accept"
+			>
+				<slot name="accept" />
+			</div>
 			<template v-if="!showAll">
 				<DatepickerWithRange
 					:model-value="{dateFrom: dateFrom ?? null, dateTo: dateTo ?? null}"
@@ -432,6 +439,12 @@ watchEffect(() => setTitle(pageTitle.value))
 	color: var(--wow-gold);
 }
 
+// The "accept a quest" edit box beside the counter, as in a zone's quest log.
+.quest-accept {
+	flex: 1 1 14rem;
+	min-inline-size: 0;
+}
+
 // The Classic dropdown: a dark box with the value and the round arrow button.
 .range-dropdown {
 	@include wow-text-highlight;
@@ -465,7 +478,7 @@ watchEffect(() => setTitle(pageTitle.value))
 	flex: none;
 	inline-size: wow-px(22);
 	block-size: wow-px(22);
-	background: url('#{$wow-textures}/ui/scroll-down-up.png') center / 100% 100% no-repeat;
+	background: url('#{$wow-textures}/chatframe/ui-chaticon-scrolldown-up.png') center / 100% 100% no-repeat;
 }
 
 .quest-list {

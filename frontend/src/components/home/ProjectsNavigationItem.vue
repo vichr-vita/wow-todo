@@ -22,7 +22,7 @@
 			<BaseButton
 				:to="{ name: 'project.index', params: { projectId: project.id} }"
 				class="list-menu-link"
-				data-sound="quest-log-open"
+				:data-sound="isMobile ? 'quest-log-close' : 'quest-log-open'"
 				:class="{'router-link-exact-active': currentProject?.id === project.id}"
 			>
 				<span
@@ -66,41 +66,14 @@
 				<span class="project-menu-title">{{ getProjectTitle(project) }}</span>
 				<span
 					v-if="project.is_shared"
-					v-tooltip="$t('project.sharedWithOthers')"
-					class="shared-icon"
-				>
-					<Icon icon="users" />
-					<span class="is-sr-only">{{ $t('project.sharedWithOthers') }}</span>
-				</span>
-			</BaseButton>
-			<BaseButton
-				v-if="canToggleFavorite"
-				class="favorite"
-				:class="{'is-favorite': project.is_favorite}"
-				@click="toggleProjectFavorite"
-			>
-				<span class="is-sr-only">{{ project.is_favorite ? $t('project.unfavorite') : $t('project.favorite') }}</span>
-				<Icon :icon="project.is_favorite ? 'star' : ['far', 'star']" />
+					class="is-sr-only"
+				>{{ $t('project.sharedWithOthers') }}</span>
 			</BaseButton>
 			<ProjectSettingsDropdown
 				v-if="typeof project.max_permission === 'number' && project.max_permission > PERMISSIONS.READ"
 				class="menu-list-dropdown"
 				:project="project"
-			>
-				<template #trigger="{toggleOpen, open}">
-					<BaseButton
-						class="menu-list-dropdown-trigger"
-						:aria-expanded="open"
-						@click="toggleOpen"
-					>
-						<span class="is-sr-only">{{ $t('project.openSettingsMenu') }}</span>
-						<Icon
-							icon="ellipsis-h"
-							class="icon"
-						/>
-					</BaseButton>
-				</template>
-			</ProjectSettingsDropdown>
+			/>
 		</div>
 		<ProjectsNavigation
 			v-if="childProjectsOpen && canCollapse"
@@ -117,6 +90,7 @@ import {useProjects} from '@/composables/useProjects'
 import {useCurrentProject} from '@/composables/useCurrentProject'
 import {useTaskDragState} from '@/composables/useTaskDragState'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
+import {useIsMobile} from '@/composables/useIsMobile'
 import {useStorage} from '@vueuse/core'
 
 import type {ProjectResponse} from '@/client/queries/projects'
@@ -127,13 +101,7 @@ import {getProjectTitle} from '@/helpers/getProjectTitle'
 import ColorBubble from '@/components/misc/ColorBubble.vue'
 import ProjectsNavigation from '@/components/home/ProjectsNavigation.vue'
 import {PERMISSIONS} from '@/constants/permissions'
-import {
-	getSavedFilterIdFromProjectId,
-	isFavoritesPseudoProject,
-	isSavedFilterProject,
-	usePatchProjectFavoriteMutation,
-} from '@/client/queries/projects'
-import {usePatchSavedFilterFavoriteMutation} from '@/client/queries/savedFilters'
+import {isFavoritesPseudoProject} from '@/client/queries/projects'
 
 const props = defineProps<{
 	project: ProjectResponse,
@@ -143,6 +111,9 @@ const props = defineProps<{
 }>()
 
 const showLoading = useDelayedLoading(() => props.isLoading)
+
+// On a phone the zone list is a drawer that a pick closes, so the pick sounds like the log closing.
+const isMobile = useIsMobile()
 
 const {draggedTask} = useTaskDragState()
 const isHoveredDuringDrag = ref(false)
@@ -199,8 +170,6 @@ const isDropTarget = computed(() => {
 })
 
 const projectList = useProjects()
-const projectFavoriteMutation = usePatchProjectFavoriteMutation()
-const savedFilterFavoriteMutation = usePatchSavedFilterFavoriteMutation()
 const {currentProject} = useCurrentProject()
 
 // Persist open state across browser reloads. Using a separate ref for the state 
@@ -221,35 +190,6 @@ const childProjects = computed(() => {
 		.filter(p => !p.is_archived)
 })
 
-const canToggleFavorite = computed(() => {
-	// Allow favorite toggle for:
-	// 1. Regular projects (id > 0) with write permission
-	// 2. Saved filters (id < -1) - user owns their own filters
-	if (isFavoritesPseudoProject(props.project)) return false
-	if (props.project.id > 0) {
-		return typeof props.project.max_permission === 'number' &&
-			props.project.max_permission > PERMISSIONS.READ
-	}
-	// Saved filters (negative IDs except -1)
-	return isSavedFilterProject(props.project)
-})
-
-async function toggleProjectFavorite() {
-	const project = props.project
-	if (!canToggleFavorite.value || project.is_archived) {
-		return
-	}
-
-	const isFavorite = !project.is_favorite
-	if (isSavedFilterProject(project)) {
-		await savedFilterFavoriteMutation.mutateAsync({
-			id: getSavedFilterIdFromProjectId(project.id),
-			isFavorite,
-		})
-		return
-	}
-	await projectFavoriteMutation.mutateAsync({id: project.id, isFavorite})
-}
 </script>
 
 <style lang="scss" scoped>
@@ -259,29 +199,6 @@ async function toggleProjectFavorite() {
 
 .project-is-collapsed {
 	transform: rotate(-90deg);
-}
-
-.favorite {
-	transition: opacity $transition, color $transition;
-	opacity: 0;
-
-	&:hover,
-	&.is-favorite {
-		opacity: 1;
-		color: var(--warning);
-	}
-}
-
-.list-menu:hover > div > .favorite {
-	opacity: 1;
-}
-
-.list-menu:hover .color-bubble-wrapper > .drag-handle {
-	opacity: 1;
-}
-
-.list-menu:hover .color-bubble-wrapper > .color-bubble {
-	opacity: 0;
 }
 
 .color-bubble-wrapper {
@@ -309,6 +226,7 @@ async function toggleProjectFavorite() {
 	}
 }
 
+// The colour gem doubles as the drag handle; the grip glyph is for a checkout without art.
 .drag-handle {
 	opacity: 0;
 	cursor: grab;
@@ -329,13 +247,6 @@ async function toggleProjectFavorite() {
 	text-overflow: ellipsis;
 }
 
-.shared-icon {
-	flex-shrink: 0;
-	margin-inline-start: .375rem;
-	color: var(--wow-gray);
-	font-size: .7rem;
-}
-
 @media (pointer: coarse) {
 	.drag-handle {
 		display: none !important;
@@ -354,7 +265,7 @@ async function toggleProjectFavorite() {
 .navigation-item:has(*:focus-visible) {
 	box-shadow: 0 0 0 1px hsla(var(--primary-hsl), 0.7);
 
-	.favorite, .menu-list-dropdown {
+	.menu-list-dropdown {
 		opacity: 1;
 	}
 }

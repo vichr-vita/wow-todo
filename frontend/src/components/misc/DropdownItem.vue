@@ -38,7 +38,7 @@ defineProps<DropDownItemProps>()
 	font-size: 0.875rem;
 	line-height: 1.5;
 	text-shadow: 1px 1px 0 #000000;
-	padding: $item-padding;
+	padding: .1rem 1rem;
 	position: relative;
 	text-align: inherit;
 	white-space: nowrap;
@@ -62,12 +62,19 @@ defineProps<DropDownItemProps>()
 	}
 }
 
+// Classic menus are text only. The icon stays for a checkout without the extracted art.
 .icon {
+	display: none;
 	padding-inline-end: .5rem;
 	color: var(--wow-gold);
+
+	@at-root .no-wow-assets & {
+		display: inline-flex;
+	}
 }
 
-.has-text-danger .icon {
-	color: var(--danger) !important;
+// A destructive entry is an ordinary white row in the game; the confirm popup is the warning.
+.dropdown-item.has-text-danger {
+	color: var(--wow-white) !important;
 }
 </style>

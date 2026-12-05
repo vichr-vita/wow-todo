@@ -52,7 +52,9 @@ const emit = defineEmits<{
 	}
 }
 
+// Check button labels are gold, like the labels of the interface options.
 .fancy-checkbox__content {
+	color: var(--wow-gold);
 	font-size: 0.85rem;
 	padding-inline-start: .5rem;
 }

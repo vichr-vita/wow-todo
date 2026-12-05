@@ -155,6 +155,7 @@
 		"buttons/ui-pagebutton-background",
 		"buttons/ui-quickslot",
 		"buttons/ui-quickslot2",
+		"merchantframe/ui-merchant-labelslots",
 		"buttons/cancelbutton-up",
 		"buttons/cancelbutton-down",
 		"buttons/cancelbutton-highlight",
@@ -358,6 +359,7 @@
 		"common/thinborder-topright",
 		"common/thinborder-bottomleft",
 		"chatframe/chatframebackground",
+		"chatframe/chatframecolorswatch",
 		"chatframe/chatframeborder",
 		"chatframe/chatframetab",
 		"chatframe/chatframetab-bgleft",
@@ -573,6 +575,24 @@
 				[
 					"questframe/ui-questlog-botleft",
 					"questframe/ui-questlog-botright"
+				]
+			],
+			"crop": [
+				0,
+				0,
+				354,
+				442
+			]
+		},
+		"textures/frames/panel-plain.png": {
+			"tiles": [
+				[
+					"paperdollinfoframe/ui-character-general-topleft",
+					"paperdollinfoframe/ui-character-general-topright"
+				],
+				[
+					"paperdollinfoframe/ui-character-general-bottomleft",
+					"paperdollinfoframe/ui-character-general-bottomright"
 				]
 			],
 			"crop": [
@@ -1051,6 +1071,58 @@
 			"tiles": [
 				[
 					"buttons/ui-panel-minimizebutton-down"
+				]
+			],
+			"crop": [
+				6,
+				7,
+				19,
+				18
+			]
+		},
+		"textures/ui/collapse-up.png": {
+			"tiles": [
+				[
+					"buttons/ui-panel-collapsebutton-up"
+				]
+			],
+			"crop": [
+				6,
+				7,
+				19,
+				18
+			]
+		},
+		"textures/ui/collapse-down.png": {
+			"tiles": [
+				[
+					"buttons/ui-panel-collapsebutton-down"
+				]
+			],
+			"crop": [
+				6,
+				7,
+				19,
+				18
+			]
+		},
+		"textures/ui/expand-up.png": {
+			"tiles": [
+				[
+					"buttons/ui-panel-expandbutton-up"
+				]
+			],
+			"crop": [
+				6,
+				7,
+				19,
+				18
+			]
+		},
+		"textures/ui/expand-down.png": {
+			"tiles": [
+				[
+					"buttons/ui-panel-expandbutton-down"
 				]
 			],
 			"crop": [

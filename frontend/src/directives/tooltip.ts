@@ -28,10 +28,14 @@ function buildBinding(el: Element, binding: DirectiveBinding): DirectiveBinding 
 	return {...binding, value: normalized}
 }
 
+// A tap has no hover to end, so on touch-only screens a tooltip would open on
+// the tap and stay over the page after it. Those screens get no tooltips.
+const hasHover = typeof window === 'undefined' || !window.matchMedia?.('(hover: none)').matches
+
 // Bind via `mounted` rather than `beforeMount` so the element is already
 // attached to the DOM — otherwise `el.closest('dialog')` cannot find the
 // dialog ancestor.
-const tooltip: Directive<Element, unknown> = {
+const tooltip: Directive<Element, unknown> = hasHover ? {
 	mounted(el, binding) {
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		;(vTooltip as any).beforeMount(el, buildBinding(el, binding))
@@ -44,6 +48,6 @@ const tooltip: Directive<Element, unknown> = {
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		;(vTooltip as any).beforeUnmount(el)
 	},
-}
+} : {}
 
 export default tooltip

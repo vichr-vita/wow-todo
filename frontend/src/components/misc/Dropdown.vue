@@ -12,7 +12,7 @@
 			:open="open"
 		>
 			<BaseButton
-				class="dropdown-trigger is-flex"
+				class="dropdown-trigger wow-menu-button"
 				:aria-label="triggerLabel"
 				:aria-expanded="open"
 				@click="toggleOpen"
@@ -33,6 +33,12 @@
 				:style="dropdownMenuStyle"
 			>
 				<div class="dropdown-content">
+					<div
+						v-if="title"
+						class="dropdown-title"
+					>
+						{{ title }}
+					</div>
 					<slot :close="close" />
 				</div>
 			</div>
@@ -52,6 +58,8 @@ import BaseButton from '@/components/base/BaseButton.vue'
 defineProps({
 	triggerIcon: {type: [String, Array, Object] as PropType<IconProp>, default: 'ellipsis-h'},
 	triggerLabel: {type: String, default: undefined},
+	// Printed in gold as the first row, like the unit name on top of a right-click menu.
+	title: {type: String, default: undefined},
 })
 
 const emit = defineEmits<{
@@ -190,9 +198,20 @@ onClickOutside(dropdown, (e) => {
 // Drop-down menus use the tooltip box, like the game's right-click menus.
 .dropdown-content {
 	@include wow-tooltip;
+	// Opaque, so the frame behind the menu does not show through its entries.
+	background: #09090e padding-box;
 	max-block-size: var(--dropdown-max-height, none);
 	overflow-y: auto;
 	padding-block: .35rem;
+}
+
+.dropdown-title {
+	@include wow-text-gold;
+	padding: .1rem 1rem .2rem;
+	font-family: $wow-font;
+	font-size: 0.875rem;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
 }
 
 .dropdown-content :deep(.dropdown-divider) {

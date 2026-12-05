@@ -15,22 +15,12 @@
 			'--button-white-space': wrap ? 'break-spaces' : 'nowrap',
 		}"
 	>
-		<template v-if="icon">
-			<Icon
-				v-if="!$slots.default"
-				:icon="icon"
-				:style="{color: iconColor}"
-			/>
-			<span
-				v-else
-				class="icon is-small"
-			>
-				<Icon
-					:icon="icon"
-					:style="{color: iconColor}"
-				/>
-			</span>
-		</template>
+		<!-- Classic panel buttons carry a label or a glyph, never both. -->
+		<Icon
+			v-if="icon && !$slots.default"
+			:icon="icon"
+			:style="{color: iconColor}"
+		/>
 		<span>
 			<slot />
 		</span>
@@ -156,12 +146,6 @@ const showLoading = useDelayedLoading(() => props.loading)
 	// The game has no spinners: a busy button greys out and waits.
 	&.is-loading {
 		cursor: progress;
-	}
-
-	.icon {
-		margin: 0 !important;
-		block-size: 1em;
-		inline-size: 1em;
 	}
 
 	&.is-text {

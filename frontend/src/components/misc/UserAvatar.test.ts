@@ -79,10 +79,12 @@ describe('UserAvatar', () => {
 		expect(wrapper.find('img').attributes('src')).toBe('blob:new')
 		expect(URL.createObjectURL).toHaveBeenCalledTimes(1)
 	})
-	it('renders an svg avatar through a data url, never a blob url', async () => {
+	it('shows a portrait for a generated svg avatar, and the svg as a data url when the art is missing', async () => {
 		sdk.avatarGet.mockResolvedValue({data: new Blob(['<svg />'], {type: 'image/svg+xml'})})
 		const wrapper = mountAvatar({user: {username: 'sam'}})
 		await vi.waitFor(() => expect(wrapper.find('img').exists()).toBe(true))
+		expect(wrapper.find('img').attributes('src')).toMatch(/^\/wow\/textures\/characterframe\/temporaryportrait-/)
+		await wrapper.find('img').trigger('error')
 		expect(wrapper.find('img').attributes('src')).toBe('data:image/svg+xml;base64,PHN2ZyAvPg==')
 		expect(URL.createObjectURL).not.toHaveBeenCalled()
 	})

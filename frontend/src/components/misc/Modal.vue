@@ -383,6 +383,8 @@ $modal-width: 1024px;
 		transform: none;
 		max-block-size: none;
 		overflow: visible;
+		// Room for a header plaque that sticks out above the dialog's top border.
+		margin-block-start: wow-px(18);
 	}
 }
 
