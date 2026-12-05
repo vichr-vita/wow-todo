@@ -67,6 +67,7 @@
 				<BaseButton
 					v-shortcut="SHORTCUTS.showKeyboardShortcuts"
 					class="keyboard-shortcuts-button d-print-none"
+					data-sound="menu-open"
 					@click="showKeyboardShortcuts()"
 				>
 					<span class="is-sr-only">{{ $t('keyboardShortcuts.title') }}</span>

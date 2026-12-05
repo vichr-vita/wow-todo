@@ -19,10 +19,10 @@
 				class="mie-1"
 			/>
 
-			<PriorityLabel
-				:priority="task.priority ?? 0"
-				:done="task.done"
-			/>
+			<span
+				v-if="task.priority"
+				class="is-sr-only"
+			>{{ $t('task.attributes.priority') }}: {{ $t(difficultyLabelKey(task.priority)) }}</span>
 
 			<!-- Show any parent tasks to make it clear this task is a sub task of something -->
 			<span
@@ -34,7 +34,10 @@
 				</template>
 				&rsaquo;
 			</span>
-			{{ task.title }}
+			<span
+				class="task-title"
+				:class="difficultyClass(task.priority, task.done)"
+			>{{ task.title }}</span>
 		</span>
 
 		<Labels
@@ -111,7 +114,7 @@ import {parseDateOrNull} from '@/helpers/parseDateOrNull'
 import {getHexColor} from '@/helpers/task'
 import type {Task as ITask} from '@/client/generated'
 
-import PriorityLabel from '@/components/tasks/partials/PriorityLabel.vue'
+import {difficultyClass, difficultyLabelKey} from '@/helpers/wowDifficulty'
 import Labels from '@/components/tasks/partials/Labels.vue'
 import ChecklistSummary from '@/components/tasks/partials/ChecklistSummary.vue'
 import OverdueIndicator from '@/components/tasks/partials/OverdueIndicator.vue'

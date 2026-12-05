@@ -1631,7 +1631,7 @@
     "notLoggedIn": "Please log in to the main Vikunja window first.",
     "commands": "Commands",
     "placeholder": "Type a command or search…",
-    "hint": "You can use {project} to limit the search to a zone. Combine {project} or {label} (tags) with a search query to search for a quest with these tags or in that zone. Use {assignee} to only search for guilds. Searching for a number finds the quest with that number, either the one shown on the quest or the one in its URL.",
+    "hint": "Prefix {project} for a zone, {label} for a tag or {assignee} for a guild. A number finds the quest with that number.",
     "tasks": "Quests",
     "projects": "Zones",
     "teams": "Guilds",

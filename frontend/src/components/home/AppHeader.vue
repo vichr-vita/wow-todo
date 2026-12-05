@@ -44,7 +44,10 @@
 			>
 				{{ link.text }}
 			</DropdownItem>
-			<DropdownItem @click="baseStore.setKeyboardShortcutsActive(true)">
+			<DropdownItem
+				data-sound="menu-open"
+				@click="baseStore.setKeyboardShortcutsActive(true)"
+			>
 				{{ $t('keyboardShortcuts.title') }}
 			</DropdownItem>
 			<DropdownItem :to="{ name: 'about' }">
