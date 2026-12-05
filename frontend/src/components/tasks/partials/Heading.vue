@@ -51,6 +51,7 @@ import {useRouter} from 'vue-router'
 import {useI18n} from 'vue-i18n'
 
 import {error} from '@/message'
+import {playSound} from '@/helpers/wowSound'
 import BaseButton from '@/components/base/BaseButton.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 import ColorBubble from '@/components/misc/ColorBubble.vue'
@@ -149,6 +150,7 @@ async function save(element: HTMLElement) {
 		})
 		emit('update:task', newTask)
 		titleHasChanges.value = false
+		playSound('quest-update')
 		showSavedMessage.value = true
 		setTimeout(() => {
 			showSavedMessage.value = false

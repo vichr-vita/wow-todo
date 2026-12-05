@@ -52,15 +52,18 @@ export function useGameEscape() {
 			return
 		}
 
+		// A field takes this Escape: it loses focus and keeps its text, like a chat edit box. An editor that saves
+		// on Escape (the description) stops the event itself; this one covers the rest, such as the comment box.
 		const target = event.target instanceof HTMLElement ? event.target : null
-		if (target?.closest('input, textarea, select, [contenteditable="true"]')) {
-			const isPlainField = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
-			if (isPlainField) {
-				target.blur()
-			}
+		const field = target?.closest<HTMLElement>('input, textarea, select, [contenteditable="true"]')
+		if (field) {
+			field.blur()
 			// An empty field, such as the quest log's focused "Accept a new quest" box, has
 			// nothing to cancel, so this Escape goes on to close the window.
-			if (!isPlainField || target.value !== '') {
+			const text = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement
+				? field.value
+				: field.textContent ?? ''
+			if (text.trim() !== '') {
 				return
 			}
 		}
