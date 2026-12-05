@@ -11,7 +11,6 @@
 				:label="$t('team.attributes.name')"
 				:disabled="membersLoading"
 				:loading="membersLoading"
-				:placeholder="$t('team.attributes.namePlaceholder')"
 				type="text"
 				:error="showErrorTeamnameRequired && teamDraft.name === '' ? $t('team.attributes.nameRequired') : null"
 			/>
@@ -33,7 +32,6 @@
 					v-model="teamDraft.description"
 					:class="{ disabled: loading }"
 					:disabled="loading"
-					:placeholder="$t('team.attributes.descriptionPlaceholder')"
 				/>
 			</FormField>
 

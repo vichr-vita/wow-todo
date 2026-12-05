@@ -256,6 +256,11 @@ defineExpose({
 	padding-block-start: .5rem;
 }
 
+// Inside the saved filter form the options box lines up with the other fields.
+.filters.has-no-border :deep(.card-content) {
+	padding-inline: 0;
+}
+
 .filters :deep(code) {
 	padding: 0 .25rem;
 	background: rgba(0, 0, 0, .5);

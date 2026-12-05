@@ -1,23 +1,24 @@
+<!--
+	A quest as one line of a Classic list, used by the search results and the trash:
+	the quest state icon, the zone in gray, the title in its difficulty colour, tags in
+	parentheses like "(Elite)", then the deadline and objectives as plain text.
+-->
 <template>
 	<div
 		class="task"
 		:data-is-overdue="isOverdue() || undefined"
 	>
-		<span>
+		<img
+			class="quest-icon"
+			:src="questIcon"
+			alt=""
+		>
+		<span class="task-text">
 			<span
 				v-if="showProject && typeof project !== 'undefined'"
 				v-tooltip="$t('task.detail.belongsToProject', {project: project.title})"
 				class="task-project"
-				:class="{'mie-2': task.hex_color !== ''}"
-			>
-				{{ project.title }}
-			</span>
-
-			<ColorBubble
-				v-if="task.hex_color !== ''"
-				:color="getHexColor(task.hex_color)"
-				class="mie-1"
-			/>
+			>{{ project.title }}</span>
 
 			<span
 				v-if="task.priority"
@@ -38,93 +39,51 @@
 				class="task-title"
 				:class="difficultyClass(task.priority, task.done)"
 			>{{ task.title }}</span>
-		</span>
-
-		<Labels
-			v-if="(task.labels?.length ?? 0) > 0"
-			class="labels mis-2 mie-1"
-			:labels="task.labels ?? []"
-		/>
-
-		<AssigneeList
-			v-if="(task.assignees?.length ?? 0) > 0"
-			:assignees="task.assignees ?? []"
-			:avatar-size="20"
-			class="mis-1"
-			:inline="true"
-		/>
-
-		<span
-			v-if="dueDate"
-			v-tooltip="formatDateLong(task.due_date)"
-			class="dueDate"
-		>
-			<OverdueIndicator
-				v-if="isOverdue()"
-				class="mie-1"
-			/>
-			<time
-				:datetime="formatISO(task.due_date)"
-				class="is-italic"
-			>
-				{{ $t('task.detail.due', {at: formatDisplayDate(task.due_date)}) }}
-			</time>
-		</span>
-
-		<span>
 			<span
-				v-if="(task.attachments?.length ?? 0) > 0"
-				class="project-task-icon"
-				role="img"
-				:aria-label="$t('task.attributes.attachment', (task.attachments?.length ?? 0))"
-			>
-				<Icon icon="paperclip" />
-			</span>
+				v-for="label in task.labels ?? []"
+				:key="label.id"
+				class="task-tag"
+			>({{ label.title }})</span>
+
 			<span
-				v-if="task.description"
-				class="project-task-icon"
+				v-if="dueDate"
+				v-tooltip="formatDateLong(task.due_date)"
+				class="due-date"
 			>
-				<Icon icon="align-left" />
+				<span
+					v-if="isOverdue()"
+					class="is-sr-only"
+				>{{ $t('task.detail.overdue') }}</span>
+				<time :datetime="formatISO(task.due_date)">
+					{{ $t('task.detail.due', {at: formatDisplayDate(task.due_date)}) }}
+				</time>
 			</span>
+
 			<span
-				v-if="(task.repeat_after ?? 0) > 0"
-				class="project-task-icon"
-			>
-				<Icon icon="history" />
-			</span>
+				v-if="checklist.total > 0"
+				class="task-progress"
+			>{{ checklist.total === checklist.checked
+				? $t('task.checklistAllDone', {...checklist})
+				: $t('task.checklistTotal', {...checklist}) }}</span>
+			<span
+				v-if="percentDone > 0"
+				class="task-progress"
+			>{{ $t('task.attributes.percentDone') }}: {{ percentDone }}%</span>
 		</span>
-
-		<ChecklistSummary :task="task" />
-
-		<progress
-			v-if="(task.percent_done ?? 0) > 0"
-			class="progress is-small"
-			:value="(task.percent_done ?? 0) * 100"
-			max="100"
-		>
-			{{ (task.percent_done ?? 0) * 100 }}%
-		</progress>
 	</div>
 </template>
 
 <script setup lang="ts">
 import {computed} from 'vue'
 import {parseDateOrNull} from '@/helpers/parseDateOrNull'
+import {getChecklistStatistics} from '@/helpers/checklistFromText'
 
-import {getHexColor} from '@/helpers/task'
 import type {Task as ITask} from '@/client/generated'
 
 import {difficultyClass, difficultyLabelKey} from '@/helpers/wowDifficulty'
-import Labels from '@/components/tasks/partials/Labels.vue'
-import ChecklistSummary from '@/components/tasks/partials/ChecklistSummary.vue'
-import OverdueIndicator from '@/components/tasks/partials/OverdueIndicator.vue'
-
-import ColorBubble from '@/components/misc/ColorBubble.vue'
-
 import {formatDisplayDate, formatISO, formatDateLong} from '@/helpers/time/formatDate'
 
 import {useProjects} from '@/composables/useProjects'
-import AssigneeList from '@/components/tasks/partials/AssigneeList.vue'
 
 const props = withDefaults(defineProps<{
 	task: ITask,
@@ -141,80 +100,67 @@ function isOverdue() {
 	return dueDate.value !== null && dueDate.value <= new Date() && !props.task.done
 }
 const project = computed(() => projectList.projects[props.task.project_id ?? 0])
+
+const checklist = computed(() => getChecklistStatistics(props.task.description ?? ''))
+const percentDone = computed(() => Math.round((props.task.percent_done ?? 0) * 100))
+
+// The gossip quest icons: a yellow ? for a finished quest, a blue ! for a repeating
+// one and a gray ? for one still in progress.
+const questIcon = computed(() => {
+	if (props.task.done) {
+		return '/wow/textures/gossipframe/activequesticon.png'
+	}
+	return (props.task.repeat_after ?? 0) > 0
+		? '/wow/textures/gossipframe/dailyquesticon.png'
+		: '/wow/textures/gossipframe/incompletequesticon.png'
+})
 </script>
 
 <style lang="scss" scoped>
+// The icon hangs beside the first line; the text and its details wrap as one flow.
 .task {
-	display: flex;
-	flex-wrap: wrap;
-	transition: background-color $transition;
-	align-items: center;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: .5rem;
+	min-inline-size: 0;
 	cursor: pointer;
-	border-radius: $radius;
-	border: 2px solid transparent;
+	text-shadow: 1px 1px 0 #000000;
+	overflow-wrap: break-word;
+}
 
-	text-overflow: ellipsis;
-	word-wrap: break-word;
-	word-break: break-word;
-	//display: -webkit-box;
-	hyphens: auto;
-	-webkit-line-clamp: 4;
-	-webkit-box-orient: vertical;
-	overflow: hidden;
+.quest-icon {
+	inline-size: 1em;
+	block-size: 1em;
+	margin-block-start: .15em;
+}
 
-	//flex: 1 0 50%;
+.task-project,
+.parent-tasks {
+	margin-inline-end: .35rem;
+	color: var(--wow-gray);
+	font-size: .85em;
+}
 
-	.dueDate {
-		display: inline-block;
-		margin-inline-start: 5px;
-	}
+// The global difficulty classes colour the rest; an unset priority is quest gold.
+.task-title:not([class*='wow-difficulty-']) {
+	color: var(--wow-gold);
+}
 
-	&[data-is-overdue] .dueDate {
-		color: var(--danger-text);
-	}
+.task-tag {
+	margin-inline-start: .35rem;
+	color: var(--wow-gold);
+}
 
-	.task-project {
-		inline-size: auto;
-		color: var(--grey-400);
-		font-size: .9rem;
-		white-space: nowrap;
-	}
+.due-date,
+.task-progress {
+	display: inline-block;
+	margin-inline-start: .6rem;
+	color: var(--wow-gray);
+	font-size: .85em;
+	white-space: nowrap;
+}
 
-	.avatar {
-		border-radius: 50%;
-		vertical-align: bottom;
-		margin-inline-start: .5rem;
-		block-size: 21px;
-		inline-size: 21px;
-	}
-
-	.project-task-icon {
-		margin-inline-start: 6px;
-
-		&:not(:first-of-type) {
-			margin-inline-start: 8px;
-		}
-
-	}
-
-	a {
-		color: var(--text);
-		transition: color ease $transition-duration;
-
-		&:hover {
-			color: var(--grey-900);
-		}
-	}
-
-	.tasktext.done {
-		text-decoration: line-through;
-		color: var(--grey-500);
-	}
-
-	span.parent-tasks {
-		color: var(--grey-500);
-		inline-size: auto;
-		margin-inline-start: .25rem;
-	}
+[data-is-overdue] .due-date {
+	color: var(--wow-red);
 }
 </style>

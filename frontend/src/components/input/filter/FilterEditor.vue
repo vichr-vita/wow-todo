@@ -117,7 +117,7 @@ defineExpose({focus})
 		ref="root"
 		class="filter-editor"
 	>
-		<div class="mode-bar is-flex is-justify-content-space-between mbe-3">
+		<div class="mode-bar is-flex is-justify-content-space-between">
 			<div
 				class="is-flex mode-tablist"
 				role="tablist"
@@ -157,6 +157,7 @@ defineExpose({focus})
 		<slot name="hint" />
 		<div
 			:id="`${id}-panel`"
+			class="options-panel"
 			role="tabpanel"
 			:aria-labelledby="`${id}-${mode}`"
 		>
@@ -191,10 +192,37 @@ defineExpose({focus})
 
 <style lang="scss" scoped>
 // Simple and Advanced are the open-bottomed tabs of the Interface Options frame,
-// standing on a thin rule. The doubled class outranks Button.vue's red panel texture.
+// standing on the bordered options box. The doubled class outranks Button.vue's red
+// panel texture.
 .filter-editor .mode-bar {
+	position: relative;
+	z-index: 1;
 	align-items: flex-end;
-	border-block-end: 1px solid rgba(107, 100, 87, .7);
+	padding-inline-start: wow-px(8);
+	margin-block-end: wow-px(-4);
+}
+
+// The options box: the thin gray border Classic draws around a category's settings,
+// drawn like the settings frame's boxes.
+.options-panel {
+	position: relative;
+	padding: wow-px(12) wow-px(14) wow-px(10);
+	background: rgba(0, 0, 0, .35);
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border: wow-px(4) solid transparent;
+		border-image: url('#{$wow-textures}/frames/tooltip-border.png') 16 / wow-px(16) round;
+		opacity: .45;
+		pointer-events: none;
+	}
+
+	@at-root .no-wow-assets &::before {
+		border: 1px solid var(--wow-metal);
+		border-image: none;
+	}
 }
 
 .filter-editor .mode-tablist {

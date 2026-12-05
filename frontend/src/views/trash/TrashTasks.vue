@@ -7,7 +7,6 @@
 			<XButton
 				v-cy="'emptyTaskTrash'"
 				variant="secondary"
-				icon="trash-alt"
 				danger
 				:aria-disabled="total === 0 || undefined"
 				@click="openEmptyModal()"
@@ -177,7 +176,9 @@ const showListLoading = useDelayedLoading(isFetching)
 		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat;
 	}
 
+	// The quest text gives way so the meta and actions stay on its line when they fit.
 	.task {
+		flex: 1 1 16rem;
 		cursor: default;
 	}
 }

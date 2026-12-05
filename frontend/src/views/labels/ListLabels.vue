@@ -9,12 +9,55 @@
 			portrait="/wow/textures/icons/inv_misc_ribbon_01.png"
 			class="tags-frame"
 		>
-			<p
+			<table
 				v-if="labels.length > 0"
-				class="tags-hint"
+				class="roster"
 			>
-				{{ $t('label.description') }}
-			</p>
+				<thead>
+					<tr>
+						<th scope="col">
+							{{ $t('label.attributes.title') }}
+						</th>
+						<th scope="col">
+							{{ $t('label.owner') }}
+						</th>
+						<th scope="col">
+							<span class="is-sr-only">{{ $t('label.edit.header') }}</span>
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr
+						v-for="label in labels"
+						:key="label.id"
+						:class="{'is-selected': isLabelEdit && labelEditLabel.id === label.id}"
+					>
+						<td>
+							<RouterLink
+								:to="{name: 'home', query: {labels: label.id}}"
+								:style="{color: getLabelColor(label) || undefined}"
+								class="tag-name"
+							>
+								{{ label.title }}
+							</RouterLink>
+						</td>
+						<td class="tag-owner">
+							{{ getDisplayName(label.created_by) }}
+						</td>
+						<td class="tag-actions">
+							<BaseButton
+								v-if="userInfo?.id === label.created_by?.id"
+								class="label-edit-button"
+								:aria-label="`${$t('label.edit.header')}: ${label.title}`"
+								data-sound="click"
+								@click="editLabel(label)"
+							>
+								{{ $t('menu.edit') }}
+							</BaseButton>
+						</td>
+					</tr>
+				</tbody>
+			</table>
 			<p
 				v-else
 				class="no-tags"
@@ -22,35 +65,9 @@
 				{{ $t('label.newCTA') }}
 			</p>
 
-			<ul class="tag-list">
-				<li
-					v-for="label in labels"
-					:key="label.id"
-					class="tag-row"
-					:class="{'is-selected': isLabelEdit && labelEditLabel.id === label.id}"
-				>
-					<RouterLink
-						:to="{name: 'home', query: {labels: label.id}}"
-						:style="{color: getLabelColor(label) || undefined}"
-						class="tag-name"
-					>
-						{{ label.title }}
-					</RouterLink>
-					<BaseButton
-						v-if="userInfo?.id === label.created_by?.id"
-						class="label-edit-button"
-						:aria-label="$t('label.edit.header')"
-						@click="editLabel(label)"
-					>
-						<Icon icon="pen" />
-					</BaseButton>
-				</li>
-			</ul>
-
 			<template #footer>
 				<XButton
 					:to="{name:'labels.create'}"
-					icon="plus"
 				>
 					{{ $t('label.create.header') }}
 				</XButton>
@@ -68,7 +85,6 @@
 				<FormField
 					v-model="labelEditLabel.title"
 					:label="$t('label.attributes.title')"
-					:placeholder="$t('label.attributes.titlePlaceholder')"
 					type="text"
 				/>
 				<FormField :label="$t('label.attributes.description')">
@@ -128,6 +144,7 @@ import FormField from '@/components/input/FormField.vue'
 import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 
 import {useAuthStore} from '@/stores/auth'
+import {getDisplayName} from '@/helpers/user'
 
 import { useTitle } from '@/composables/useTitle'
 import {getLabelColor} from '@/composables/useLabelStyles'
@@ -212,17 +229,12 @@ function showDeleteDialoge(label: Label) {
 .tags-frame {
 	flex: 1 1 28rem;
 	min-inline-size: 0;
+	max-inline-size: 48rem;
 	margin-block-end: 0;
 }
 
 .tag-edit-panel {
 	flex: 1 1 20rem;
-}
-
-.tags-hint {
-	margin-block: 0 .75rem;
-	color: var(--wow-gray);
-	font-size: .9em;
 }
 
 .no-tags {
@@ -232,39 +244,34 @@ function showDeleteDialoge(label: Label) {
 	text-shadow: 1px 1px 0 #000000;
 }
 
-.tag-list {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-	gap: 0 1rem;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.tag-row {
-	display: flex;
-	align-items: center;
-	gap: .5rem;
-	padding: wow-px(1) wow-px(4);
-
-	&:hover,
-	&:focus-within,
-	&.is-selected {
-		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat;
+// Tag names keep their own colour, like class colours in the guild roster.
+.roster {
+	.is-selected {
+		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
 	}
-}
 
-.tag-name {
-	flex: 1;
-	min-inline-size: 0;
-	color: var(--wow-white);
-	text-shadow: 1px 1px 0 #000000;
-	overflow-wrap: anywhere;
+	.tag-name {
+		overflow-wrap: anywhere;
+
+		&:hover,
+		&:focus-visible {
+			filter: brightness(1.3);
+		}
+	}
+
+	.tag-owner {
+		color: var(--wow-white);
+	}
+
+	.tag-actions {
+		inline-size: 1%;
+		text-align: end;
+	}
 }
 
 .label-edit-button {
 	color: var(--wow-gold);
-	font-size: .8em;
+	font-size: .85em;
 
 	&:hover,
 	&:focus-visible {

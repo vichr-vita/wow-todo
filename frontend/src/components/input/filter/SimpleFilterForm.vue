@@ -11,9 +11,7 @@ import PrioritySelect from '@/components/tasks/partials/PrioritySelect.vue'
 import EditLabels from '@/components/tasks/partials/EditLabels.vue'
 import EditAssignees from '@/components/tasks/partials/EditAssignees.vue'
 import ProjectSearch from '@/components/tasks/partials/ProjectSearch.vue'
-import XButton from '@/components/input/Button.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import Icon from '@/components/misc/Icon'
 import {useLabels} from '@/composables/useLabels'
 import {useProjects} from '@/composables/useProjects'
 import {normalizeProject} from '@/client/queries/projects'
@@ -161,12 +159,17 @@ const priority = computed({
 					@update:modelValue="setDates"
 				>
 					<template #trigger="{toggle, buttonText}">
-						<XButton
-							variant="secondary"
+						<BaseButton
+							class="due-dropdown"
+							data-sound="menu-open"
 							@click.prevent="toggle()"
 						>
-							{{ untilText ?? buttonText }}
-						</XButton>
+							<span class="due-dropdown__text">{{ untilText ?? buttonText }}</span>
+							<span
+								class="wow-menu-button"
+								aria-hidden="true"
+							/>
+						</BaseButton>
 					</template>
 				</DatepickerWithRange>
 				<BaseButton
@@ -175,9 +178,7 @@ const priority = computed({
 					class="clear-due-date"
 					:aria-label="t('input.datepicker.clear')"
 					@click="setDates({dateFrom: null, dateTo: null})"
-				>
-					<Icon icon="times" />
-				</BaseButton>
+				/>
 			</div>
 		</div>
 		<div class="field">
@@ -267,6 +268,39 @@ const priority = computed({
 .due-date {
 	display: flex;
 	align-items: center;
+	gap: wow-px(4);
+}
+
+// The range reads like a UIDropDownMenu: the dark box with the value and the round
+// gold arrow button at its end.
+.due-dropdown {
+	display: inline-flex;
+	align-items: center;
+	gap: wow-px(6);
+	box-sizing: border-box;
+	max-inline-size: 100%;
+	min-block-size: wow-px(32);
+	padding: wow-px(2) wow-px(2) wow-px(2) wow-px(10);
+	border: wow-px(4) solid transparent;
+	line-height: 1.25;
+	border-image: url('#{$wow-textures}/ui/dropdown.png') 6 fill stretch;
+	color: var(--wow-white);
+	text-shadow: 1px 1px 0 #000000;
+
+	&:hover .wow-menu-button,
+	&:focus-visible .wow-menu-button {
+		filter: brightness(1.25);
+	}
+
+	@at-root .no-wow-assets & {
+		border: 1px solid var(--wow-metal);
+		border-image: none;
+	}
+}
+
+.due-dropdown__text {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
 }
 
 // EditLabels' tighter padding suits the task detail; match the other filter inputs here.
@@ -280,9 +314,20 @@ const priority = computed({
 	}
 }
 
+// The small red cancel button of Classic frames.
 .clear-due-date {
-	color: var(--danger);
-	padding-inline-start: .5rem;
-	line-height: 1;
+	flex: 0 0 auto;
+	inline-size: wow-px(20);
+	block-size: wow-px(20);
+	background: url('#{$wow-textures}/buttons/cancelbutton-up.png') center / 100% 100% no-repeat;
+
+	&:hover,
+	&:focus-visible {
+		background-image: url('#{$wow-textures}/buttons/cancelbutton-highlight.png'), url('#{$wow-textures}/buttons/cancelbutton-up.png');
+	}
+
+	&:active {
+		background-image: url('#{$wow-textures}/buttons/cancelbutton-down.png');
+	}
 }
 </style>

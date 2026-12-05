@@ -1,33 +1,53 @@
+<!--
+	The new zone prompt: a Classic StaticPopup with one edit box, like the guild name
+	prompt. A zone created from another zone's menu becomes its child; parent, colour
+	and the rest are set afterwards in the zone's edit dialog.
+-->
 <template>
-	<CreateEdit
-		v-model:loading="isSubmitting"
-		:title="$t('project.create.header')"
-		:primary-disabled="project.title === ''"
-		@create="createProject()"
+	<Modal
+		@close="goBack()"
+		@submit="createProject()"
 	>
-		<FormField
-			v-model="project.title"
-			v-focus
-			:label="$t('project.title')"
-			:disabled="isSubmitting"
-			:loading="isSubmitting"
-			:placeholder="$t('project.create.titlePlaceholder')"
-			type="text"
-			name="projectTitle"
-			:error="showError && project.title === '' ? $t('project.create.addTitleRequired') : null"
-			@keyup.enter="createProject()"
-			@keyup.esc="goBack()"
-		/>
-		<FormField
-			v-if="projectList.hasProjects"
-			:label="$t('project.parent')"
-		>
-			<ProjectSearch v-model="parentProject" />
-		</FormField>
-		<FormField :label="$t('project.color')">
-			<ColorPicker v-model="project.hex_color" />
-		</FormField>
-	</CreateEdit>
+		<template #header>
+			<label for="new-zone-title">{{ $t('project.create.prompt') }}</label>
+		</template>
+		<template #text>
+			<input
+				id="new-zone-title"
+				v-model="project.title"
+				v-focus
+				class="input zone-title"
+				type="text"
+				name="projectTitle"
+				maxlength="250"
+				:disabled="isSubmitting"
+				:aria-invalid="showError && project.title === ''"
+				@keyup.enter="createProject()"
+			>
+			<p
+				v-if="showError && project.title === ''"
+				class="zone-title-error"
+			>
+				{{ $t('project.create.addTitleRequired') }}
+			</p>
+		</template>
+		<template #actions>
+			<XButton
+				v-cy="'modalPrimary'"
+				variant="primary"
+				:disabled="isSubmitting"
+				@click="createProject()"
+			>
+				{{ $t('misc.accept') }}
+			</XButton>
+			<XButton
+				variant="secondary"
+				@click="goBack()"
+			>
+				{{ $t('misc.cancel') }}
+			</XButton>
+		</template>
+	</Modal>
 </template>
 
 <script setup lang="ts">
@@ -35,14 +55,9 @@ import {ref, reactive, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 
-import CreateEdit from '@/components/misc/CreateEdit.vue'
-import ColorPicker from '@/components/input/ColorPicker.vue'
-import FormField from '@/components/input/FormField.vue'
-
 import {useTitle} from '@/composables/useTitle'
 import {useProjects} from '@/composables/useProjects'
 import {useGoBack} from '@/composables/useGoBack'
-import ProjectSearch from '@/components/tasks/partials/ProjectSearch.vue'
 import {playSound} from '@/helpers/wowSound'
 import {createProjectDraft, useCreateProjectMutation, type ProjectResponse} from '@/client/queries/projects'
 
@@ -95,3 +110,15 @@ async function createProject() {
 	}
 }
 </script>
+
+<style lang="scss" scoped>
+.zone-title {
+	inline-size: min(100%, 16rem);
+	text-align: start;
+}
+
+.zone-title-error {
+	margin-block-start: .35rem;
+	color: var(--wow-red);
+}
+</style>

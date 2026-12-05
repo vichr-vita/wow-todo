@@ -295,14 +295,25 @@ defineExpose({
 </template>
 
 <style lang="scss">
+// The raw query is typed into a Classic edit box in the chat font, coloured the way
+// the chat frame colours channel names and links rather than as code pills.
 .filter-input {
-	border: 1px solid var(--input-border-color);
-	border-radius: var(--input-radius);
-	background: var(--white);
-	transition: border-color 0.2s ease;
+	border: wow-px(3) solid transparent;
+	border-image: url('#{$wow-textures}/ui/input-border.png') 3 4 fill stretch;
+	background-color: var(--input-background-color);
+	background-clip: padding-box;
+	color: var(--wow-white);
+	font-family: $wow-font-chat;
+	font-size: calc(var(--wow-font-size) + 1px);
+	text-shadow: 1px 1px 0 #000000;
 
 	&:focus-within {
-		border-color: var(--primary);
+		box-shadow: 0 0 0 1px rgba(255, 209, 0, .55);
+	}
+
+	@at-root .no-wow-assets & {
+		border: 1px solid var(--wow-metal);
+		border-image: none;
 	}
 
 	.filter-datepicker {
@@ -314,72 +325,38 @@ defineExpose({
 		white-space: pre-wrap;
 		padding: 0 !important;
 
-		// The wrapper's border is the focus indicator
+		// The wrapper's outline is the focus indicator
 		&:focus-visible {
 			box-shadow: none;
 		}
 
 		.field {
-			color: var(--code-literal);
+			color: var(--wow-gold);
 		}
-		
-		.operator {
-			color: var(--code-keyword);
+
+		.operator,
+		.grouping,
+		.logical {
+			color: var(--wow-gray);
 		}
-		
-		.value {
-			border-radius: $radius;
-			padding: .125rem .25rem;
-			background: var(--grey-100);
-		}
-		
+
+		.value,
 		.label-value {
-			border-radius: $radius;
-			padding: .125rem .25rem;
+			color: var(--wow-white);
 		}
-		
+
+		// Dates open the date picker, so they read like a chat link.
 		.date-value {
-			background-color: var(--primary);
-			color: var(--white);
-			border-radius: $radius;
-			padding: 0.125em 0.25em;
+			color: var(--wow-green);
 			cursor: pointer;
-			transition: background-color var(--transition);
-			
+
 			&:hover {
-				background-color: var(--primary-dark);
+				color: var(--wow-white);
 			}
 		}
-		
-		.grouping, .logical {
-			color: var(--code-section);
-		}
-		
-		.user-value {
-			position: relative;
-			padding-inline-start: 1.5em;
-			
-			&::before {
-				content: attr(data-user);
-				position: absolute;
-				inset-inline-start: 0;
-				inset-block-start: 50%;
-				transform: translateY(-50%);
-				inline-size: 1.2em;
-				block-size: 1.2em;
-				background-color: #3b82f6;
-				color: white;
-				border-radius: 50%;
-				font-size: 0.8em;
-				display: flex;
-				align-items: center;
-				justify-content: center;
-				text-transform: uppercase;
-			}
-		}
-		
+
 		p.is-editor-empty:first-child::before {
-			color: var(--grey-500);
+			color: var(--wow-gray);
 			content: attr(data-placeholder);
 			float: inline-start;
 			block-size: 0;
@@ -394,6 +371,6 @@ defineExpose({
 
 .editor-content {
 	line-height: 1.5;
-	padding: .5rem .75rem;
+	padding: .35rem .6rem;
 }
 </style>

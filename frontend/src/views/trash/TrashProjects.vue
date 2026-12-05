@@ -7,7 +7,6 @@
 			<XButton
 				v-cy="'emptyProjectTrash'"
 				variant="secondary"
-				icon="trash-alt"
 				danger
 				:aria-disabled="total === 0 || undefined"
 				@click="openEmptyModal()"
@@ -33,10 +32,6 @@
 						:data-trash-row="project.id"
 					>
 						<div class="trashed-project">
-							<ColorBubble
-								v-if="getHexColor(project.hex_color)"
-								:color="getHexColor(project.hex_color)"
-							/>
 							<span class="trashed-project__title">{{ project.title }}</span>
 							<BaseButton
 								v-if="project.trashed_sub_projects?.length"
@@ -45,10 +40,10 @@
 								:aria-expanded="expanded.has(project.id)"
 								@click="toggle(project.id)"
 							>
-								<Icon
-									icon="chevron-down"
-									class="trashed-project__chevron"
-									:class="{'is-collapsed': !expanded.has(project.id)}"
+								<span
+									class="trashed-project__expander"
+									:class="{'is-expanded': expanded.has(project.id)}"
+									aria-hidden="true"
 								/>
 								{{ $t('trash.subProjects', project.trashed_sub_projects.length) }}
 							</BaseButton>
@@ -132,7 +127,6 @@ import {computed, reactive} from 'vue'
 import {useQuery} from '@tanstack/vue-query'
 
 import BaseButton from '@/components/base/BaseButton.vue'
-import ColorBubble from '@/components/misc/ColorBubble.vue'
 import Modal from '@/components/misc/Modal.vue'
 import PaginationEmit from '@/components/misc/PaginationEmit.vue'
 import EmptyTrashModal from '@/components/trash/EmptyTrashModal.vue'
@@ -148,7 +142,6 @@ import {
 } from '@/client/queries/trash'
 import {useDeletedLabel} from '@/composables/useDeletedLabel'
 import {useTrashList} from '@/composables/useTrashList'
-import {getHexColor} from '@/helpers/task'
 import {formatDateLong} from '@/helpers/time/formatDate'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 
@@ -236,12 +229,14 @@ function toggle(projectId: number) {
 	}
 }
 
-.trashed-project__chevron {
-	font-size: .7rem;
-	transition: transform $transition;
+// The quest log's plus and minus buttons that open and close a zone header.
+.trashed-project__expander {
+	inline-size: wow-px(14);
+	block-size: wow-px(14);
+	background: url('#{$wow-textures}/buttons/ui-plusbutton-up.png') center / 100% 100% no-repeat;
 
-	&.is-collapsed {
-		transform: rotate(-90deg);
+	&.is-expanded {
+		background-image: url('#{$wow-textures}/buttons/ui-minusbutton-up.png');
 	}
 }
 

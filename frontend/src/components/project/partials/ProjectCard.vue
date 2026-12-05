@@ -1,43 +1,52 @@
+<!--
+	A zone on the zones page and the overview. As a tile (the default) it is the zone
+	painting behind its name in gold zone text, with "(Shared with others)" or
+	"(Archived)" under it the way the zone entry text prints "(Contested Territory)".
+	As an item (saved filters and Tracked) it is a merchant item button: an icon slot
+	beside a name plate. The zone menu opens on right click or long press, and keyboard
+	users reach it through the hidden menu button.
+-->
 <template>
 	<div
 		class="project-card"
-		:class="{'is-archived': project.is_archived, 'has-color': Boolean(project.hex_color)}"
-		:style="{
-			'--zone-art': `url(${blurHashUrl || defaultArt})`,
-			'--zone-color': project.hex_color ? `#${project.hex_color.replace('#', '')}` : undefined,
-		}"
+		:class="[`is-${variant}`, {'is-archived': project.is_archived}]"
+		:style="variant === 'tile' ? {'--zone-art': `url(${blurHashUrl || defaultArt})`} : undefined"
+		@contextmenu="openMenu"
 	>
-		<div
-			class="zone-art"
-			aria-hidden="true"
-		/>
-		<div
-			class="project-background background-fade-in"
-			:class="{'is-visible': background}"
-			:style="{'background-image': background ? `url(${background})` : undefined}"
-		/>
-		<span
-			v-if="project.is_archived"
-			class="archived-label"
-		>{{ $t('project.archived') }}</span>
+		<template v-if="variant === 'tile'">
+			<div
+				class="zone-art"
+				aria-hidden="true"
+			/>
+			<div
+				class="project-background background-fade-in"
+				:class="{'is-visible': background}"
+				:style="{'background-image': background ? `url(${background})` : undefined}"
+			/>
+		</template>
+		<img
+			v-else
+			class="item-icon"
+			:src="listIcon ?? '/wow/textures/icons/inv_misc_map_01.png'"
+			alt=""
+		>
 
 		<div
 			class="project-title"
 			aria-hidden="true"
 		>
 			<span class="project-title-text">
-				<span
-					v-if="project.id < -1"
-					class="saved-filter-icon icon"
-				>
-					<Icon icon="filter" />
-				</span>
-				{{ titleParts.head }}<span :class="{'title-tail': project.is_shared}">{{ titleParts.tail }}<span
-					v-if="project.is_shared"
-					v-tooltip="$t('project.sharedWithOthers')"
-					class="shared-icon"
-				><Icon icon="users" /></span></span>
+				<img
+					v-if="listIcon && variant === 'tile'"
+					class="list-icon"
+					:src="listIcon"
+					alt=""
+				>{{ getProjectTitle(project) }}
 			</span>
+			<span
+				v-if="subtitle"
+				class="project-subtitle"
+			>{{ variant === 'tile' ? `(${subtitle})` : subtitle }}</span>
 		</div>
 		<BaseButton
 			class="project-button"
@@ -48,29 +57,31 @@
 				params: { projectId: project.id}
 			}"
 		/>
-		<div class="project-actions">
-			<BaseButton
-				v-if="!project.is_archived && project.id > -1"
-				class="favorite"
-				:aria-label="project.is_favorite ? $t('project.unfavorite') : $t('project.favorite')"
-				:class="{'is-favorite': project.is_favorite}"
-				@click.prevent.stop="toggleProjectFavorite"
-			>
-				<Icon :icon="project.is_favorite ? 'star' : ['far', 'star']" />
-			</BaseButton>
-			<ProjectSettingsDropdown
-				v-if="typeof project.max_permission === 'number' && project.max_permission > PERMISSIONS.READ"
-				class="settings-dropdown"
-				:project="project"
-			/>
-		</div>
+		<ProjectSettingsDropdown
+			v-if="hasMenu"
+			class="tile-menu"
+			:project="project"
+		>
+			<template #trigger="{toggleOpen, open}">
+				<button
+					ref="menuTrigger"
+					type="button"
+					class="tile-menu-trigger is-sr-only"
+					:aria-expanded="open"
+					:data-sound="open ? 'menu-close' : 'menu-open'"
+					@click="toggleOpen"
+				>
+					{{ $t('project.openSettingsMenu') }}
+				</button>
+			</template>
+		</ProjectSettingsDropdown>
 	</div>
 </template>
 
 <script lang="ts" setup>
-import {computed} from 'vue'
+import {computed, useTemplateRef} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {usePatchProjectFavoriteMutation, type ProjectResponse} from '@/client/queries/projects'
+import {isFavoritesPseudoProject, isSavedFilterProject, type ProjectResponse} from '@/client/queries/projects'
 
 import BaseButton from '@/components/base/BaseButton.vue'
 import ProjectSettingsDropdown from '@/components/project/ProjectSettingsDropdown.vue'
@@ -80,9 +91,12 @@ import {useProjectBackground} from '@/composables/useProjectBackground'
 import {getProjectTitle} from '@/helpers/getProjectTitle'
 import {htmlToPreviewText} from '@/helpers/htmlToPreviewText'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	project: ProjectResponse,
-}>()
+	variant?: 'tile' | 'item',
+}>(), {
+	variant: 'tile',
+})
 
 const {background, blurHashUrl} = useProjectBackground(() => props.project)
 
@@ -91,43 +105,55 @@ const {background, blurHashUrl} = useProjectBackground(() => props.project)
 const ZONE_ART = ['easternkingdom', 'kalimdor', 'excavation', 'oldironforge', 'ruinsoflordaeron', 'zephrasisle', 'dalaran']
 const defaultArt = computed(() => `/wow/backgrounds/${ZONE_ART[Math.abs(props.project.id) % ZONE_ART.length]}.jpg`)
 
-const favoriteMutation = usePatchProjectFavoriteMutation()
-
-async function toggleProjectFavorite() {
-	if (props.project.id <= 0 || props.project.is_archived) {
-		return
+// Saved filters and Tracked carry the same item icons as in the zone sidebar.
+const listIcon = computed(() => {
+	if (isFavoritesPseudoProject(props.project)) {
+		return '/wow/textures/icons/inv_jewelry_talisman_01.png'
 	}
-	await favoriteMutation.mutateAsync({id: props.project.id, isFavorite: !props.project.is_favorite})
-}
+	return isSavedFilterProject(props.project) ? '/wow/textures/icons/inv_misc_spyglass_02.png' : undefined
+})
 
 const {t} = useI18n()
+// Tracked's description comes from the server in web copy, so it gets the app's own line.
+const textOnlyDescription = computed(() => isFavoritesPseudoProject(props.project)
+	? t('project.favoriteDescription')
+	: htmlToPreviewText(props.project.description ?? ''))
+// Tiles name the zone's standing; items show the filter's description like a price line.
+const subtitle = computed(() => {
+	if (props.project.is_archived) {
+		return t('project.archived')
+	}
+	if (props.variant === 'item') {
+		return textOnlyDescription.value
+	}
+	return props.project.is_shared ? t('project.sharedWithOthers') : ''
+})
+
 // The title is aria-hidden, so the shared state has to be in the link label.
 const buttonLabel = computed(() => props.project.is_shared
 	? `${props.project.title}, ${t('project.sharedWithOthers')}`
 	: props.project.title)
 
-// Keeps the icon on the same line as the last word.
-const titleParts = computed(() => {
-	const title = getProjectTitle(props.project)
-	const split = title.lastIndexOf(' ') + 1
-	return {head: title.slice(0, split), tail: title.slice(split)}
-})
 
-const textOnlyDescription = computed(() => htmlToPreviewText(props.project.description ?? ''))
+const hasMenu = computed(() => typeof props.project.max_permission === 'number' && props.project.max_permission > PERMISSIONS.READ)
+
+const menuTrigger = useTemplateRef('menuTrigger')
+
+// Right click, or a long press on touch screens, opens the zone menu at the tile's corner.
+function openMenu(event: MouseEvent) {
+	if (!menuTrigger.value) {
+		return
+	}
+	event.preventDefault()
+	menuTrigger.value.click()
+}
 </script>
 
 <style lang="scss" scoped>
-// A zone is a stone plate from the dialog frames with the zone painting behind its
-// name in gold zone text. The project colour is the gem beside the name.
 .project-card {
-	@include wow-dialog;
 	position: relative;
 	isolation: isolate;
 	display: flex;
-	align-items: center;
-	justify-content: center;
-	padding: .5rem;
-	container-type: size;
 
 	&:hover,
 	&:focus-within {
@@ -146,6 +172,65 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 		.project-title {
 			color: var(--wow-gray);
 		}
+	}
+}
+
+// A zone tile is a stone plate from the dialog frames with the zone painting behind
+// its name in gold zone text.
+.is-tile {
+	@include wow-dialog;
+	align-items: center;
+	justify-content: center;
+	padding: .5rem .75rem;
+	container-type: size;
+}
+
+// An item is the merchant window's button: the icon in its slot and the name on the
+// dark label plate beside it.
+.is-item {
+	align-items: stretch;
+	gap: wow-px(3);
+	min-block-size: wow-px(39);
+
+	.item-icon {
+		flex: 0 0 auto;
+		inline-size: wow-px(39);
+		block-size: wow-px(39);
+		border: 1px solid #000000;
+		box-shadow: 0 0 0 1px rgba(107, 100, 87, .9);
+	}
+
+	&:hover .item-icon,
+	&:focus-within .item-icon {
+		filter: brightness(1.3);
+	}
+
+	.project-title {
+		align-items: flex-start;
+		justify-content: center;
+		min-inline-size: 0;
+		padding: wow-px(2) wow-px(8);
+		// The label plate fills the left 108x40 of its 128x64 texture.
+		background: url('#{$wow-textures}/merchantframe/ui-merchant-labelslots.png') 0 0 / calc(100% * 128 / 108) calc(100% * 64 / 40) no-repeat;
+		font-size: var(--wow-font-size);
+		text-align: start;
+		text-wrap: wrap;
+		filter: none;
+		text-shadow: 1px 1px 0 #000000;
+
+		@at-root .no-wow-assets & {
+			border: 1px solid var(--wow-metal);
+			background: rgba(0, 0, 0, .7);
+		}
+	}
+
+	.project-subtitle {
+		display: block;
+		max-inline-size: 100%;
+		overflow: hidden;
+		font-size: .8em;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 }
 
@@ -178,24 +263,21 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 	background-position: center;
 }
 
-.archived-label {
-	@include wow-text-highlight;
-	position: absolute;
-	inset-block-start: .25rem;
-	inset-inline-start: .5rem;
-	font-size: .75rem;
-	pointer-events: none;
-}
-
+// Zone text scales with the plate so a two word name stays on one line.
 .project-title {
 	z-index: 1;
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
 	inline-size: 100%;
 	color: var(--wow-gold);
 	font-family: $wow-font;
-	font-size: 1.35rem;
+	font-size: clamp(1.1rem, 8.5cqi, 1.6rem);
 	font-weight: 400;
 	line-height: 1.15;
 	text-align: center;
+	text-wrap: balance;
 	pointer-events: none;
 	// Not text-shadow on the clamped text: the clamp would clip it.
 	filter: drop-shadow(0 0 2px #000000) drop-shadow(1px 1px 1px #000000);
@@ -204,71 +286,49 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 .project-title-text {
 	overflow: hidden;
 	text-overflow: ellipsis;
-	word-break: break-word;
+	overflow-wrap: break-word;
 	padding-block-end: .25rem;
 	margin-block-end: -.25rem;
 
 	display: -webkit-box;
-	-webkit-line-clamp: 3;
+	-webkit-line-clamp: 2;
 	-webkit-box-orient: vertical;
+}
 
-	.has-color &::before {
-		content: '';
-		display: inline-block;
-		inline-size: .45em;
-		block-size: .45em;
-		margin-inline-end: .35em;
-		vertical-align: middle;
-		background: var(--zone-color);
-		box-shadow: 0 0 0 1px #000000;
-		transform: rotate(45deg);
-	}
+.list-icon {
+	inline-size: 1em;
+	block-size: 1em;
+	margin-inline-end: .3em;
+	vertical-align: -.12em;
+	border: 1px solid #000000;
+}
+
+.project-subtitle {
+	color: var(--wow-white);
+	font-size: max(.65em, .8rem);
 }
 
 .project-button {
 	z-index: 2;
 }
 
-.project-actions {
+// The menu hangs from the tile's top right corner.
+.tile-menu {
 	position: absolute;
 	z-index: 3;
 	inset-block-start: .25rem;
-	inset-inline-end: .35rem;
-	display: flex;
-	align-items: center;
-	gap: .5rem;
-	color: var(--wow-white);
-	filter: drop-shadow(1px 1px 0 #000000);
+	inset-inline-end: .25rem;
 }
 
-.favorite,
-.settings-dropdown {
-	transition: opacity $transition, color $transition;
-	opacity: 1;
-
-	&:hover {
-		color: var(--wow-gold);
-	}
-
-	&.is-favorite {
-		display: inline-block;
-		opacity: 1;
-		color: var(--wow-gold);
-	}
+// Each tile isolates its stacking, so the tile with the open menu rises above its
+// neighbours, or they would paint over the menu.
+.project-card:has(.tile-menu-trigger[aria-expanded='true']) {
+	z-index: 5;
 }
 
-@media(hover: hover) and (pointer: fine) {
-	.project-card .favorite:not(.is-favorite),
-	.project-card .settings-dropdown {
-		opacity: 0;
-	}
-
-	.project-card:hover .favorite,
-	.project-card:hover .settings-dropdown,
-	.project-card:focus-within .settings-dropdown,
-	.settings-dropdown:has([aria-expanded="true"]) {
-		opacity: 1;
-	}
+// The menu trigger is visually hidden, so the tile shows where keyboard focus is.
+.project-card:has(.tile-menu-trigger:focus-visible) {
+	outline: 2px solid var(--wow-gold);
 }
 
 .background-fade-in {
@@ -279,21 +339,5 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 	&.is-visible {
 		opacity: 1;
 	}
-}
-
-.title-tail {
-	white-space: nowrap;
-}
-
-.shared-icon {
-	pointer-events: auto;
-	margin-inline-start: .375rem;
-	font-size: .875rem;
-	opacity: .7;
-}
-
-.saved-filter-icon {
-	color: var(--wow-gold);
-	font-size: .75em;
 }
 </style>

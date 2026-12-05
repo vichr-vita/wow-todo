@@ -12,7 +12,6 @@
 			:label="$t('team.attributes.name')"
 			:disabled="creating"
 			:loading="createTeamMutation.isPending.value"
-			:placeholder="$t('team.attributes.namePlaceholder')"
 			type="text"
 			:error="showError && team.name === '' ? $t('team.attributes.nameRequired') : null"
 			@keyup.enter="createTeam"

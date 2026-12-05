@@ -10,7 +10,6 @@
 			:label="$t('filters.attributes.title')"
 			:class="{ 'is-danger': !titleValid }"
 			:disabled="showLoading"
-			:placeholder="$t('filters.attributes.titlePlaceholder')"
 			type="text"
 			:error="titleValid ? null : $t('filters.create.titleRequired')"
 			@focusout="markTitleTouched"
@@ -22,7 +21,6 @@
 				v-model="filter.description"
 				:class="{ 'disabled': showLoading}"
 				:disabled="showLoading"
-				:placeholder="$t('filters.attributes.descriptionPlaceholder')"
 			/>
 		</FormField>
 		<FormField :label="$t('filters.title')">

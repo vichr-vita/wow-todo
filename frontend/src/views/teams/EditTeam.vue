@@ -37,12 +37,8 @@
 						v-for="m in sortedMembers"
 						:key="m.id"
 					>
-						<td>
-							<User
-								:avatar-size="24"
-								:user="m"
-								class="m-0"
-							/>
+						<td class="member-name">
+							{{ getDisplayName(m) }}
 						</td>
 						<td class="rank">
 							{{ m.admin ? $t('team.attributes.admin') : $t('team.attributes.member') }}
@@ -64,11 +60,11 @@
 								</XButton>
 								<XButton
 									:loading="membersLoading"
-									danger
-									icon="trash-alt"
-									:aria-label="$t('team.edit.deleteUser.header')"
+									:aria-label="`${$t('team.edit.deleteUser.header')}: ${getDisplayName(m)}`"
 									@click="() => {memberToDelete = m; showUserDeleteModal = true}"
-								/>
+								>
+									{{ $t('team.edit.remove') }}
+								</XButton>
 							</template>
 						</td>
 					</tr>
@@ -90,11 +86,7 @@
 					@search="findUser"
 				>
 					<template #searchResult="{option: user}">
-						<User
-							:avatar-size="24"
-							:user="user"
-							class="m-0"
-						/>
+						{{ getDisplayName(user) }}
 					</template>
 				</Multiselect>
 				<XButton @click="addUser">
@@ -198,7 +190,6 @@ import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
 import Multiselect from '@/components/input/Multiselect.vue'
-import User from '@/components/misc/User.vue'
 import ProjectAccessCleanupList from '@/components/sharing/ProjectAccessCleanupList.vue'
 import EditTeamForm from '@/components/teams/EditTeamForm.vue'
 import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
@@ -327,15 +318,30 @@ async function leave() {
 		align-items: center;
 	}
 
+	// Equal name and rank columns keep each rank under its header.
 	.roster th,
 	.roster td {
-		flex: 1 1 auto;
+		flex: 1 1 0;
+	}
+
+	// The actions header only carries screen reader text, so it gives up its tab.
+	.roster th:nth-child(3) {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 	}
 
 	.roster .actions {
 		flex-basis: 100%;
 		justify-content: flex-start;
 	}
+}
+
+.member-name {
+	color: var(--wow-white);
+	overflow-wrap: anywhere;
 }
 
 .rank {

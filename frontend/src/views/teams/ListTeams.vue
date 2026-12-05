@@ -58,7 +58,6 @@
 			<template #footer>
 				<XButton
 					:to="{name:'teams.create'}"
-					icon="plus"
 				>
 					{{ $t('team.create.title') }}
 				</XButton>

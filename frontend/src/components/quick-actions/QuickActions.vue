@@ -36,6 +36,7 @@
 					class="input"
 					:class="{'is-loading': loading}"
 					:placeholder="placeholder"
+					:aria-label="$t('quickActions.heading')"
 					@input="updateQuery"
 					@keyup="search"
 					@keydown.down.prevent="select(0, 0)"
@@ -72,7 +73,8 @@
 
 			<div
 				v-if="hintText !== '' && !isNewTaskCommand"
-				class="help has-text-grey-light p-2"
+				v-tooltip="hintTooltip"
+				class="help"
 			>
 				{{ hintText }}
 			</div>
@@ -111,10 +113,7 @@
 							@keyup.prevent.enter="doAction(r.type, i)"
 							@keydown.prevent.esc="searchInput?.focus()"
 						>
-							<template v-if="r.type === ACTION_TYPE.LABELS">
-								<XLabel :label="i" />
-							</template>
-							<template v-else-if="r.type === ACTION_TYPE.TASK">
+							<template v-if="r.type === ACTION_TYPE.TASK">
 								<SingleTaskInlineReadonly
 									:task="i as ITask"
 									:show-project="true"
@@ -125,12 +124,11 @@
 								>{{ $t('task.attributes.done') }}</span>
 							</template>
 							<template v-else>
-								<span
-									v-if="isSavedFilterProject(i as Partial<ProjectResponse>)"
-									class="saved-filter-icon icon"
+								<img
+									class="result-icon"
+									:src="resultIcon(r.type, i)"
+									alt=""
 								>
-									<Icon icon="filter" />
-								</span>
 								{{ i.title }}
 							</template>
 							<span class="is-sr-only">{{ r.typeLabel }}</span>
@@ -156,7 +154,6 @@ import {refDebounced} from '@vueuse/core'
 
 import BaseButton from '@/components/base/BaseButton.vue'
 import QuickAddMagic from '@/components/tasks/partials/QuickAddMagic.vue'
-import XLabel from '@/components/tasks/partials/Label.vue'
 import SingleTaskInlineReadonly from '@/components/tasks/partials/SingleTaskInlineReadonly.vue'
 
 import {useBaseStore} from '@/stores/base'
@@ -407,7 +404,8 @@ const commands = computed<{ [key in COMMAND_TYPE]: Command }>(() => ({
 	},
 }))
 
-const placeholder = computed(() => selectedCmd.value?.placeholder || t('quickActions.placeholder'))
+// Classic edit boxes are empty; only a chosen command says what to type.
+const placeholder = computed(() => selectedCmd.value?.placeholder ?? '')
 
 watch(active, isActive => {
 	const prefill = baseStore.quickAddPrefill
@@ -439,10 +437,39 @@ const hintText = computed(() => {
 				return t('quickActions.createProject')
 		}
 	}
+	return t('quickActions.hintShort')
+})
+
+// The prefix help stays one hover away, in the tooltip of the hint line.
+const hintTooltip = computed(() => {
+	if (selectedCmd.value !== null) {
+		return ''
+	}
 	const prefixes =
 		PREFIXES[authStore.settings.frontend_settings.quick_add_magic_mode] ?? PREFIXES[PrefixMode.Default]
 	return t('quickActions.hint', {...prefixes})
 })
+
+const COMMAND_ICONS: Record<COMMAND_TYPE, string> = {
+	[COMMAND_TYPE.NEW_TASK]: 'gossipframe/availablequesticon',
+	[COMMAND_TYPE.NEW_PROJECT]: 'icons/inv_misc_map_01',
+	[COMMAND_TYPE.NEW_TEAM]: 'icons/inv_misc_tabardpvp_01',
+}
+
+// The item icon of a non-quest result row, matching the icons of the sidebar pages.
+function resultIcon(type: ACTION_TYPE, item: QuickActionItem): string {
+	let icon = 'icons/inv_misc_map_01'
+	if (type === ACTION_TYPE.CMD) {
+		icon = COMMAND_ICONS[(item as Command).type]
+	} else if (type === ACTION_TYPE.TEAM) {
+		icon = 'icons/inv_misc_tabardpvp_01'
+	} else if (type === ACTION_TYPE.LABELS) {
+		icon = 'icons/inv_misc_ribbon_01'
+	} else if (isSavedFilterProject(item as Partial<ProjectResponse>)) {
+		icon = 'icons/inv_misc_spyglass_02'
+	}
+	return `/wow/textures/${icon}.png`
+}
 
 const availableCmds = computed(() => {
 	return [
@@ -814,8 +841,8 @@ onBeforeUnmount(() => {
 	@include wow-dialog;
 	position: relative;
 	// Room for the header plate, which straddles the top edge inside the scrolling modal content.
-	margin-block-start: wow-px(18);
-	padding: wow-px(24) wow-px(8) wow-px(8);
+	margin-block-start: wow-px(26);
+	padding: wow-px(22) wow-px(8) wow-px(8);
 	color: var(--wow-white);
 	text-align: start;
 	justify-content: flex-start !important;
@@ -829,9 +856,12 @@ onBeforeUnmount(() => {
 	}
 }
 
+// The header plate is centred on the top border, as UI-DialogBox-Header sits on the
+// Game Menu and the options frames.
 .quick-actions__header {
 	position: absolute;
-	inset-block-start: wow-px(-18);
+	z-index: 1;
+	inset-block-start: wow-px(-27);
 	inset-inline-start: 50%;
 	transform: translateX(-50%);
 	inline-size: wow-px(160);
@@ -862,13 +892,14 @@ onBeforeUnmount(() => {
 		font-size: 1.1rem;
 	}
 
-	// The red close box sits in the dialog's top corner, like on every Classic frame.
+	// The red close box sits on the dialog's top right corner, like on every Classic frame.
 	.close {
 		position: absolute;
-		inset-block-start: wow-px(4);
-		inset-inline-end: wow-px(4);
-		inline-size: wow-px(24);
-		block-size: wow-px(23);
+		z-index: 1;
+		inset-block-start: wow-px(-9);
+		inset-inline-end: wow-px(-9);
+		inline-size: wow-px(28);
+		block-size: wow-px(27);
 		background: url('#{$wow-textures}/ui/close-up.png') center / 100% 100% no-repeat;
 
 		&:active {
@@ -921,13 +952,14 @@ onBeforeUnmount(() => {
 	color: var(--wow-gold);
 }
 
-// GameFontNormalSmall: the hint reads like the explanatory text of an options panel.
+// GameFontNormalSmall: one line of explanatory text, as under an options panel title.
 .help {
 	padding: wow-px(6) wow-px(4) 0;
-	color: var(--wow-header) !important;
+	color: var(--wow-header);
 	font-size: .8rem;
 	line-height: 1.35;
 	text-shadow: 1px 1px 0 #000000;
+	cursor: help;
 }
 
 .results {
@@ -983,46 +1015,17 @@ onBeforeUnmount(() => {
 		color: var(--wow-gray);
 	}
 
-	.saved-filter-icon {
-		inline-size: .75rem;
-		margin-inline-end: .35rem;
-		font-size: .75rem;
-		color: var(--wow-gold);
+	.result-icon {
+		flex: 0 0 auto;
+		inline-size: 1em;
+		block-size: 1em;
+		margin-inline-end: .5rem;
+		border: 1px solid #000000;
 	}
 
-	// Quest rows: the zone name in header grey, tags in parentheses like the quest log's "(Elite)".
+	// Quest rows bring their own colours: gray zone, difficulty title, gray deadline.
 	:deep(.task) {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0 .35rem;
-	}
-
-	:deep(.task-project) {
-		margin-inline-end: .35rem;
-		color: var(--wow-header);
-	}
-
-	:deep(.tag) {
-		block-size: auto;
-		padding: 0;
-		background: none !important;
-		color: var(--wow-gold) !important;
-		font-size: inherit;
-		text-shadow: 1px 1px 0 #000000;
-
-		&::before {
-			content: '(';
-		}
-
-		&::after {
-			content: ')';
-		}
-	}
-
-	:deep(.dueDate) {
-		color: var(--wow-header);
-		font-size: .85rem;
+		flex: 1 1 auto;
 	}
 
 	@at-root .no-wow-assets &:hover,
