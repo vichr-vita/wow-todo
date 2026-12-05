@@ -235,7 +235,7 @@ describe('ApiTokens settings page', () => {
 		await flushPromises()
 
 		const message = wrapper.find('.message')
-		expect(message.text()).toContain('Here is your new api token:')
+		expect(message.text()).toContain('Here is your new key:')
 		expect(message.find('code').text()).toBe('tk_secret')
 		expect(runtimeErrorMessages(mounted.errors)).toEqual([])
 	})
