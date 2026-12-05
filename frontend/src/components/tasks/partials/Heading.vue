@@ -14,6 +14,7 @@
 			:color="getHexColor(task.hex_color)"
 		/>
 		<h1
+			ref="titleElement"
 			class="title input"
 			:class="{'disabled': !canWrite}"
 			:contenteditable="canWrite ? true : undefined"
@@ -47,7 +48,7 @@
 
 <script setup lang="ts">
 import {ref, computed, onMounted, onBeforeUnmount, watch} from 'vue'
-import {useRouter} from 'vue-router'
+import {onBeforeRouteLeave, useRouter} from 'vue-router'
 import {useI18n} from 'vue-i18n'
 
 import {error} from '@/message'
@@ -114,6 +115,19 @@ onBeforeUnmount(() => {
 	window.removeEventListener('beforeunload', handleBeforeUnload)
 })
 
+const titleElement = ref<HTMLElement | null>(null)
+
+// Leaving the quest (browser Back, a link, the modal closing) saves a title still being typed.
+// The blur that normally saves it does not reliably fire when the focused title is removed.
+function saveTypedTitle() {
+	if (titleHasChanges.value && titleElement.value !== null) {
+		return save(titleElement.value)
+	}
+}
+
+onBeforeRouteLeave(saveTypedTitle)
+onBeforeUnmount(saveTypedTitle)
+
 // Reset titleHasChanges when the task changes
 watch(() => props.task.id, () => {
 	titleHasChanges.value = false
@@ -123,6 +137,9 @@ function handleTitleInput(event: Event) {
 	const target = event.target as HTMLInputElement
 	titleHasChanges.value = target.textContent !== (props.task.title ?? '')
 }
+
+// The title a request is already saving, so leaving the page and the blur that follows it send one request.
+let titleBeingSaved: string | null = null
 
 async function save(element: HTMLElement) {
 	const title = element.textContent ?? ''
@@ -137,11 +154,12 @@ async function save(element: HTMLElement) {
 
 	// We only want to save if the title was actually changed.
 	// so we only continue if the task title changed.
-	if (title === props.task.title) {
+	if (title === props.task.title || title === titleBeingSaved) {
 		return
 	}
 
 	try {
+		titleBeingSaved = title
 		saving.value = true
 		const newTask = await updateTask.mutateAsync({
 			...props.task,
@@ -156,6 +174,7 @@ async function save(element: HTMLElement) {
 			showSavedMessage.value = false
 		}, 2000)
 	} finally {
+		titleBeingSaved = null
 		saving.value = false
 	}
 }
