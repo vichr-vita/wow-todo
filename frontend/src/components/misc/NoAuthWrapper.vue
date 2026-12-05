@@ -34,10 +34,11 @@
 		<footer class="glue-footer">
 			<BaseButton
 				class="glue-version"
+				:title="$t('misc.poweredBy')"
 				:href="`${POWERED_BY}&utm_medium=login`"
 				target="_blank"
 			>
-				{{ $t('misc.poweredBy') }}
+				{{ $t('misc.versionLine', {version: (configStore.version || frontendVersion).replace(/^v/, '')}) }}
 			</BaseButton>
 			<Legal class="glue-legal" />
 			<div class="glue-realm">
@@ -61,6 +62,7 @@ import { useTitle } from '@/composables/useTitle'
 import { useConfigStore } from '@/stores/config'
 import { isDesktopApp } from '@/helpers/desktopAuth'
 import { POWERED_BY } from '@/urls'
+import {VERSION as frontendVersion} from '@/version.json'
 
 const props = withDefaults(
 	defineProps<{

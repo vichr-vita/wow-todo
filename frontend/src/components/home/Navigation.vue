@@ -182,11 +182,6 @@
 					/>
 				</nav>
 			</template>
-
-			<PoweredByLink
-				class="mbs-auto"
-				utm-medium="navigation"
-			/>
 		</div>
 
 		<div
@@ -202,7 +197,6 @@
 import {computed} from 'vue'
 
 import {SHORTCUTS} from '@/constants/shortcuts'
-import PoweredByLink from '@/components/home/PoweredByLink.vue'
 import Logo from '@/components/home/Logo.vue'
 import Loading from '@/components/misc/Loading.vue'
 
