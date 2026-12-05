@@ -580,10 +580,18 @@ function searchTasks() {
 	}, 150)
 }
 
-const teamSearches = refDebounced(computed(() => parsedQuery.value.assignees), 150)
+// Guilds are found by the assignee prefix, or by plain text the way zones and tags are.
+const teamSearchTerms = computed(() => {
+	const {assignees, text} = parsedQuery.value
+	if (assignees.length > 0) {
+		return assignees
+	}
+	return text !== '' ? [text] : []
+})
+const teamSearches = refDebounced(teamSearchTerms, 150)
 const teamQueries = useQueries({
 	queries: computed(() => active.value && query.value !== '' && selectedCmd.value === null &&
-		(searchMode.value === SEARCH_MODE.ALL || searchMode.value === SEARCH_MODE.TEAMS)
+		searchMode.value !== SEARCH_MODE.PROJECTS
 		? teamSearches.value.map(search => teamSearchQuery(search)) : []),
 })
 const foundTeams = computed(() => teamQueries.value.flatMap(result => result.data ?? []).map(team => ({...team, title: team.name ?? ''})))
