@@ -34,6 +34,9 @@ vi.mock('@/message', () => ({
 	success: vi.fn(),
 }))
 
+const playSound = vi.hoisted(() => vi.fn())
+vi.mock('@/helpers/wowSound', () => ({playSound}))
+
 vi.mock('@/components/input/EmojiPicker.vue', () => ({
 	default: {
 		name: 'EmojiPicker',
@@ -132,5 +135,19 @@ describe('Reactions', () => {
 		await flushPromises()
 
 		expect(wrapper.find('.emoji-picker').exists()).toBe(true)
+	})
+
+	it('plays one click when a reaction is added and none when it is removed', async () => {
+		const wrapper = mountReactions({'🎉': [OTHER_USER], '👍': [CURRENT_USER]})
+		playSound.mockClear()
+
+		await wrapper.findAll('button')[0].trigger('click')
+		await flushPromises()
+		expect(playSound.mock.calls).toEqual([['click']])
+
+		playSound.mockClear()
+		await wrapper.findAll('button')[1].trigger('click')
+		await flushPromises()
+		expect(playSound).not.toHaveBeenCalled()
 	})
 })

@@ -62,6 +62,7 @@ async function setReaction(value: string, remove: boolean) {
 	} catch {
 		return
 	}
+	if (!remove) playSound('click')
 	if (props.entityId !== input.id || props.entityKind !== input.kind) return
 	if (showEmojiPicker.value) closeEmojiPicker()
 }
