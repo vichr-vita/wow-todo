@@ -5,6 +5,7 @@
 -->
 <template>
 	<Modal
+		escape-sound="menu-close"
 		@close="goBack()"
 		@submit="createProject()"
 	>
@@ -42,6 +43,7 @@
 			</XButton>
 			<XButton
 				variant="secondary"
+				data-sound="menu-close"
 				@click="goBack()"
 			>
 				{{ $t('misc.cancel') }}
@@ -54,6 +56,7 @@
 import {ref, reactive, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
+import {useSessionStorage} from '@vueuse/core'
 
 import {useTitle} from '@/composables/useTitle'
 import {useProjects} from '@/composables/useProjects'
@@ -74,6 +77,10 @@ useTitle(() => t('project.create.header'))
 
 const showError = ref(false)
 const project = reactive(createProjectDraft())
+// The typed name outlives an Escape or Cancel, so reopening the popup shows it again.
+const titleDraft = useSessionStorage('wow-new-zone-draft', '')
+project.title = titleDraft.value
+watch(() => project.title, title => titleDraft.value = title)
 const projectList = useProjects()
 const parentProject = ref<ProjectResponse | null>(null)
 const isSubmitting = ref(false)
@@ -103,6 +110,7 @@ async function createProject() {
 
 	try {
 		const created = await createMutation.mutateAsync(project)
+		titleDraft.value = ''
 		playSound('quest-log-open')
 		await router.push({name: 'project.index', params: {projectId: created.id}})
 	} finally {

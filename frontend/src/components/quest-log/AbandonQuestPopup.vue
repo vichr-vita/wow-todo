@@ -1,6 +1,7 @@
 <template>
 	<Modal
 		:enabled="task !== null"
+		escape-sound="menu-close"
 		@close="emit('close')"
 		@submit="abandon"
 	>

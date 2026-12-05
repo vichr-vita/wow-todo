@@ -15,116 +15,117 @@
 				</BaseButton>
 			</slot>
 		</template>
+		<template #default="{close}">
+			<DropdownItem
+				v-if="canToggleFavorite"
+				class="favorite-item"
+				@click="toggleFavorite"
+			>
+				{{ project.is_favorite ? $t('project.unfavorite') : $t('project.favorite') }}
+			</DropdownItem>
+			<template v-if="isSavedFilterProject(project)">
+				<DropdownItem
+					:to="{ name: 'filter.settings.edit', params: { projectId: project.id } }"
+					icon="pen"
+				>
+					{{ $t('menu.edit') }}
+				</DropdownItem>
+				<DropdownItem
+					:to="{ name: 'project.settings.views', params: { projectId: project.id } }"
+					icon="eye"
+				>
+					{{ $t('menu.views') }}
+				</DropdownItem>
+				<slot name="before-delete" />
+				<DropdownItem
+					:to="{ name: 'filter.settings.delete', params: { projectId: project.id } }"
+					icon="trash-alt"
+					class="has-text-danger"
+				>
+					{{ $t('misc.delete') }}
+				</DropdownItem>
+			</template>
 
-		<DropdownItem
-			v-if="canToggleFavorite"
-			class="favorite-item"
-			@click="toggleFavorite"
-		>
-			{{ project.is_favorite ? $t('project.unfavorite') : $t('project.favorite') }}
-		</DropdownItem>
-		<template v-if="isSavedFilterProject(project)">
-			<DropdownItem
-				:to="{ name: 'filter.settings.edit', params: { projectId: project.id } }"
-				icon="pen"
-			>
-				{{ $t('menu.edit') }}
-			</DropdownItem>
-			<DropdownItem
-				:to="{ name: 'project.settings.views', params: { projectId: project.id } }"
-				icon="eye"
-			>
-				{{ $t('menu.views') }}
-			</DropdownItem>
-			<slot name="before-delete" />
-			<DropdownItem
-				:to="{ name: 'filter.settings.delete', params: { projectId: project.id } }"
-				icon="trash-alt"
-				class="has-text-danger"
-			>
-				{{ $t('misc.delete') }}
-			</DropdownItem>
-		</template>
-
-		<template v-else-if="project.is_archived">
-			<DropdownItem
-				:to="{ name: 'project.settings.archive', params: { projectId: project.id } }"
-				icon="archive"
-			>
-				{{ $t('menu.unarchive') }}
-			</DropdownItem>
-		</template>
-		<template v-else>
-			<DropdownItem
-				:to="{ name: 'project.settings.edit', params: { projectId: project.id } }"
-				icon="pen"
-			>
-				{{ $t('menu.edit') }}
-			</DropdownItem>
-			<DropdownItem
-				:to="{ name: 'project.settings.views', params: { projectId: project.id } }"
-				icon="eye"
-			>
-				{{ $t('menu.views') }}
-			</DropdownItem>
-			<DropdownItem
-				v-if="backgroundsEnabled"
-				:to="{ name: 'project.settings.background', params: { projectId: project.id } }"
-				icon="image"
-			>
-				{{ $t('menu.setBackground') }}
-			</DropdownItem>
-			<DropdownItem
-				:to="{ name: 'project.settings.share', params: { projectId: project.id } }"
-				icon="share-alt"
-			>
-				{{ $t('menu.share') }}
-			</DropdownItem>
-			<DropdownItem
-				:to="{ name: 'project.settings.duplicate', params: { projectId: project.id } }"
-				icon="paste"
-			>
-				{{ $t('menu.duplicate') }}
-			</DropdownItem>
-			<DropdownItem
-				v-tooltip="isDefaultProject ? $t('menu.cantArchiveIsDefault') : ''"
-				:to="{ name: 'project.settings.archive', params: { projectId: project.id } }"
-				icon="archive"
-				:disabled="isDefaultProject"
-			>
-				{{ $t('menu.archive') }}
-			</DropdownItem>
-			<Subscription
-				class="has-no-shadow"
-				entity="project"
-				:entity-id="project.id"
-				:model-value="project.subscription ?? null"
-				type="dropdown"
-				@toggle="subscribed => subscriptionMutation.mutateAsync({projectId: project.id, subscribed})"
-			/>
-			<DropdownItem
-				:to="{ name: 'project.settings.webhooks', params: { projectId: project.id } }"
-				icon="bolt"
-			>
-				{{ $t('project.webhooks.title') }}
-			</DropdownItem>
-			<DropdownItem
-				:to="{ name: 'project.createFromParent', params: { parentProjectId: project.id } }"
-				icon="layer-group"
-			>
-				{{ $t('menu.createProject') }}
-			</DropdownItem>
-			<slot name="before-delete" />
-			<DropdownItem
-				v-if="forceAllActions || project.max_permission === PERMISSIONS.ADMIN"
-				v-tooltip="isDefaultProject ? $t('menu.cantDeleteIsDefault') : ''"
-				:to="{ name: 'project.settings.delete', params: { projectId: project.id } }"
-				icon="trash-alt"
-				class="has-text-danger"
-				:disabled="isDefaultProject"
-			>
-				{{ $t('menu.delete') }}
-			</DropdownItem>
+			<template v-else-if="project.is_archived">
+				<DropdownItem
+					:to="{ name: 'project.settings.archive', params: { projectId: project.id } }"
+					icon="archive"
+				>
+					{{ $t('menu.unarchive') }}
+				</DropdownItem>
+			</template>
+			<template v-else>
+				<DropdownItem
+					:to="{ name: 'project.settings.edit', params: { projectId: project.id } }"
+					icon="pen"
+				>
+					{{ $t('menu.edit') }}
+				</DropdownItem>
+				<DropdownItem
+					:to="{ name: 'project.settings.views', params: { projectId: project.id } }"
+					icon="eye"
+				>
+					{{ $t('menu.views') }}
+				</DropdownItem>
+				<DropdownItem
+					v-if="backgroundsEnabled"
+					:to="{ name: 'project.settings.background', params: { projectId: project.id } }"
+					icon="image"
+				>
+					{{ $t('menu.setBackground') }}
+				</DropdownItem>
+				<DropdownItem
+					:to="{ name: 'project.settings.share', params: { projectId: project.id } }"
+					icon="share-alt"
+				>
+					{{ $t('menu.share') }}
+				</DropdownItem>
+				<DropdownItem
+					:to="{ name: 'project.settings.duplicate', params: { projectId: project.id } }"
+					icon="paste"
+				>
+					{{ $t('menu.duplicate') }}
+				</DropdownItem>
+				<DropdownItem
+					v-tooltip="isDefaultProject ? $t('menu.cantArchiveIsDefault') : ''"
+					:to="{ name: 'project.settings.archive', params: { projectId: project.id } }"
+					icon="archive"
+					:disabled="isDefaultProject"
+				>
+					{{ $t('menu.archive') }}
+				</DropdownItem>
+				<Subscription
+					class="has-no-shadow"
+					entity="project"
+					:entity-id="project.id"
+					:model-value="project.subscription ?? null"
+					type="dropdown"
+					@toggle="subscribed => { close(); subscriptionMutation.mutateAsync({projectId: project.id, subscribed}) }"
+				/>
+				<DropdownItem
+					:to="{ name: 'project.settings.webhooks', params: { projectId: project.id } }"
+					icon="bolt"
+				>
+					{{ $t('project.webhooks.title') }}
+				</DropdownItem>
+				<DropdownItem
+					:to="{ name: 'project.createFromParent', params: { parentProjectId: project.id } }"
+					icon="layer-group"
+				>
+					{{ $t('menu.createProject') }}
+				</DropdownItem>
+				<slot name="before-delete" />
+				<DropdownItem
+					v-if="forceAllActions || project.max_permission === PERMISSIONS.ADMIN"
+					v-tooltip="isDefaultProject ? $t('menu.cantDeleteIsDefault') : ''"
+					:to="{ name: 'project.settings.delete', params: { projectId: project.id } }"
+					icon="trash-alt"
+					class="has-text-danger"
+					:disabled="isDefaultProject"
+				>
+					{{ $t('menu.delete') }}
+				</DropdownItem>
+			</template>
 		</template>
 	</Dropdown>
 </template>

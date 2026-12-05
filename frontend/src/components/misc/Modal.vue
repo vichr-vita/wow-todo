@@ -11,11 +11,11 @@
 			:aria-labelledby="headerLabelId"
 			:aria-label="sheetLabel"
 			v-bind="attrs"
-			@cancel.self.prevent="$emit('close')"
+			@cancel.self.prevent="dismiss"
 		>
 			<div
 				class="modal-container"
-				@mousedown.self.prevent.stop="$emit('close')"
+				@mousedown.self.prevent.stop="dismiss"
 			>
 				<div
 					v-if="isSheet"
@@ -93,6 +93,7 @@ let openModalCount = 0
 
 <script lang="ts" setup>
 import BaseButton from '@/components/base/BaseButton.vue'
+import {playSound, type WowSound} from '@/helpers/wowSound'
 import {computed, ref, useAttrs, useId, useSlots, watch, onBeforeUnmount, onMounted} from 'vue'
 
 const props = withDefaults(defineProps<{
@@ -101,15 +102,25 @@ const props = withDefaults(defineProps<{
 	wide?: boolean,
 	variant?: 'default' | 'hint-modal' | 'scrolling' | 'top' | 'fullscreen' | 'sheet',
 	title?: string,
+	// Played when Escape or a click outside dismisses the dialog, as its own Cancel button would.
+	escapeSound?: WowSound,
 }>(), {
 	enabled: true,
 	overflow: false,
 	wide: false,
 	variant: 'default',
 	title: '',
+	escapeSound: undefined,
 })
 
-defineEmits(['close', 'submit'])
+const emit = defineEmits(['close', 'submit'])
+
+function dismiss() {
+	if (props.escapeSound) {
+		playSound(props.escapeSound)
+	}
+	emit('close')
+}
 
 defineOptions({
 	inheritAttrs: false,

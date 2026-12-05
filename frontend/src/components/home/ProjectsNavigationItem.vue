@@ -22,7 +22,7 @@
 			<BaseButton
 				:to="{ name: 'project.index', params: { projectId: project.id} }"
 				class="list-menu-link"
-				:data-sound="isMobile ? 'quest-log-close' : 'quest-log-open'"
+				data-sound="quest-log-open"
 				:class="{'router-link-exact-active': currentProject?.id === project.id}"
 			>
 				<span
@@ -90,7 +90,6 @@ import {useProjects} from '@/composables/useProjects'
 import {useCurrentProject} from '@/composables/useCurrentProject'
 import {useTaskDragState} from '@/composables/useTaskDragState'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
-import {useIsMobile} from '@/composables/useIsMobile'
 import {useStorage} from '@vueuse/core'
 
 import type {ProjectResponse} from '@/client/queries/projects'
@@ -111,9 +110,6 @@ const props = defineProps<{
 }>()
 
 const showLoading = useDelayedLoading(() => props.isLoading)
-
-// On a phone the zone list is a drawer that a pick closes, so the pick sounds like the log closing.
-const isMobile = useIsMobile()
 
 const {draggedTask} = useTaskDragState()
 const isHoveredDuringDrag = ref(false)

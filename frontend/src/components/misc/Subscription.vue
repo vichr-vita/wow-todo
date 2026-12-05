@@ -4,6 +4,7 @@
 		v-tooltip="tooltipText"
 		variant="secondary"
 		:icon="iconName"
+		data-sound="click"
 		@click="emit('toggle', modelValue === null)"
 	>
 		{{ buttonText }}
@@ -12,6 +13,7 @@
 		v-else-if="type === 'dropdown'"
 		v-tooltip="tooltipText"
 		:icon="iconName"
+		data-sound="click"
 		@click="emit('toggle', modelValue === null)"
 	>
 		{{ buttonText }}

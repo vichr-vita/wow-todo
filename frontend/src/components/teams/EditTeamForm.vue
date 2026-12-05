@@ -14,7 +14,6 @@
 			<FormField
 				id="teamtext"
 				v-model="teamDraft.name"
-				v-focus
 				:label="$t('team.attributes.name')"
 				:disabled="membersLoading"
 				:loading="membersLoading"
