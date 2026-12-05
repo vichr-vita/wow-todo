@@ -1127,6 +1127,7 @@ function openAttachments() {
 async function saveTask(
 	currentTask: ITask | null = null,
 	undoCallback?: () => void,
+	successMessage = t('task.detail.updateSuccess'),
 ) {
 	if (currentTask === null) {
 		currentTask = klona(task.value)
@@ -1136,7 +1137,7 @@ async function saveTask(
 		return
 	}
 
-	// Called from the field handlers; completing a quest already played its own sound.
+	// Called from the field handlers; Complete and Reopen play their own sound first, which wins.
 	playSound('quest-update')
 
 	currentTask.hex_color = taskColor.value
@@ -1161,7 +1162,7 @@ async function saveTask(
 			callback: undoCallback,
 		}]
 	}
-	success({message: t('task.detail.updateSuccess')}, actions)
+	success({message: successMessage}, actions)
 }
 
 useTaskDetailShortcuts({
@@ -1201,19 +1202,17 @@ async function leaveAbandonedQuest() {
 }
 
 async function toggleTaskDone() {
-	const newTask = {
-		...task.value,
-		done: !task.value.done,
-	}
-
-	if (newTask.done) {
-		playSound('quest-complete')
-	}
+	const done = !task.value.done
+	playSound(done ? 'quest-complete' : 'quest-update')
 
 	await saveTask(
-		newTask,
+		{...task.value, done},
 		toggleTaskDone,
+		t(done ? 'task.doneSuccess' : 'task.undoneSuccess'),
 	)
+	// Completing or reopening moves the quest to another stage, and the write response
+	// carries no stages, so the stage in the breadcrumb comes from a fresh read.
+	await taskQuery.refetch()
 }
 
 async function markDoneAndGoBack() {
