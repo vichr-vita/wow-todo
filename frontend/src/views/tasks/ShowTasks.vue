@@ -439,10 +439,11 @@ watchEffect(() => setTitle(pageTitle.value))
 	color: var(--wow-gold);
 }
 
-// The "accept a quest" edit box beside the counter, as in a zone's quest log.
+// The "accept a quest" edit box beside the counter, as in a zone's quest log. It takes
+// its own row when the frame is too narrow for the edit box and its button.
 .quest-accept {
-	flex: 1 1 14rem;
-	min-inline-size: 0;
+	flex: 1 1 18rem;
+	min-inline-size: min(100%, 18rem);
 }
 
 // The Classic dropdown: a dark box with the value and the round arrow button.

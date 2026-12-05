@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
 	pointer-events: none;
 
 	@media screen and (max-width: $tablet) {
-		inset-block-start: 7.25rem !important;
+		inset-block-start: 6.4rem !important;
 	}
 }
 
