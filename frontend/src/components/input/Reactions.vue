@@ -21,9 +21,12 @@ const props = withDefaults(defineProps<ReactionSubject & {
 	entityId: number,
 	modelValue?: ReactionUsers,
 	disabled?: boolean,
+	// The add button stays out of sight; a menu entry opens the picker through openEmojiPicker.
+	hideAddButton?: boolean,
 }>(), {
 	modelValue: undefined,
 	disabled: false,
+	hideAddButton: false,
 })
 
 const authStore = useAuthStore()
@@ -97,6 +100,12 @@ const showEmojiPicker = ref(false)
 const emojiPickerButtonRef = ref<InstanceType<typeof BaseButton> | null>(null)
 const pickerId = useId()
 
+function openEmojiPicker() {
+	if (!props.disabled) showEmojiPicker.value = true
+}
+
+defineExpose({openEmojiPicker})
+
 async function closeEmojiPicker() {
 	showEmojiPicker.value = false
 	await nextTick()
@@ -146,7 +155,9 @@ async function toggleReaction(value: string | number) {
 					ref="emojiPickerButtonRef"
 					v-tooltip="$t('reaction.add')"
 					class="reaction-add"
-					:class="{'is-open': showEmojiPicker}"
+					:class="{'is-open': showEmojiPicker, 'is-out-of-sight': hideAddButton}"
+					:tabindex="hideAddButton ? -1 : undefined"
+					:aria-hidden="hideAddButton || undefined"
 					:aria-expanded="showEmojiPicker"
 					:aria-controls="showEmojiPicker ? pickerId : undefined"
 					@click.stop="toggle"
@@ -171,6 +182,7 @@ async function toggleReaction(value: string | number) {
 // people as its stack count, your own reaction lit like a checked action button.
 // The chat frame's emote button adds one; it stays dim until the row is pointed at or focused.
 .reactions {
+	position: relative;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -243,6 +255,12 @@ async function toggleReaction(value: string | number) {
 	&:focus-visible {
 		outline: 1px solid var(--wow-gold);
 		outline-offset: 1px;
+	}
+
+	// Still laid out, so the picker has a place to open from.
+	&.is-out-of-sight {
+		position: absolute;
+		visibility: hidden;
 	}
 }
 </style>

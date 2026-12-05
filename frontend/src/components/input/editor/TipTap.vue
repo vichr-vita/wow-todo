@@ -211,6 +211,8 @@ const props = withDefaults(defineProps<{
 	uploadCallback?: UploadCallback,
 	isEditEnabled?: boolean,
 	bottomActions?: BottomAction[],
+	// False keeps a single click on the text for the parent, such as a chat line's menu.
+	editOnClick?: boolean,
 	showSave?: boolean,
 	placeholder?: string,
 	editShortcut?: string,
@@ -222,6 +224,7 @@ const props = withDefaults(defineProps<{
 	uploadCallback: undefined,
 	isEditEnabled: true,
 	bottomActions: () => [],
+	editOnClick: true,
 	showSave: false,
 	placeholder: '',
 	editShortcut: '',
@@ -668,7 +671,7 @@ async function setReplyContent(value: string) {
 	editor.value.commands.focus('end')
 }
 
-defineExpose({setReplyContent})
+defineExpose({setReplyContent, setEdit})
 
 
 // See https://github.com/github/hotkey/discussions/85#discussioncomment-5214660
@@ -737,11 +740,11 @@ function handleContentClick(event: MouseEvent) {
 }
 
 // A single click on standalone text (a quest description) opens editing in place.
-// Editors with bottom actions (comments) keep their Edit action instead, and links,
+// Editors with bottom actions or editOnClick off (comments) keep their Edit action instead, and links,
 // check boxes, mentions and a fresh text selection keep their own meaning.
 function clickOpensEditing(event: MouseEvent): boolean {
 	const target = event.target
-	if (props.bottomActions.length > 0 || !(target instanceof Element)) {
+	if (!props.editOnClick || props.bottomActions.length > 0 || !(target instanceof Element)) {
 		return false
 	}
 	if (target.closest('a, button, input, label, [data-type="mention"]')) {

@@ -1,10 +1,12 @@
 <!-- The comment thread of a quest, printed as the party's chat log on the dark page of the
-     quest frame, with the chat edit box for a new line below. -->
+     quest frame, with the chat edit box for a new line below. On a touch screen the line's
+     actions live in a right-click style menu that a tap on the line or the speaker opens. -->
 <template>
 	<div
 		v-if="enabled"
 		ref="commentsRef"
 		class="content details comments-container"
+		:class="{'is-touch': isTouch}"
 	>
 		<h2
 			v-if="canWrite || comments.length > 0"
@@ -13,7 +15,7 @@
 		>
 			<span>{{ $t('task.comment.title') }}</span>
 			<BaseButton
-				v-if="comments.length > 0"
+				v-if="comments.length > 0 && !isTouch"
 				class="comment-sort-button"
 				@click="toggleSortOrder"
 			>
@@ -32,10 +34,41 @@
 				:id="`comment-${c.id}`"
 				:key="c.id"
 				class="media comment"
+				@click="isTouch && openCommentMenu(c.id, $event)"
 			>
 				<div class="media-content">
 					<div class="comment-info">
-						<strong class="comment-author">[{{ getDisplayName(c.author) }}]:</strong>
+						<Dropdown
+							v-if="isTouch"
+							:ref="el => setRef(commentMenus, c.id, el)"
+							class="comment-menu"
+							:title="getDisplayName(c.author)"
+						>
+							<template #trigger="{toggleOpen, open}">
+								<BaseButton
+									class="comment-author"
+									aria-haspopup="menu"
+									:aria-expanded="open"
+									:data-sound="open ? 'menu-close' : 'menu-open'"
+									@click.stop="toggleOpen"
+								>
+									[{{ getDisplayName(c.author) }}]:
+								</BaseButton>
+							</template>
+							<template #default="{close}">
+								<DropdownItem
+									v-for="entry in getMenuEntries(c)"
+									:key="entry.title"
+									@click="() => { close(); entry.action() }"
+								>
+									{{ entry.title }}
+								</DropdownItem>
+							</template>
+						</Dropdown>
+						<strong
+							v-else
+							class="comment-author"
+						>[{{ getDisplayName(c.author) }}]:</strong>
 						<span
 							v-tooltip="formatDateLong(c.created)"
 							class="comment-date"
@@ -50,6 +83,7 @@
 							· {{ $t('task.comment.edited', {date: formatDisplayDate(c.updated)}) }}
 						</span>
 						<a
+							v-if="!isTouch"
 							v-tooltip="$t('task.comment.permalink')"
 							:href="`#comment-${c.id}`"
 							class="comment-permalink"
@@ -77,11 +111,13 @@
 						</CustomTransition>
 					</div>
 					<Editor
+						:ref="el => setRef(commentEditors, c.id, el)"
 						:model-value="commentDrafts[c.id] ?? c.comment"
 						:is-edit-enabled="canWrite && c.author?.id === currentUserId"
 						:upload-callback="attachmentUpload"
 						:upload-enabled="true"
-						:bottom-actions="actions[c.id]"
+						:bottom-actions="isTouch ? [] : actions[c.id]"
+						:edit-on-click="false"
 						:show-save="true"
 						:enable-discard-shortcut="true"
 						:enable-mentions="true"
@@ -93,8 +129,10 @@
 							editComment(taskId)
 						}"
 					/>
-					<Reactions 
+					<Reactions
+						:ref="el => setRef(commentReactions, c.id, el)"
 						:model-value="c.reactions"
+						:hide-add-button="isTouch"
 						class="mbs-2 d-print-none"
 						entity-kind="comments"
 						:entity-id="c.id"
@@ -183,8 +221,11 @@
 import {useUpdateFrontendSettingsMutation} from '@/client/queries/account'
 import {ref, computed, nextTick, provide, watch, onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {useMediaQuery} from '@vueuse/core'
 
 import BaseButton from '@/components/base/BaseButton.vue'
+import Dropdown from '@/components/misc/Dropdown.vue'
+import DropdownItem from '@/components/misc/DropdownItem.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 import Editor from '@/components/input/AsyncEditor'
 import PaginationEmit from '@/components/misc/PaginationEmit.vue'
@@ -277,6 +318,50 @@ const actions = computed(() => {
 		return [comment.id, list]
 	}))
 })
+
+// Touch screens cannot point at a line to show its actions, so they get the line's menu instead.
+const isTouch = useMediaQuery('not (hover: hover)')
+
+const commentMenus = new Map<number, InstanceType<typeof Dropdown>>()
+const commentEditors = new Map<number, {setEdit: () => void}>()
+const commentReactions = new Map<number, InstanceType<typeof Reactions>>()
+
+// Keeps the per-comment component refs of the v-for, dropping the ones that unmount.
+function setRef<T>(refs: Map<number, T>, id: number, el: unknown) {
+	if (el) refs.set(id, el as T)
+	else refs.delete(id)
+}
+
+// The entries of a chat line's menu, ending in Cancel like the game's player menu.
+function getMenuEntries(comment: CommentResponse): {action: () => void, title: string}[] {
+	const isOwn = comment.author?.id === currentUserId.value
+	const entries: {action: () => void, title: string}[] = []
+	if (props.canWrite) {
+		entries.push({action: () => startReplyTo(comment), title: t('task.comment.reply')})
+		if (isOwn) entries.push({action: () => commentEditors.get(comment.id)?.setEdit(), title: t('input.editor.edit')})
+		entries.push({action: () => commentReactions.get(comment.id)?.openEmojiPicker(), title: t('task.comment.react')})
+	}
+	entries.push(
+		{action: () => copy(getCommentUrl(`${comment.id}`)), title: t('task.comment.permalinkShort')},
+		{
+			action: toggleSortOrder,
+			title: commentSortOrder.value === 'asc' ? t('task.comment.showNewestFirst') : t('task.comment.showOldestFirst'),
+		},
+	)
+	if (props.canWrite && isOwn) entries.push({action: () => toggleDelete(comment.id), title: t('misc.delete')})
+	entries.push({action: () => {}, title: t('misc.cancel')})
+	return entries
+}
+
+// A tap on the text of a line opens its menu. Taps on links, checkboxes, images, reactions
+// and a line being edited keep doing what they do.
+function openCommentMenu(id: number, event: MouseEvent) {
+	const target = event.target as Element
+	if (target.closest('a, button, input, label, img, [role="button"], .reactions, .dropdown-menu, .tiptap__wrapper-is-editing')) return
+	if (window.getSelection()?.toString()) return
+	playSound('menu-open')
+	commentMenus.get(id)?.show()
+}
 
 const commentStorageKey = computed(() => `task-comment-${props.taskId}`)
 
@@ -620,6 +705,11 @@ function getCommentUrl(commentId: string) {
 			opacity: 1;
 		}
 	}
+}
+
+// On a touch screen the line's menu holds Edit, so the editor's own Edit link stays out.
+.comments-container.is-touch .comment:not(.new-comment) :deep(.tiptap__editor-actions) {
+	display: none;
 }
 
 // The chat edit box: a thin rounded border around a black field, the Send button under it.
