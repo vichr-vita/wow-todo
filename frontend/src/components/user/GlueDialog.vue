@@ -61,13 +61,6 @@ onMounted(() => dialog.value?.querySelector('button')?.focus())
 	justify-content: center;
 	padding: 1rem;
 	background: rgba(0, 0, 0, .45);
-
-	// On a phone the form fills the middle of the screen, so the dialog sits over the
-	// logo at the top and leaves the edit boxes and their labels readable.
-	@media screen and (max-width: $tablet) {
-		align-items: flex-start;
-		padding-block-start: 1.5rem;
-	}
 }
 
 .glue-dialog {
@@ -82,11 +75,13 @@ onMounted(() => dialog.value?.querySelector('button')?.focus())
 	text-align: center;
 }
 
-// The message is plain white dialog text, not a boxed alert.
-.glue-dialog-text {
+// The message is plain white dialog text, not a boxed alert, even for an error, which the
+// glue screen otherwise prints in red.
+.glue-dialog .glue-dialog-text {
 	background: none;
 
-	:deep(.message) {
+	:deep(.message),
+	:deep(.message.danger) {
 		border: 0;
 		background: none;
 		padding: 0;
