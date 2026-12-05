@@ -66,7 +66,7 @@
 					v-if="canWrite"
 					#footer
 				>
-					<TaskForm @createTask="addGanttTask" />
+					<TaskForm :create-task="addGanttTask" />
 				</template>
 			</QuestLogFrame>
 		</template>

@@ -1,84 +1,87 @@
+<!--
+	The Gantt view's bottom button row: an edit box and a red Accept button, like the
+	other quest views. It hands the typed title to `createTask`, which sets the dates.
+-->
 <template>
 	<form
 		class="add-new-task"
-		@submit.prevent="createTask"
+		@submit.prevent="submit"
 	>
-		<CustomTransition name="width">
-			<input
-				v-if="newTaskFieldActive"
-				ref="newTaskTitleField"
-				v-model="newTaskTitle"
-				class="input"
-				type="text"
-				@blur="hideCreateNewTask"
-				@keyup.esc="newTaskFieldActive = false"
-			>
-		</CustomTransition>
+		<label
+			class="is-sr-only"
+			:for="inputId"
+		>{{ $t('project.list.addPlaceholder') }}</label>
+		<input
+			:id="inputId"
+			v-model="newTaskTitle"
+			class="input"
+			type="text"
+			:placeholder="$t('project.list.addPlaceholder')"
+			@keyup.esc="newTaskTitle = ''"
+		>
 		<XButton
 			:shadow="false"
-			icon="plus"
-			@click="showCreateTaskOrCreate"
+			:disabled="newTaskTitle.trim() === '' || creating || undefined"
+			@click="submit"
 		>
-			{{ $t('task.new') }}
+			{{ $t('project.list.add') }}
 		</XButton>
 	</form>
 </template>
 
 <script setup lang="ts">
-import {nextTick, ref} from 'vue'
+import {ref, useId} from 'vue'
+import {useI18n} from 'vue-i18n'
 import type {Task as ITask} from '@/client/generated'
 
-import CustomTransition from '@/components/misc/CustomTransition.vue'
+import {playSound} from '@/helpers/wowSound'
+import {error, success} from '@/message'
 
-const emit = defineEmits<{
-	(e: 'createTask', title: string): Promise<ITask>
+const props = defineProps<{
+	createTask: (title: string) => Promise<ITask>
 }>()
 
-const newTaskFieldActive = ref(false)
-const newTaskTitleField = ref()
+const {t} = useI18n({useScope: 'global'})
+
+const inputId = useId()
 const newTaskTitle = ref('')
+const creating = ref(false)
 
-function showCreateTaskOrCreate() {
-	if (!newTaskFieldActive.value) {
-		// Timeout to not send the form if the field isn't even shown
-		setTimeout(() => {
-			newTaskFieldActive.value = true
-			nextTick(() => newTaskTitleField.value.focus())
-		}, 100)
-	} else {
-		createTask()
-	}
-}
-
-function hideCreateNewTask() {
-	if (newTaskTitle.value === '') {
-		nextTick(() => (newTaskFieldActive.value = false))
-	}
-}
-
-async function createTask() {
-	if (!newTaskFieldActive.value) {
+async function submit() {
+	const title = newTaskTitle.value.trim()
+	if (title === '' || creating.value) {
 		return
 	}
-	await emit('createTask', newTaskTitle.value)
-	newTaskTitle.value = ''
-	hideCreateNewTask()
+	creating.value = true
+	try {
+		const task = await props.createTask(title)
+		newTaskTitle.value = ''
+		playSound('quest-accept')
+		success({message: t('task.accepted', {title: task.title})})
+	} catch (e) {
+		error(e)
+	} finally {
+		creating.value = false
+	}
 }
 </script>
 
 <style scoped lang="scss">
 .add-new-task {
-	padding: 1rem .7rem .4rem;
 	display: flex;
-	max-inline-size: 450px;
+	flex: 1 1 auto;
+	align-items: center;
+	gap: wow-px(8);
+	min-inline-size: 0;
 
 	.input {
-		margin-inline-end: .7rem;
-		font-size: .8rem;
+		flex: 1 1 auto;
+		min-inline-size: 0;
+		block-size: var(--wow-button-height);
 	}
 
 	.button {
-		font-size: .68rem;
+		flex-shrink: 0;
 	}
 }
 </style>

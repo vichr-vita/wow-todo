@@ -6,16 +6,23 @@
 			:height="height"
 			xmlns="http://www.w3.org/2000/svg"
 		>
+			<rect
+				v-for="week in shadedWeeks"
+				:key="`week-${week.x}`"
+				:x="week.x"
+				:y="0"
+				:width="week.width"
+				:height="height"
+				class="week-band"
+			/>
 			<line
-				v-for="(date, index) in timelineData"
-				:key="date.toISOString()"
-				:x1="index * dayWidthPixels"
+				v-for="x in weekStartXs"
+				:key="x"
+				:x1="x"
 				:y1="0"
-				:x2="index * dayWidthPixels"
+				:x2="x"
 				:y2="height"
-				stroke="var(--wow-metal)"
-				stroke-width="0.5"
-				opacity="0.5"
+				class="week-line"
 			/>
 			<line
 				v-if="todayX !== null"
@@ -33,7 +40,9 @@
 import {computed} from 'vue'
 import {useGlobalNow} from '@/composables/useGlobalNow'
 
-// The day grid behind the gantt rows, with the current moment as a gold line.
+// The week grid behind the gantt rows: a faint rule where each week starts, every other
+// week a shade lighter like the rows of a Classic calendar, and the current moment as a
+// gold line. Single days get no rule, so the chart reads as weeks, not a spreadsheet.
 const props = defineProps<{
 	timelineData: Date[]
 	totalWidth: number
@@ -44,6 +53,20 @@ const props = defineProps<{
 const {now} = useGlobalNow()
 
 const DAY_MS = 24 * 60 * 60 * 1000
+const WEEK_START_DAY = 1
+
+const weekStartXs = computed(() => props.timelineData
+	.map((date, index) => date.getDay() === WEEK_START_DAY && index > 0 ? index * props.dayWidthPixels : null)
+	.filter((x): x is number => x !== null))
+
+const shadedWeeks = computed(() => {
+	const edges = [0, ...weekStartXs.value, props.timelineData.length * props.dayWidthPixels]
+	const weeks: {x: number, width: number}[] = []
+	for (let i = 1; i < edges.length - 1; i += 2) {
+		weeks.push({x: edges[i]!, width: edges[i + 1]! - edges[i]!})
+	}
+	return weeks
+})
 
 const todayX = computed(() => {
 	const todayString = now.value.toDateString()
@@ -69,6 +92,16 @@ const todayX = computed(() => {
 .gantt-vertical-lines {
 	position: absolute;
 	inset: 0;
+}
+
+.week-band {
+	fill: rgba(255, 255, 255, .035);
+}
+
+.week-line {
+	stroke: var(--wow-metal);
+	stroke-width: 1;
+	opacity: .6;
 }
 
 .today-line {

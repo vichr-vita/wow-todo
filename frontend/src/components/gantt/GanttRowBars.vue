@@ -23,6 +23,25 @@
 					preserveAspectRatio="none"
 				/>
 			</pattern>
+			<!-- Darkens a bar's last stretch where it runs on past the chart's date range. -->
+			<linearGradient
+				:id="`overflow-fade-${rowId}`"
+				x1="0"
+				y1="0"
+				x2="1"
+				y2="0"
+			>
+				<stop
+					offset="0%"
+					stop-color="#000"
+					stop-opacity="0"
+				/>
+				<stop
+					offset="100%"
+					stop-color="#000"
+					stop-opacity=".85"
+				/>
+			</linearGradient>
 		</defs>
 		<GanttBarPrimitive
 			v-for="bar in bars"
@@ -230,6 +249,27 @@
 				@pointerdown="startResize(bar, 'end', $event)"
 			/>
 
+			<!-- A quest that runs on past the date range fades out at the chart's edge under
+			     a gold arrow pointing the way it continues, instead of stopping dead. -->
+			<template
+				v-for="edge in getOverflowEdges(bar)"
+				:key="edge"
+			>
+				<rect
+					:x="edge === 'end' ? totalWidth - OVERFLOW_FADE_WIDTH : 0"
+					:y="BAR_Y"
+					:width="OVERFLOW_FADE_WIDTH"
+					:height="BAR_HEIGHT"
+					:fill="`url(#overflow-fade-${rowId})`"
+					:transform="edge === 'start' ? `rotate(180 ${OVERFLOW_FADE_WIDTH / 2} ${BAR_Y + BAR_HEIGHT / 2})` : undefined"
+					class="gantt-bar-overflow"
+				/>
+				<polygon
+					:points="getOverflowArrowPoints(edge)"
+					class="gantt-bar-overflow gantt-bar-overflow-arrow"
+				/>
+			</template>
+
 			<!-- On a narrow chart the quest name is a caption above the bar, wrapped onto as
 			     many lines as it needs. -->
 			<text
@@ -362,9 +402,51 @@ const COLLAPSE_TOGGLE_WIDTH = 16
 const DIAMOND_SIZE = 5
 
 
+const OVERFLOW_FADE_WIDTH = 36
+const OVERFLOW_ARROW_WIDTH = 9
+
 // Every bar shows its quest name in a tooltip on hover, like a GameTooltip over a status bar.
+// A bar cut off by the date range also says on which side it continues.
 function getBarTooltip(bar: GanttBarModel): string {
-	return bar.meta?.label || bar.id
+	const label = bar.meta?.label || bar.id
+	const edges = getOverflowEdges(bar)
+	if (edges.includes('start')) {
+		return `${label} (${t('project.gantt.startsEarlier', {date: bar.start.toLocaleDateString()})})`
+	}
+	if (edges.includes('end')) {
+		return `${label} (${t('project.gantt.endsLater', {date: bar.end.toLocaleDateString()})})`
+	}
+	return label
+}
+
+// The chart edges a bar runs past. A partial-date bar already fades out on its open end,
+// and a dateless placeholder has no real dates, so neither gets a marker there.
+function getOverflowEdges(bar: GanttBarModel): ('start' | 'end')[] {
+	if (isDateless(bar)) {
+		return []
+	}
+	const start = getBarX.value(bar)
+	const end = start + getBarWidth.value(bar)
+	const edges: ('start' | 'end')[] = []
+	if (start < 0 && end > 0 && bar.meta?.dateType !== 'endOnly') {
+		edges.push('start')
+	}
+	if (end > props.totalWidth && start < props.totalWidth && bar.meta?.dateType !== 'startOnly') {
+		edges.push('end')
+	}
+	return edges
+}
+
+// A gold arrowhead just inside the chart edge, centred on the bar, pointing outwards.
+function getOverflowArrowPoints(edge: 'start' | 'end'): string {
+	const top = BAR_Y.value + 4
+	const bottom = BAR_Y.value + BAR_HEIGHT - 4
+	const middle = BAR_Y.value + BAR_HEIGHT / 2
+	if (edge === 'end') {
+		const tip = props.totalWidth - 3
+		return `${tip - OVERFLOW_ARROW_WIDTH},${top} ${tip},${middle} ${tip - OVERFLOW_ARROW_WIDTH},${bottom}`
+	}
+	return `${3 + OVERFLOW_ARROW_WIDTH},${top} 3,${middle} ${3 + OVERFLOW_ARROW_WIDTH},${bottom}`
 }
 
 function addDays(dateOrValue: Date | string | number, days: number): Date {
@@ -602,6 +684,17 @@ function startResize(bar: GanttBarModel, edge: 'start' | 'end', event: PointerEv
 			fill: var(--wow-white);
 		}
 	}
+}
+
+.gantt-bar-overflow {
+	pointer-events: none;
+}
+
+.gantt-bar-overflow-arrow {
+	fill: var(--wow-gold);
+	stroke: #000000;
+	stroke-width: 1.5;
+	stroke-linejoin: round;
 }
 
 .gantt-bar-texture {

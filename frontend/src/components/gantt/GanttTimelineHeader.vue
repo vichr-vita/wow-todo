@@ -137,9 +137,13 @@ const monthGroups = computed(() => {
 .gantt-timeline-months {
 	display: flex;
 
+	// Each month is a column tab, like the headers of the who and guild lists.
 	.timeunit-month {
-		padding: wow-px(3) 0;
-		border-inline-end: 1px solid rgba(107, 100, 87, .6);
+		padding: wow-px(2) 0;
+		border-style: solid;
+		border-color: transparent;
+		border-width: wow-px(3) wow-px(3) wow-px(1);
+		border-image: url('#{$wow-textures}/ui/column-tab.png') 6 6 2 6 fill stretch;
 		color: var(--wow-gold);
 		font-family: $wow-font;
 		font-size: var(--wow-font-size);
