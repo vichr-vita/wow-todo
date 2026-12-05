@@ -301,5 +301,17 @@ async function saveViewPosition(e: {newIndex: number}) {
 	align-items: center;
 	justify-content: flex-end;
 	gap: wow-px(6);
+
+	// On a phone Delete and Edit share a line and the slot sits under them.
+	@media screen and (max-width: $tablet) {
+		display: grid;
+		grid-template-columns: repeat(2, auto);
+		justify-content: end;
+
+		.handle {
+			grid-column: 1 / -1;
+			justify-self: end;
+		}
+	}
 }
 </style>
