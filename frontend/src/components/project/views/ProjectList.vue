@@ -473,8 +473,8 @@ async function toggleTracked() {
 
 // The turn-in button under the parchment. `notify` is off when the toast's undo calls back.
 async function setSelectedDone(task: ITask, done: boolean, notify = true) {
-	if (done && notify) {
-		playSound('quest-complete')
+	if (notify) {
+		playSound(done ? 'quest-complete' : 'quest-update')
 	}
 	const updated = await updateTask.mutateAsync({...task, id: task.id!, done})
 	updateTasks()

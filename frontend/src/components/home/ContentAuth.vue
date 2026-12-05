@@ -56,7 +56,7 @@
 					variant="scrolling"
 					class="task-detail-view-modal"
 					:aria-label="$t('task.detail.title')"
-					@close="closeModal()"
+					@close="closeQuestModal()"
 				>
 					<component
 						:is="currentModal"
@@ -90,6 +90,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import {useBaseStore} from '@/stores/base'
 
 import {useRouteWithModal} from '@/composables/useRouteWithModal'
+import {playSound} from '@/helpers/wowSound'
 import {useRenewTokenOnFocus} from '@/composables/useRenewTokenOnFocus'
 import {useSidebarResize} from '@/composables/useSidebarResize'
 import {useWebSocket} from '@/composables/useWebSocket'
@@ -104,6 +105,13 @@ const backgroundBrightness = computed(() =>
 const {sidebarWidthStyle} = useSidebarResize()
 
 const {routeWithModal, currentModal, closeModal} = useRouteWithModal()
+
+// Escape and a click beside the quest window close it with the quest log's close sound,
+// as its close box does.
+function closeQuestModal() {
+	playSound('quest-log-close')
+	closeModal()
+}
 
 const baseStore = useBaseStore()
 const background = computed(() => baseStore.background)

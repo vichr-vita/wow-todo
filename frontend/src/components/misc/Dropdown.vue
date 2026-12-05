@@ -57,6 +57,7 @@ import type {IconProp} from '@fortawesome/fontawesome-svg-core'
 
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import {playSound} from '@/helpers/wowSound'
 
 defineProps({
 	triggerIcon: {type: [String, Array, Object] as PropType<IconProp>, default: 'ellipsis-h'},
@@ -148,6 +149,7 @@ function onKeydown(e: KeyboardEvent) {
 	// preventDefault cancels a wrapping native <dialog>'s Escape close request.
 	e.preventDefault()
 	e.stopPropagation()
+	playSound('menu-close')
 	close()
 	focusTrigger()
 }
