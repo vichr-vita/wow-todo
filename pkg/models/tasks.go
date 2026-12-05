@@ -1637,7 +1637,7 @@ func (t *Task) updateSingleTaskInViews(s *xorm.Session, a web.Auth, fields []str
 
 	// Repeating tasks don't stay in the done bucket — route them back
 	// to the default bucket so the next iteration shows up in the
-	// "To-Do" column. See #2573.
+	// "Available" column. See #2573.
 	if t.ProjectID == ot.ProjectID && t.isRepeating() && !ot.Done && t.Done {
 		err = t.moveTaskToDefaultBuckets(s, a, views)
 		if err != nil {
@@ -1909,7 +1909,7 @@ func (t *Task) moveTaskToDoneBuckets(s *xorm.Session, a web.Auth, views []*Proje
 // every provided view. It's the counterpart to moveTaskToDoneBuckets
 // and is used when a repeating task is marked done: repeating tasks
 // don't stay in the done bucket, so they should be routed back to
-// the default ("To-Do") bucket so the next iteration is visible there.
+// the default ("Available") bucket so the next iteration is visible there.
 // When no explicit default bucket is configured, the task stays in its
 // current bucket — no update needed.
 func (t *Task) moveTaskToDefaultBuckets(s *xorm.Session, a web.Auth, views []*ProjectView) error {

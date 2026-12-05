@@ -670,7 +670,7 @@ func createProjectWithEverything(s *xorm.Session, project *models.ProjectWithTas
 	}
 
 	// All tasks brought their own bucket with them, therefore the newly created default buckets are just extra space.
-	// Delete all default-created buckets ("To-Do", "Doing", "Done") that were auto-generated.
+	// Delete all default-created buckets ("Available", "In Progress", "Complete") that were auto-generated.
 	if !needsDefaultBucket {
 		b := &models.Bucket{ProjectID: project.ID}
 
