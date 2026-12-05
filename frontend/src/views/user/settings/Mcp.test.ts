@@ -80,7 +80,7 @@ describe('MCP settings', () => {
 		form.vm.$emit('created', {id: 3, token: 'tk_secret'})
 		await flushPromises()
 		expect(wrapper.findComponent({name: 'McpClientGuide'}).attributes('token')).toBe('tk_secret')
-		await wrapper.findAll('button').find(b => b.text() === 'Done')!.trigger('click')
+		await wrapper.findAll('button').find(b => b.text() === 'Complete')!.trigger('click')
 		await flushPromises()
 		expect(wrapper.findComponent({name: 'McpClientGuide'}).exists()).toBe(false)
 		expect(wrapper.html()).not.toContain('tk_secret')

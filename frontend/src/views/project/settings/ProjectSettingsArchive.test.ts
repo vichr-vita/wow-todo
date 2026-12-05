@@ -84,7 +84,7 @@ describe('ProjectSettingsArchive', () => {
 		wrapper = mounted.wrapper
 
 		expect(errorMessages(mounted.errors)).toEqual([])
-		expect(document.querySelector('dialog.modal-dialog')?.textContent).toContain('Archive this project')
+		expect(document.querySelector('dialog.modal-dialog')?.textContent).toContain('Archive this zone')
 	})
 
 	// Re-rendering with the projectId gone used to throw, which leaves Vue with a
@@ -94,13 +94,13 @@ describe('ProjectSettingsArchive', () => {
 		const mounted = await mountModal('/projects/42/settings/archive')
 		wrapper = mounted.wrapper
 
-		expect(document.querySelector('dialog.modal-dialog')?.textContent).toContain('Un-Archive this project')
+		expect(document.querySelector('dialog.modal-dialog')?.textContent).toContain('Un-Archive this zone')
 		expect(document.title).toBe('Archive "Test" | Vikunja')
 
 		await mounted.router.push('/tasks/by/upcoming')
 		await flushPromises()
 
 		expect(errorMessages(mounted.errors)).toEqual([])
-		expect(document.querySelector('dialog.modal-dialog')?.textContent).toContain('Archive this project')
+		expect(document.querySelector('dialog.modal-dialog')?.textContent).toContain('Archive this zone')
 	})
 })

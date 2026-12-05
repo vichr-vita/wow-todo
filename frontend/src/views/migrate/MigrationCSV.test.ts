@@ -64,12 +64,12 @@ describe('MigrationCSV', () => {
 		await input.trigger('change')
 		await flushPromises()
 
-		expect(wrapper.text()).toContain('Row 3 of the CSV file has more than 100 labels.')
+		expect(wrapper.text()).toContain('Row 3 of the CSV file has more than 100 tags.')
 
 		await wrapper.findAll('select').at(-1)!.setValue('ignore')
 		await flushPromises()
 
 		expect(sdk.migrationCsvPreview).toHaveBeenCalledTimes(2)
-		expect(wrapper.text()).not.toContain('more than 100 labels')
+		expect(wrapper.text()).not.toContain('more than 100 tags')
 	})
 })
