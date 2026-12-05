@@ -29,41 +29,50 @@
 				</BaseButton>
 			</template>
 
-			<div class="game-menu-header">
-				{{ $t('navigation.mainMenu') }}
-			</div>
-			<DropdownItem :to="{ name: 'user.settings' }">
-				{{ $t('user.settings.title') }}
-			</DropdownItem>
-			<DropdownItem
-				v-if="adminPanelEnabled && authStore.info?.is_admin"
-				:to="{ name: 'admin.overview' }"
-			>
-				{{ $t('admin.title') }}
-			</DropdownItem>
-			<DropdownItem
-				v-for="(link, index) in legalLinks"
-				:key="index"
-				:href="link.url"
-			>
-				{{ link.text }}
-			</DropdownItem>
-			<DropdownItem
-				data-sound="menu-open"
-				@click="baseStore.setKeyboardShortcutsActive(true)"
-			>
-				{{ $t('keyboardShortcuts.title') }}
-			</DropdownItem>
-			<DropdownItem :to="{ name: 'about' }">
-				{{ $t('about.title') }}
-			</DropdownItem>
-			<DropdownItem
-				class="game-menu-logout"
-				data-sound="menu-close"
-				@click="authStore.logout()"
-			>
-				{{ $t('user.auth.logout') }}
-			</DropdownItem>
+			<template #default="{ close }">
+				<div class="game-menu-header">
+					{{ $t('navigation.mainMenu') }}
+				</div>
+				<DropdownItem :to="{ name: 'user.settings' }">
+					{{ $t('user.settings.title') }}
+				</DropdownItem>
+				<DropdownItem
+					v-if="adminPanelEnabled && authStore.info?.is_admin"
+					:to="{ name: 'admin.overview' }"
+				>
+					{{ $t('admin.title') }}
+				</DropdownItem>
+				<DropdownItem
+					v-for="(link, index) in legalLinks"
+					:key="index"
+					:href="link.url"
+				>
+					{{ link.text }}
+				</DropdownItem>
+				<DropdownItem
+					data-sound="menu-open"
+					@click="baseStore.setKeyboardShortcutsActive(true)"
+				>
+					{{ $t('keyboardShortcuts.title') }}
+				</DropdownItem>
+				<DropdownItem :to="{ name: 'about' }">
+					{{ $t('about.title') }}
+				</DropdownItem>
+				<DropdownItem
+					class="game-menu-logout"
+					data-sound="menu-close"
+					@click="authStore.logout()"
+				>
+					{{ $t('user.auth.logout') }}
+				</DropdownItem>
+				<DropdownItem
+					class="game-menu-return"
+					data-sound="menu-close"
+					@click="close()"
+				>
+					{{ $t('navigation.returnToGame') }}
+				</DropdownItem>
+			</template>
 		</Dropdown>
 
 		<MenuButton class="menu-button" />
@@ -365,7 +374,8 @@ const adminPanelEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEA
 	}
 }
 
-.game-menu :deep(.game-menu-logout) {
+.game-menu :deep(.game-menu-logout),
+.game-menu :deep(.game-menu-return) {
 	margin-block-start: wow-px(10);
 }
 

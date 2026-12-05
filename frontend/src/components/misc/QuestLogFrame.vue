@@ -4,7 +4,7 @@
 	bottom button row. Views put their list in the default slot, filters and toggles in
 	#controls and red panel buttons in #footer. Without a footer the frame is the plain
 	character frame, which has no button row and no scroll bar channel. The close box
-	in the top right corner leaves for `closeTo`; with null the frame stays on the page
+	in the top right corner leaves for `closeTo`, and Escape presses it; with null the frame stays on the page
 	and the corner button rolls it up to its title bar instead.
 -->
 <template>
@@ -31,6 +31,7 @@
 			:to="closeTo"
 			:aria-label="$t('misc.close')"
 			data-sound="quest-log-close"
+			data-escape-close
 		/>
 		<button
 			v-else

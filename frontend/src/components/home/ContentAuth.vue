@@ -95,6 +95,7 @@ import {useRenewTokenOnFocus} from '@/composables/useRenewTokenOnFocus'
 import {useSidebarResize} from '@/composables/useSidebarResize'
 import {useWebSocket} from '@/composables/useWebSocket'
 import {useServerCacheEvents} from '@/composables/useServerCacheEvents'
+import {useGameEscape} from '@/composables/useGameEscape'
 import {useAuthStore} from '@/stores/auth'
 
 const authStore = useAuthStore()
@@ -150,6 +151,7 @@ watch(() => route.name as string, (routeName) => {
 // TODO: Reset the title if the page component does not set one itself
 
 useRenewTokenOnFocus()
+useGameEscape()
 
 useServerCacheEvents()
 const {connect} = useWebSocket()

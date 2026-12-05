@@ -39,6 +39,7 @@
 							:to="{name: 'home'}"
 							:aria-label="$t('project.list.close')"
 							data-sound="quest-log-close"
+							data-escape-close
 						/>
 
 						<div class="quest-log__band">

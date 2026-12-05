@@ -10,7 +10,7 @@
 		:overflow="true"
 		:wide="wide"
 		:aria-label="title"
-		@close="goBack()"
+		@close="closeWindow()"
 	>
 		<div
 			class="options-dialog has-text-start"
@@ -48,7 +48,7 @@
 					</XButton>
 					<XButton
 						variant="secondary"
-						@click.prevent.stop="goBack()"
+						@click.prevent.stop="closeWindow()"
 					>
 						{{ $t('misc.cancel') }}
 					</XButton>
@@ -64,6 +64,7 @@ import type {IconProp} from '@fortawesome/fontawesome-svg-core'
 import {computed, ref, toRef, watch, type PropType} from 'vue'
 
 import {useGoBack} from '@/composables/useGoBack'
+import {playSound} from '@/helpers/wowSound'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 
 const props = defineProps({
@@ -86,6 +87,12 @@ const emit = defineEmits<{
 }>()
 
 const goBack = useGoBack()
+
+// The close box, Escape and Cancel leave the dialog with the game's window close sound.
+function closeWindow() {
+	playSound('window-close')
+	goBack()
+}
 
 const loadingProp = toRef(props, 'loading')
 const currentLoading = ref(false)

@@ -37,6 +37,7 @@
 			<XButton
 				variant="primary"
 				autofocus
+				data-sound="window-close"
 				@click="goBack()"
 			>
 				{{ $t('misc.okay') }}

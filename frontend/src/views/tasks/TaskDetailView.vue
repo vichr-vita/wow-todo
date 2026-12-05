@@ -52,6 +52,7 @@
 						class="quest-frame__close d-print-none"
 						:aria-label="$t('task.detail.closeTaskDetail')"
 						data-sound="quest-log-close"
+						data-escape-close
 						@click="isModal ? $emit('close') : goBack()"
 					/>
 
