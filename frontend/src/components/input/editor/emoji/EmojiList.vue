@@ -11,14 +11,10 @@
 				@click="selectItem(index)"
 			>
 				<span class="emoji-glyph">{{ item.emoji }}</span>
-				<div class="emoji-info">
-					<p class="emoji-shortcode">
-						:{{ item.shortcode }}:
-					</p>
-					<p class="emoji-annotation">
-						{{ item.annotation }}
-					</p>
-				</div>
+				<span
+					class="emoji-shortcode"
+					:title="item.annotation"
+				>:{{ item.shortcode }}:</span>
 			</button>
 		</template>
 		<div
@@ -86,17 +82,18 @@ defineExpose({onKeyDown})
 </script>
 
 <style lang="scss" scoped>
-// A Classic dropdown list: tooltip box, white rows, the highlight bar on the selected row.
+// A UIDropDownMenu of emoji: tooltip box, one row each with the glyph and its shortcode,
+// the highlight bar on the selected row.
 .emoji-items {
-	padding: 0.2rem;
+	padding: wow-px(4) wow-px(2);
 	position: relative;
 	@include wow-tooltip;
-	background: rgba(10, 10, 22, .97) padding-box;
+	background: rgb(10, 10, 22) padding-box;
 	color: var(--wow-white);
 	font-family: $wow-font;
 	text-shadow: 1px 1px 0 #000000;
-	font-size: 0.9rem;
-	min-inline-size: 240px;
+	font-size: .85rem;
+	min-inline-size: 12rem;
 	max-block-size: 300px;
 	overflow-y: auto;
 }
@@ -104,14 +101,17 @@ defineExpose({onKeyDown})
 .emoji-item {
 	display: flex;
 	align-items: center;
+	gap: .5rem;
 	margin: 0;
 	inline-size: 100%;
 	text-align: start;
 	background: transparent;
 	border-radius: 0;
 	border: 0;
-	padding: 0.4rem 0.6rem;
+	padding: .1rem 1rem .1rem .75rem;
 	color: inherit;
+	font-family: inherit;
+	font-size: inherit;
 	cursor: pointer;
 
 	&.is-selected {
@@ -131,32 +131,14 @@ defineExpose({onKeyDown})
 }
 
 .emoji-glyph {
-	font-size: 1.4rem;
-	margin-inline-end: 0.75rem;
+	font-size: 1.1rem;
 	flex-shrink: 0;
 }
 
-.emoji-info {
-	display: flex;
-	flex-direction: column;
-	min-inline-size: 0;
-	flex: 1;
-
-	p {
-		margin: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-}
-
 .emoji-shortcode {
-	font-family: $wow-font-chat;
-	color: var(--wow-white);
-}
-
-.emoji-annotation {
-	font-size: 0.75rem;
-	color: var(--wow-header);
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 </style>

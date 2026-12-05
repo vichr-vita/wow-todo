@@ -106,10 +106,9 @@ const showHowItWorks = ref(false)
 	position: relative;
 }
 
-// A Classic tooltip box holding the preset list on the left and the calendar on the right.
+// A Classic dialog box holding the preset list on the left and the calendar on the right.
 :deep(.popup) {
-	@include wow-tooltip;
-	background: rgba(10, 10, 22, .97) padding-box;
+	@include wow-dialog;
 	color: var(--wow-white);
 
 	&.is-open {

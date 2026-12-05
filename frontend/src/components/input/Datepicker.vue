@@ -37,6 +37,7 @@
 					:model-value="date"
 					:show-shortcuts="showShortcuts"
 					:min-date="minDate"
+					:title="isMobile ? '' : dialogTitle"
 					:role="isMobile ? undefined : 'dialog'"
 					:aria-label="isMobile ? undefined : dialogTitle"
 					tabindex="-1"

@@ -8,51 +8,25 @@
 			/>
 		</datalist>
 		
-		<div class="picker">
+		<!-- The chat options' colour swatch, tinted with the colour; the native picker lies over it. -->
+		<div
+			class="picker"
+			:class="{'is-empty': isEmpty}"
+			:style="isEmpty ? undefined : {'--swatch-color': color}"
+		>
 			<input
 				:value="color"
 				class="picker__input"
 				type="color"
 				:list="colorListID"
-				:class="{'is-empty': isEmpty}"
 				:aria-label="$t('input.projectColor')"
 				@input="onInput"
 			>
-			<svg
-				v-show="isEmpty"
-				class="picker__pattern"
-				viewBox="0 0 22 22"
-				fill="fff"
-			>
-				<pattern
-					id="checker"
-					width="11"
-					height="11"
-					patternUnits="userSpaceOnUse"
-					fill="FFF"
-				>
-					<rect
-						fill="#cccccc"
-						x="0"
-						width="5.5"
-						height="5.5"
-						y="0"
-					/>
-					<rect
-						fill="#cccccc"
-						x="5.5"
-						width="5.5"
-						height="5.5"
-						y="5.5"
-					/>
-				</pattern>
-				<rect
-					width="22"
-					height="22"
-					fill="url(#checker)"
-				/>
-			</svg>
 		</div>
+		<span
+			v-if="isEmpty"
+			class="picker__none"
+		>{{ $t('input.colorNone') }}</span>
 
 		<XButton
 			v-if="resettable && !isEmpty"
@@ -137,52 +111,56 @@ function reset() {
 
 <style lang="scss" scoped>
 .color-picker-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+	display: flex;
+	align-items: center;
+	gap: .5rem;
+}
 
-	// reset / see https://stackoverflow.com/a/11471224/15522256
-	input[type="color"] {
-		appearance: none;
-		border: none;
-	}
-	input[type="color"]::-webkit-color-swatch-wrapper {
-		padding: 0;
-	}
-	input[type="color"]::-webkit-color-swatch {
-		border: none;
-	}
+// Interface/ChatFrame/ChatFrameColorSwatch: a white square in a grey rim that the game
+// tints with SetVertexColor. Multiplying it with the colour does the same; masked by the
+// texture so only the swatch shows. An unset colour is the bare dark slot.
+.picker {
+	--swatch-color: #1a1a1a;
 
-	$picker-size: 24px;
-	$border-width: 1px;
-	// A square swatch in a thin stone rim, like the colour swatches of the options frames.
-	.picker {
-		display: grid;
-		inline-size: $picker-size;
-		block-size: $picker-size;
-		overflow: hidden;
-		border-radius: 0;
-		border: $border-width solid var(--wow-metal);
-		box-shadow: 0 0 0 1px #000000;
+	position: relative;
+	flex: 0 0 auto;
+	inline-size: wow-px(18);
+	block-size: wow-px(18);
+	background: url('#{$wow-textures}/chatframe/chatframecolorswatch.png') center / 100% 100% no-repeat, var(--swatch-color);
+	background-blend-mode: multiply;
+	mask: url('#{$wow-textures}/chatframe/chatframecolorswatch.png') center / 100% 100% no-repeat;
 
-		& > * {
-			grid-row: 1;
-			grid-column: 1;
-		}
+	&:has(.picker__input:hover) {
+		filter: brightness(1.25);
 	}
 
-	input.picker__input {
-		padding: 0;
-		inline-size: $picker-size - 2 * $border-width;
-		block-size: $picker-size - 2 * $border-width;
+	&:has(.picker__input:focus-visible) {
+		outline: 1px solid var(--wow-gold);
+		outline-offset: 2px;
+		mask: none;
 	}
 
-	.picker__input.is-empty {
-		opacity: 0;
+	@at-root .no-wow-assets & {
+		mask: none;
+		background: var(--swatch-color);
+		box-shadow: 0 0 0 1px var(--wow-metal);
 	}
-	
-	.picker__pattern {
-		pointer-events: none;
-	}
+}
+
+// Invisible, but it takes the clicks and opens the colour dialog.
+.picker__input {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	padding: 0;
+	border: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.picker__none {
+	color: var(--wow-gray);
+	font-style: italic;
 }
 </style>

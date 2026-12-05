@@ -132,7 +132,8 @@ async function toggleReaction(value: string | number) {
 			:aria-pressed="hasCurrentUserReactedWithEmoji(value)"
 			@click="toggleReaction(value)"
 		>
-			{{ value }} {{ users?.length }}
+			<span class="reaction-button__emoji">{{ value }}</span>
+			<span class="reaction-button__count">{{ users?.length }}</span>
 		</BaseButton>
 		<Popup
 			v-if="!disabled"
@@ -144,13 +145,13 @@ async function toggleReaction(value: string | number) {
 				<BaseButton
 					ref="emojiPickerButtonRef"
 					v-tooltip="$t('reaction.add')"
-					class="reaction-button"
+					class="reaction-add"
+					:class="{'is-open': showEmojiPicker}"
 					:aria-expanded="showEmojiPicker"
 					:aria-controls="showEmojiPicker ? pickerId : undefined"
 					@click.stop="toggle"
 				>
 					<span class="is-sr-only">{{ $t('reaction.add') }}</span>
-					<Icon :icon="['far', 'face-laugh']" />
 				</BaseButton>
 			</template>
 			<template #content>
@@ -166,26 +167,82 @@ async function toggleReaction(value: string | number) {
 </template>
 
 <style scoped lang="scss">
-// Square chips in the frame's rim colour; your own reaction gets the strong text colour
-// as its rim. Tokens keep them readable on dark frames and on parchment alike.
-.reaction-button {
-	margin-inline-end: .25rem;
-	margin-block-end: .25rem;
-	padding: .175rem .5rem .15rem;
-	border: 1px solid var(--grey-400);
-	background: var(--grey-100);
-	border-radius: 0;
-	color: var(--text);
-	font-size: .75rem;
+// Reactions sit in a row of Classic item slots: the emoji as the item, the number of
+// people as its stack count, your own reaction lit like a checked action button.
+// The chat frame's emote button adds one; it stays dim until the row is pointed at or focused.
+.reactions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: wow-px(4);
+}
 
-	&:hover {
-		border-color: var(--text-strong);
+.reaction-button {
+	position: relative;
+	display: inline-grid;
+	place-items: center;
+	inline-size: wow-px(26);
+	block-size: wow-px(26);
+	background: url('#{$wow-textures}/buttons/ui-quickslot2.png') center / 142% 142% no-repeat;
+
+	&:hover::after,
+	&.current-user-has-reacted::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: url('#{$wow-textures}/buttons/checkbuttonhilight.png') center / 100% 100% no-repeat;
+		mix-blend-mode: screen;
+		pointer-events: none;
 	}
 
-	&.current-user-has-reacted {
-		border-color: var(--text-strong);
-		background-color: var(--grey-200);
-		box-shadow: inset 0 0 0 1px var(--text-strong);
+	&:hover:not(.current-user-has-reacted)::after {
+		background-image: url('#{$wow-textures}/buttons/buttonhilight-square.png');
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+		outline-offset: 1px;
+	}
+}
+
+.reaction-button__emoji {
+	font-size: wow-px(14);
+	line-height: 1;
+}
+
+// The stack count: small white numerals with a hard black outline in the bottom corner.
+.reaction-button__count {
+	position: absolute;
+	inset-block-end: wow-px(1);
+	inset-inline-end: wow-px(3);
+	font-family: $wow-font;
+	font-size: wow-px(10);
+	line-height: 1;
+	color: var(--wow-white);
+	text-shadow: -1px -1px 0 #000000, 1px -1px 0 #000000, -1px 1px 0 #000000, 1px 1px 0 #000000;
+}
+
+.reaction-add {
+	inline-size: wow-px(26);
+	block-size: wow-px(26);
+	background: url('#{$wow-textures}/chatframe/ui-chaticon-chat-up.png') center / 100% 100% no-repeat;
+	opacity: .55;
+	transition: opacity $transition;
+
+	.reactions:hover &,
+	.reactions:focus-within &,
+	&.is-open {
+		opacity: 1;
+	}
+
+	&:active,
+	&.is-open {
+		background-image: url('#{$wow-textures}/chatframe/ui-chaticon-chat-down.png');
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+		outline-offset: 1px;
 	}
 }
 </style>

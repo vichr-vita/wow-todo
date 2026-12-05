@@ -7,14 +7,6 @@
 			class="tiptap__wrapper"
 			:class="{'tiptap__wrapper-is-editing': isEditing}"
 		>
-			<!-- Using v-show instead of v-if to avoid unmounting which causes race condition
-			 with tiptap's DOM manipulation. See: https://github.com/ueberdosis/tiptap/issues/7342 -->
-			<EditorToolbar
-				v-if="editor"
-				v-show="isEditing"
-				:editor="editor"
-				@imageUploadClicked="triggerImageInput"
-			/>
 			<BubbleMenu
 				v-if="editor"
 				v-show="isEditing"
@@ -140,6 +132,29 @@
 				</BaseButton>
 			</li>
 		</ul>
+		<!-- Save and the Format menu sit under the text like a frame's bottom button row.
+		 v-show instead of v-if keeps the toolbar mounted, avoiding a race with tiptap's DOM
+		 manipulation. See: https://github.com/ueberdosis/tiptap/issues/7342 -->
+		<div
+			v-show="isEditing"
+			class="tiptap__edit-bar d-print-none"
+		>
+			<XButton
+				v-if="isEditing && showSave && bottomActions.length === 0"
+				v-cy="'saveEditor'"
+				variant="secondary"
+				:shadow="false"
+				:disabled="!contentHasChanged"
+				@click="bubbleSave"
+			>
+				{{ $t('misc.save') }}
+			</XButton>
+			<EditorToolbar
+				v-if="editor"
+				:editor="editor"
+				@imageUploadClicked="triggerImageInput"
+			/>
+		</div>
 		<ul
 			v-if="bottomActions.length > 0"
 			class="tiptap__editor-actions d-print-none"
@@ -169,17 +184,6 @@
 				</BaseButton>
 			</li>
 		</ul>
-		<XButton
-			v-else-if="isEditing && showSave"
-			v-cy="'saveEditor'"
-			class="mbs-4"
-			variant="secondary"
-			:shadow="false"
-			:disabled="!contentHasChanged"
-			@click="bubbleSave"
-		>
-			{{ $t('misc.save') }}
-		</XButton>
 	</div>
 </template>
 
@@ -736,7 +740,26 @@ function handleContentClick(event: MouseEvent) {
 	if (image !== null) {
 		lightboxBlobUrl.value = image.src
 		lightboxAlt.value = image.alt
+		return
 	}
+
+	if (clickOpensEditing(event)) {
+		setEditIfApplicable(event)
+	}
+}
+
+// A single click on standalone text (a quest description) opens editing in place.
+// Editors with bottom actions (comments) keep their Edit action instead, and links,
+// check boxes, mentions and a fresh text selection keep their own meaning.
+function clickOpensEditing(event: MouseEvent): boolean {
+	const target = event.target
+	if (props.bottomActions.length > 0 || !(target instanceof Element)) {
+		return false
+	}
+	if (target.closest('a, button, input, label, [data-type="mention"]')) {
+		return false
+	}
+	return window.getSelection()?.isCollapsed ?? true
 }
 
 function closeLightbox() {
@@ -828,20 +851,23 @@ watch(
 <style lang="scss">
 // The editor uses the colour tokens throughout, so it reads on dark frames and, with the
 // parchment ink tokens, as dark ink on parchment.
+// While editing, the text stays on the page like a letter on Classic stationery: no box,
+// only a faint wash under the lines and the Save and Format buttons below.
 .tiptap__wrapper {
-	// Transparent until focused so the box size never changes and the page stays flat, same pattern as .input.title
-	border: 1px solid transparent;
 	border-radius: 0;
 
-	// The is-editing guard prevents a border flash when focusing checkboxes in preview mode
-	&.tiptap__wrapper-is-editing:focus-within {
-		border-color: var(--input-focus-border-color);
-
-		.editor-toolbar {
-			border-color: transparent;
-			border-block-end-color: var(--border);
-		}
+	&.tiptap__wrapper-is-editing {
+		background: var(--grey-50);
+		box-shadow: 0 1px 0 var(--border);
 	}
+}
+
+.tiptap__edit-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: .5rem;
+	margin-block-start: .75rem;
 }
 
 .tiptap__editor {
@@ -1135,9 +1161,12 @@ ul[data-type='taskList'] {
 	}
 }
 
+// Edit and the comment actions are small plain words in the surrounding text colour
+// (ink on parchment), not web links.
 ul.tiptap__editor-actions {
+	font-family: $wow-font;
 	font-size: .8rem;
-	margin: 0;
+	margin: .25rem 0 0;
 
 	li {
 		display: inline-block;
@@ -1152,16 +1181,13 @@ ul.tiptap__editor-actions {
 		}
 	}
 
-	&, a {
+	&, button {
 		color: var(--text-muted);
-
-		&.done-edit {
-			color: var(--link);
-		}
 	}
 
-	a:hover {
-		text-decoration: underline;
+	button:hover,
+	button:focus-visible {
+		color: var(--text);
 	}
 }
 </style>

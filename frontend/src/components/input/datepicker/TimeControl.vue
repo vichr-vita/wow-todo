@@ -1,10 +1,6 @@
 <template>
 	<div class="time-control">
 		<div class="time-control__clock">
-			<Icon
-				:icon="['far', 'clock']"
-				class="time-control__icon"
-			/>
 			<!-- Step buttons are mouse-only so Tab goes hours → minutes; arrow keys step the inputs. -->
 			<div class="time-control__segment">
 				<button
@@ -216,10 +212,6 @@ function formatPreset(hours: number) {
 	color: var(--wow-gold);
 }
 
-.time-control__icon {
-	margin-inline-end: .25rem;
-}
-
 .time-control__segment {
 	display: flex;
 	flex-direction: column;
@@ -258,9 +250,12 @@ function formatPreset(hours: number) {
 	}
 }
 
+// Each value sits in a small Classic edit box.
 .time-control__value {
-	inline-size: 2.25rem;
-	border: 0;
+	inline-size: 2.5rem;
+	border: 3px solid transparent;
+	border-image: url('#{$wow-textures}/ui/input-border.png') 3 4 fill stretch;
+	border-radius: 0;
 	background: transparent;
 	text-align: center;
 	font-family: $wow-font;
@@ -271,7 +266,8 @@ function formatPreset(hours: number) {
 	padding: .1875rem 0;
 
 	&:focus {
-		outline: 1px solid var(--wow-gold);
+		outline: none;
+		color: var(--wow-gold);
 	}
 }
 

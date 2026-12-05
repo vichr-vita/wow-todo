@@ -21,9 +21,6 @@
 			@keydown.down.prevent="focusShortcut(index + 1)"
 			@keydown.enter.prevent="confirmShortcut(shortcut.date)"
 		>
-			<span class="date-shortcuts__icon">
-				<Icon :icon="shortcut.icon" />
-			</span>
 			<span class="date-shortcuts__label">{{ $t(`input.datepicker.${shortcut.key}`) }}</span>
 			<span
 				v-if="layout === 'list'"
@@ -41,7 +38,6 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import {formatDate} from '@/helpers/time/formatDate'
 import {isSameDay} from '@/helpers/time/dateMath'
 import {buildDateShortcuts, type DateShortcutKey} from '@/helpers/time/dateShortcuts'
-import type {IconProp} from '@fortawesome/fontawesome-svg-core'
 
 withDefaults(defineProps<{
 	layout?: 'list' | 'chips'
@@ -56,21 +52,8 @@ const emit = defineEmits<{
 	confirm: []
 }>()
 
-const ICONS: Record<DateShortcutKey, IconProp> = {
-	today: ['far', 'calendar-alt'],
-	tomorrow: ['far', 'sun'],
-	nextMonday: 'coffee',
-	thisWeekend: 'cocktail',
-	laterThisWeek: 'chess-knight',
-	nextWeek: 'forward',
-	nextWeekend: 'umbrella-beach',
-	endOfMonth: 'flag-checkered',
-	inAMonth: 'calendar-plus',
-}
-
 const shortcuts = computed(() => buildDateShortcuts().map(shortcut => ({
 	...shortcut,
-	icon: ICONS[shortcut.key],
 	weekday: formatDate(shortcut.date, 'ddd'),
 })))
 const shortcutButtons = new Map<DateShortcutKey, InstanceType<typeof BaseButton> | null>()
@@ -89,7 +72,7 @@ function confirmShortcut(date: Date) {
 </script>
 
 <style lang="scss" scoped>
-// Quick picks are list rows on the dark box: white names with gold icons, the
+// Quick picks are list rows on the dark box: white names, the weekday in grey, the
 // quest log's highlight bar on hover and on the active pick.
 .date-shortcuts--list {
 	display: flex;
@@ -131,16 +114,9 @@ function confirmShortcut(date: Date) {
 		}
 	}
 
-	.date-shortcuts__icon {
-		inline-size: 1rem;
-		text-align: center;
-		font-size: .8rem;
-		color: var(--wow-gold);
-	}
-
 	.date-shortcuts__weekday {
 		margin-inline-start: auto;
-		color: var(--wow-header);
+		color: var(--wow-gray);
 		font-size: .8rem;
 		text-transform: capitalize;
 	}
@@ -173,10 +149,6 @@ function confirmShortcut(date: Date) {
 			@include wow-button-texture('down');
 			color: var(--wow-white);
 		}
-	}
-
-	.date-shortcuts__icon {
-		font-size: .72rem;
 	}
 }
 </style>

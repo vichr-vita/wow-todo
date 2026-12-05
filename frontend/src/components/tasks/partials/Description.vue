@@ -21,7 +21,6 @@
 					class="is-small has-text-success"
 					aria-hidden="true"
 				>
-					<Icon icon="check" />
 					{{ $t('misc.saved') }}
 				</span>
 			</CustomTransition>
@@ -45,7 +44,7 @@
 			:project-id="modelValue.project_id"
 			:storage-key="descriptionStorageKey"
 			@update:modelValue="saveWithDelay"
-			@save="save"
+			@save="saveFromEditor"
 		/>
 	</div>
 </template>
@@ -64,6 +63,7 @@ import {generateAttachmentUrl} from '@/helpers/attachments'
 import type {Task as ITask} from '@/client/generated'
 import {useUploadAttachmentsMutation} from '@/client/queries/attachments'
 import {useUpdateTaskMutation} from '@/client/queries/taskMutations'
+import {playSound} from '@/helpers/wowSound'
 
 const props = defineProps<{
 	modelValue: ITask,
@@ -191,6 +191,15 @@ onBeforeUnmount(async () => {
 })
 
 onBeforeRouteLeave(() => save())
+
+// The editor's Save button and its save shortcut: the one place a description save
+// is the user's own action, so only it plays the quest update sound.
+function saveFromEditor() {
+	if (hasChanges.value) {
+		playSound('quest-update')
+	}
+	return save()
+}
 
 async function save() {
 	if (!hasChanges.value) {

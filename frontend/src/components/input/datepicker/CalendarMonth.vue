@@ -467,23 +467,27 @@ function onKeydown(event: KeyboardEvent) {
 		color: var(--wow-gray);
 	}
 
+	// Today prints in gold (GameFontNormal) among the white days, without a box.
 	&.is-today {
-		border-color: rgba(255, 209, 0, .7);
 		color: var(--wow-gold);
 	}
 
-	&:hover:not(:disabled) {
+	// Keyboard focus shows the same highlight bar as the pointer, with the number in gold.
+	&:hover:not(:disabled),
+	&:focus-visible {
 		// The game tints this grey texture with the row's colour; multiply does the same here.
 		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat var(--wow-gold);
 		background-blend-mode: multiply;
+		outline: none;
 	}
 
 	&:focus-visible {
-		outline: 1px solid var(--wow-gold);
+		color: var(--wow-gold);
 	}
 
 	.is-selected &,
-	.is-selected &:hover {
+	.is-selected &:hover,
+	.is-selected &:focus-visible {
 		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
 		color: var(--wow-white);
 	}

@@ -30,12 +30,12 @@
 						>
 							<span
 								:key="`item${key}`"
-								class="tag mis-2 mbs-2"
+								class="tag selected-item"
 							>
 								{{ label !== '' ? item[label] : item }}
 								<BaseButton
 									v-if="!disabled"
-									class="delete is-small"
+									class="close-mark"
 									:aria-label="$t('input.multiselect.removeItem')"
 									@click="() => remove(item)"
 								/>
@@ -69,14 +69,12 @@
 					@keydown.esc="handleEscape"
 					@focus="handleFocus"
 				>
-				<BaseButton 
+				<BaseButton
 					v-if="removalAvailable && !disabled"
-					class="removal-button"
+					class="removal-button close-mark"
 					:aria-label="$t('input.multiselect.clear')"
 					@click="resetSelectedValue"
-				>
-					<Icon icon="times" />
-				</BaseButton>
+				/>
 			</div>
 		</div>
 
@@ -133,10 +131,6 @@
 					@click.prevent.stop="create"
 				>
 					<span>
-						<Icon
-							icon="plus"
-							class="create-icon"
-						/>
 						<slot
 							name="createOption"
 							:query="query"
@@ -194,7 +188,6 @@ import {useDelayedLoading} from '@/composables/useDelayedLoading'
 
 import BaseButton from '@/components/base/BaseButton.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
-import Icon from '@/components/misc/Icon'
 
 const props = withDefaults(defineProps<{
 	/** The object with the value, updated every time an entry is selected */
@@ -741,6 +734,8 @@ function focus() {
 // The result list drops down as a tooltip box, like the game's drop-down menus.
 .search-results {
 	@include wow-tooltip;
+	background: rgb(10, 10, 22) padding-box;
+	padding-block: wow-px(3);
 	max-block-size: 50vh;
 	overflow: hidden auto;
 	position: fixed;
@@ -760,7 +755,9 @@ function focus() {
 	text-transform: none;
 	font-family: $wow-font;
 	font-weight: normal;
-	padding: .35rem .5rem;
+	padding: 0 .75rem;
+	min-block-size: wow-px(16);
+	line-height: wow-px(16);
 	border: none;
 	cursor: pointer;
 	color: var(--wow-white);
@@ -792,10 +789,10 @@ function focus() {
 }
 
 .search-result {
+	display: block;
 	white-space: nowrap;
 	text-overflow: ellipsis;
 	overflow: hidden;
-	padding: .5rem .75rem;
 }
 
 
@@ -822,10 +819,38 @@ function focus() {
 	font-size: .85rem;
 }
 
-.create-icon {
-	color: var(--success);
-	margin-inline-end: .25rem;
-	font-size: .75rem;
+// Selected entries print as plain white text, each with a frame's small red close button.
+.tag.selected-item {
+	display: inline-flex;
+	align-items: center;
+	gap: .2rem;
+	block-size: auto;
+	margin: .2rem .35rem .2rem 0;
+	padding: 0;
+	background: none;
+	font-size: inherit;
+	@include wow-text-highlight;
+	white-space: nowrap;
+}
+
+.close-mark {
+	flex: 0 0 auto;
+	inline-size: wow-px(14);
+	block-size: wow-px(14);
+	background: url('#{$wow-textures}/ui/close-up.png') center / 100% 100% no-repeat;
+
+	&:hover {
+		filter: brightness(1.3);
+	}
+
+	&:active {
+		background-image: url('#{$wow-textures}/ui/close-down.png');
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+		outline-offset: 1px;
+	}
 }
 
 .has-removal-button {
@@ -835,6 +860,7 @@ function focus() {
 .removal-button {
 	position: absolute;
 	inset-inline-end: .5rem;
-	color: var(--danger);
+	inset-block-start: 50%;
+	transform: translateY(-50%);
 }
 </style>

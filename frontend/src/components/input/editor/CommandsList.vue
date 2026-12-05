@@ -1,5 +1,11 @@
 <template>
 	<div class="items">
+		<p
+			class="items__title"
+			aria-hidden="true"
+		>
+			{{ $t('input.editor.format') }}
+		</p>
 		<template v-if="items.length">
 			<button
 				v-for="(item, index) in items"
@@ -8,18 +14,14 @@
 				:class="{ 'is-selected': index === selectedIndex }"
 				@click="selectItem(index)"
 			>
-				<Icon :icon="item.icon" />
-				<div class="description">
-					<p>{{ item.title }}</p>
-					<p>{{ item.description }}</p>
-				</div>
+				{{ item.title }}
 			</button>
 		</template>
 		<div
 			v-else
-			class="item"
+			class="item no-results"
 		>
-			No result
+			{{ $t('input.editor.noCommand') }}
 		</div>
 	</div>
 </template>
@@ -27,12 +29,11 @@
 <script lang="ts">
 /* eslint-disable vue/component-api-style */
 import type {PropType} from 'vue'
-import type {IconProp} from '@fortawesome/fontawesome-svg-core'
 
+// The `/` command list: a Classic drop-down menu of the formatting commands,
+// filtered by what follows the slash and driven by the arrow keys and Enter.
 interface CommandItem {
-	icon: IconProp
 	title: string
-	description: string
 	command: () => void
 }
 
@@ -108,30 +109,41 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-// The slash menu is a Classic dropdown list: a tooltip box with white rows, gold icons
-// and the highlight bar on the selected row.
+// A UIDropDownMenu: tooltip box, gold title row, white entries a button high,
+// the highlight bar on the selected entry.
 .items {
-	padding: 0.2rem;
+	padding: wow-px(4) wow-px(2);
 	position: relative;
 	@include wow-tooltip;
-	background: rgba(10, 10, 22, .97) padding-box;
+	background: rgb(10, 10, 22) padding-box;
 	color: var(--wow-white);
 	font-family: $wow-font;
 	text-shadow: 1px 1px 0 #000000;
-	font-size: 0.9rem;
+	font-size: .85rem;
+	min-inline-size: 10rem;
+}
+
+.items__title,
+.item {
+	margin: 0;
+	padding: 0 1rem 0 .75rem;
+	line-height: wow-px(16);
+}
+
+.items__title {
+	@include wow-text-gold;
 }
 
 .item {
-	display: flex;
-	align-items: center;
-	margin: 0;
+	display: block;
 	inline-size: 100%;
 	text-align: start;
 	background: transparent;
 	border-radius: 0;
 	border: 0;
-	padding: 0.2rem 0.4rem;
 	color: inherit;
+	font-family: inherit;
+	font-size: inherit;
 	cursor: pointer;
 
 	&.is-selected {
@@ -144,27 +156,9 @@ export default {
 		background-blend-mode: multiply;
 	}
 
-	> svg {
-		box-sizing: border-box;
-		inline-size: 2rem;
-		block-size: 2rem;
-		border: 1px solid var(--wow-metal);
-		background: rgba(0, 0, 0, .5);
-		padding: .5rem;
-		margin-inline-end: .5rem;
-		color: var(--wow-gold);
-	}
-}
-
-.description {
-	display: flex;
-	flex-direction: column;
-	font-size: .9rem;
-	color: var(--wow-white);
-
-	p:last-child {
-		font-size: .75rem;
-		color: var(--wow-header);
+	&.no-results {
+		color: var(--wow-gray);
+		cursor: default;
 	}
 }
 </style>

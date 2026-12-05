@@ -793,7 +793,7 @@ test.describe('Task', () => {
 				const picker = page.locator('.task-view .property-labels .multiselect')
 				const input = picker.getByRole('combobox')
 				await input.pressSequentially('nixos')
-				await expect(picker.getByRole('option', {name: 'nixos Click or press enter to select'})).toBeVisible()
+				await expect(picker.getByRole('option', {name: 'nixos Select'})).toBeVisible()
 
 				// Replace the query without keyup so Enter must refresh the previous search results.
 				await input.fill(query)
