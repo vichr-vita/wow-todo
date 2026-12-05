@@ -8,6 +8,7 @@
 			<BaseButton
 				class="trigger-button"
 				:aria-expanded="showNotifications"
+				:data-sound="showNotifications ? 'menu-close' : 'menu-open'"
 				@click.stop="showNotifications = !showNotifications"
 			>
 				<span class="is-sr-only">{{ $t('notification.title') }}</span>
@@ -194,6 +195,8 @@ function clearAll() { clearMutation.mutate() }
 </script>
 
 <style lang="scss" scoped>
+// The notification list is a Classic tooltip box: gold title, white lines, grey
+// timestamps and the gold highlight bar under the hovered line.
 .notifications {
 	display: flex;
 
@@ -206,54 +209,55 @@ function clearAll() { clearMutation.mutate() }
 		position: absolute;
 		inset-block-start: 1rem;
 		inset-inline-end: .5rem;
-		inline-size: .75rem;
-		block-size: .75rem;
-
-		background: var(--primary);
+		inline-size: .6rem;
+		block-size: .6rem;
+		background: var(--wow-gold);
 		border-radius: 100%;
-		border: 2px solid var(--white);
+		box-shadow: 0 0 0 1px #000000;
 	}
 
 	.notifications-list {
+		@include wow-tooltip;
+		// Nearly opaque so the page behind does not show through the lines.
+		background: rgba(10, 10, 22, .97) padding-box;
 		position: absolute;
+		z-index: 10;
 		inset-inline-end: 1rem;
-		inset-block-start: calc(100% + 1rem);
+		inset-block-start: calc(100% + .5rem);
 		max-block-size: 400px;
 		overflow-y: auto;
-
-		background: var(--white);
 		inline-size: 350px;
 		max-inline-size: calc(100vw - 2rem);
-		padding: .75rem .25rem;
-		border-radius: $radius;
-		box-shadow: var(--shadow-sm);
+		padding: .25rem .25rem .5rem;
+		color: var(--wow-white);
 		font-size: .85rem;
+		text-shadow: 1px 1px 0 #000000;
 
 		@media screen and (max-width: $tablet) {
 			max-block-size: calc(100vh - 1rem - #{$navbar-height});
 		}
 
 		.head {
-			font-family: $vikunja-font;
-			font-size: 1rem;
-			padding: .5rem;
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
+			padding: .35rem .5rem;
+			color: var(--wow-gold);
+			font-family: $wow-font;
+			font-size: 1rem;
 
 			.actions {
 				display: flex;
 				align-items: center;
-				gap: .5rem;
+				gap: .75rem;
 			}
 
 			.action-link {
-				color: var(--grey-500);
-				transition: color $transition;
+				color: var(--wow-gold);
 
 				&:hover,
-				&:focus {
-					color: var(--primary);
+				&:focus-visible {
+					color: var(--wow-white);
 				}
 			}
 		}
@@ -261,23 +265,23 @@ function clearAll() { clearMutation.mutate() }
 		.single-notification {
 			display: flex;
 			align-items: center;
-			padding: 0.25rem 0;
-
-			transition: background-color $transition;
+			padding: .25rem 0;
 
 			&.is-clickable {
 				cursor: pointer;
 			}
 
+			// The bar is drawn additively in the game, so it only tints the dark box.
 			&:hover {
-				background: var(--grey-100);
-				border-radius: $radius;
+				background:
+					linear-gradient(rgba(0, 0, 0, .55), rgba(0, 0, 0, .55)),
+					url('#{$wow-textures}/friendsframe/ui-friendsframe-highlightbar.png') center / 100% 100% no-repeat;
 			}
 
 			.read-indicator {
 				inline-size: .35rem;
 				block-size: .35rem;
-				background: var(--primary);
+				background: var(--wow-gold);
 				border-radius: 100%;
 				margin: 0 .5rem;
 				flex-shrink: 0;
@@ -293,10 +297,6 @@ function clearAll() { clearMutation.mutate() }
 				inline-size: auto;
 				margin: 0 .5rem;
 
-				span {
-					font-family: $family-sans-serif;
-				}
-
 				.avatar {
 					block-size: 16px;
 				}
@@ -306,8 +306,19 @@ function clearAll() { clearMutation.mutate() }
 				}
 			}
 
+			.detail {
+				min-inline-size: 0;
+				overflow-wrap: anywhere;
+
+				.has-text-weight-bold {
+					color: var(--wow-gold);
+					font-weight: 400 !important;
+				}
+			}
+
 			.created {
-				color: var(--grey-400);
+				color: var(--wow-gray);
+				font-size: .9em;
 			}
 
 			&:last-child {
@@ -315,16 +326,17 @@ function clearAll() { clearMutation.mutate() }
 			}
 
 			a {
-				color: var(--grey-800);
+				color: var(--wow-gold);
 			}
 		}
 
 		.nothing {
+			padding: 1rem .5rem;
+			color: var(--wow-white);
 			text-align: center;
-			padding: 1rem 0;
-			color: var(--grey-500);
 
 			.explainer {
+				color: var(--wow-gray);
 				font-size: .75rem;
 			}
 		}

@@ -43,6 +43,7 @@ import {useTitle} from '@/composables/useTitle'
 import {useProjects} from '@/composables/useProjects'
 import {useGoBack} from '@/composables/useGoBack'
 import ProjectSearch from '@/components/tasks/partials/ProjectSearch.vue'
+import {playSound} from '@/helpers/wowSound'
 import {createProjectDraft, useCreateProjectMutation, type ProjectResponse} from '@/client/queries/projects'
 
 const props = defineProps<{
@@ -87,6 +88,7 @@ async function createProject() {
 
 	try {
 		const created = await createMutation.mutateAsync(project)
+		playSound('quest-log-open')
 		await router.push({name: 'project.index', params: {projectId: created.id}})
 	} finally {
 		isSubmitting.value = false

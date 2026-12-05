@@ -1,7 +1,7 @@
 <template>
 	<Card
 		class="is-fullwidth"
-		:title="$t('team.edit.title', {team: team.name})"
+		:title="$t('team.edit.info')"
 	>
 		<form @submit.prevent="save()">
 			<FormField
@@ -37,25 +37,19 @@
 				/>
 			</FormField>
 
-			<div class="field has-addons mbs-4">
-				<div class="control is-fullwidth">
-					<XButton
-						:loading="loading"
-						class="is-fullwidth"
-						type="submit"
-					>
-						{{ $t('misc.save') }}
-					</XButton>
-				</div>
-				<div class="control">
-					<XButton
-						:loading="loading"
-						danger
-						icon="trash-alt"
-						:aria-label="$t('team.edit.delete.header')"
-						@click="emit('delete')"
-					/>
-				</div>
+			<div class="form-buttons">
+				<XButton
+					:loading="loading"
+					@click="emit('delete')"
+				>
+					{{ $t('team.edit.delete.header') }}
+				</XButton>
+				<XButton
+					:loading="loading"
+					type="submit"
+				>
+					{{ $t('misc.save') }}
+				</XButton>
 			</div>
 		</form>
 	</Card>
@@ -93,3 +87,13 @@ function save() {
 }
 </script>
 
+<style lang="scss" scoped>
+// Disband at the left, Save at the right, like the guild control buttons.
+.form-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: .5rem;
+	margin-block-start: 1rem;
+}
+</style>

@@ -34,13 +34,6 @@
 					</div>
 				</div>
 				<template v-else>
-					<BaseButton
-						:aria-label="$t('misc.closeDialog')"
-						class="close d-print-none"
-						@click="$emit('close')"
-					>
-						<Icon icon="times" />
-					</BaseButton>
 					<div
 						class="modal-content"
 						:class="{
@@ -80,6 +73,14 @@
 							</div>
 						</slot>
 					</div>
+					<!-- After the content: an anchor has to precede the element positioned against it. -->
+					<BaseButton
+						:aria-label="$t('misc.closeDialog')"
+						class="close d-print-none"
+						@click="$emit('close')"
+					>
+						<Icon icon="times" />
+					</BaseButton>
 				</template>
 			</div>
 		</dialog>
@@ -555,6 +556,21 @@ $modal-width: 1024px;
 			inset-inline-end: $close-button-padding;
 			transform: none;
 		}
+	}
+}
+
+// The close box sits in the top right corner of the frame, as on every Classic window.
+// Browsers without anchor positioning keep it in the corner of the screen.
+.modal-content {
+	anchor-name: --modal-frame;
+}
+
+@supports (position-anchor: --modal-frame) {
+	.close:not(.fullscreen .close) {
+		position-anchor: --modal-frame;
+		inset-block-start: calc(anchor(top) + #{wow-px(5)});
+		inset-inline-end: calc(anchor(right) + #{wow-px(5)});
+		transform: none;
 	}
 }
 

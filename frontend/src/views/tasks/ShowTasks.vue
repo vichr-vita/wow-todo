@@ -1,11 +1,49 @@
 <template>
-	<div
+	<QuestLogFrame
 		v-cy="'showTasks'"
-		class="is-max-width-desktop has-text-start"
+		:title="frameTitle"
+		class="show-tasks-frame"
 	>
-		<h2 class="mbe-2 title">
-			{{ pageTitle }}
-		</h2>
+		<template #controls>
+			<span class="quest-count">
+				<span class="quest-count__label">{{ $t('task.show.countLabel') }}</span>
+				{{ tasks?.length ?? 0 }}
+			</span>
+			<template v-if="!showAll">
+				<DatepickerWithRange
+					:model-value="{dateFrom: dateFrom ?? null, dateTo: dateTo ?? null}"
+					@update:modelValue="setDate"
+				>
+					<template #trigger="{toggle}">
+						<button
+							type="button"
+							class="range-dropdown"
+							:aria-label="$t('task.show.select')"
+							@click.prevent.stop="toggle()"
+						>
+							<span class="range-dropdown__text">{{ rangeText }}</span>
+							<span
+								class="range-dropdown__arrow"
+								aria-hidden="true"
+							/>
+						</button>
+					</template>
+				</DatepickerWithRange>
+				<FancyCheckbox
+					:model-value="showNulls"
+					@update:modelValue="setShowNulls"
+				>
+					{{ $t('task.show.noDates') }}
+				</FancyCheckbox>
+				<FancyCheckbox
+					:model-value="showOverdue"
+					@update:modelValue="setShowOverdue"
+				>
+					{{ $t('task.show.overdue') }}
+				</FancyCheckbox>
+			</template>
+		</template>
+
 		<Message
 			v-if="filteredLabels.length > 0"
 			class="label-filter-info mbe-2"
@@ -38,93 +76,87 @@
 		>
 			{{ $t('task.show.savedFilterIgnored') }}
 		</Message>
-		<p
-			v-if="!showAll"
-			class="show-tasks-options"
-		>
-			<DatepickerWithRange
-				:model-value="{dateFrom: dateFrom ?? null, dateTo: dateTo ?? null}"
-				@update:modelValue="setDate"
-			>
-				<template #trigger="{toggle}">
-					<XButton
-						variant="primary"
-						:shadow="false"
-						class="mbe-2"
-						@click.prevent.stop="toggle()"
-					>
-						{{ $t('task.show.select') }}
-					</XButton>
-				</template>
-			</DatepickerWithRange>
-			<FancyCheckbox
-				:model-value="showNulls"
-				class="mie-2"
-				@update:modelValue="setShowNulls"
-			>
-				{{ $t('task.show.noDates') }}
-			</FancyCheckbox>
-			<FancyCheckbox
-				:model-value="showOverdue"
-				@update:modelValue="setShowOverdue"
-			>
-				{{ $t('task.show.overdue') }}
-			</FancyCheckbox>
-		</p>
-		<template v-if="!loading && (!tasks || tasks.length === 0) && showNothingToDo">
-			<h3 class="has-text-centered mbs-6">
-				{{ $t('task.show.noTasks') }}
-			</h3>
-			<LlamaCool class="llama-cool" />
-		</template>
 
-		<Card
+		<div
 			v-if="hasTasks"
-			:padding="false"
-			class="has-overflow"
-			:has-content="false"
-			:loading="loading"
+			class="quest-list loader-container"
+			:class="{'is-loading': showLoading}"
 		>
-			<ul class="p-2 tasks">
-				<li
-					v-for="task in tasks"
-					:key="task.id"
+			<section
+				v-for="group in taskGroups"
+				:key="group.key"
+				class="quest-group"
+			>
+				<h3 class="quest-group__header">
+					<button
+						type="button"
+						class="quest-group__toggle"
+						:aria-expanded="!collapsedGroups.has(group.key)"
+						@click="toggleGroup(group.key)"
+					>
+						<span
+							class="quest-group__icon"
+							:class="{'is-collapsed': collapsedGroups.has(group.key)}"
+							aria-hidden="true"
+						/>
+						{{ group.label }}
+					</button>
+				</h3>
+				<ul
+					v-show="!collapsedGroups.has(group.key)"
+					class="tasks"
 				>
-					<SingleTaskInProject
-						:show-project="true"
-						:the-task="task"
-						:can-mark-as-done="(projectList.projects[task.project_id]?.max_permission ?? 0) > PERMISSIONS.READ"
-						@taskUpdated="updateTasks"
-					/>
-				</li>
-			</ul>
-		</Card>
+					<li
+						v-for="task in group.tasks"
+						:key="task.id"
+					>
+						<SingleTaskInProject
+							:show-project="true"
+							:the-task="task"
+							:can-mark-as-done="(projectList.projects[task.project_id]?.max_permission ?? 0) > PERMISSIONS.READ"
+							@taskUpdated="updateTasks"
+						/>
+					</li>
+				</ul>
+			</section>
+		</div>
+		<div
+			v-else-if="!loading && showNothingToDo"
+			class="no-quests"
+		>
+			<p>{{ $t('task.show.noTasks') }}</p>
+			<XButton @click="baseStore.setQuickActionsActive(true)">
+				{{ $t('task.show.acceptQuest') }}
+			</XButton>
+		</div>
 		<div
 			v-else
 			:class="{ 'is-loading': showLoading}"
 			class="spinner"
 		/>
-	</div>
+	</QuestLogFrame>
 </template>
 
 <script setup lang="ts">
-import {computed, ref, watch, watchEffect} from 'vue'
+import {computed, ref, shallowReactive, watch, watchEffect} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {useI18n} from 'vue-i18n'
 
 import {formatDate} from '@/helpers/time/formatDate'
+import {parseDateOrNull} from '@/helpers/parseDateOrNull'
 import {setTitle} from '@/helpers/setTitle'
 
 import BaseButton from '@/components/base/BaseButton.vue'
 import Icon from '@/components/misc/Icon'
 import Message from '@/components/misc/Message.vue'
+import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 import FancyCheckbox from '@/components/input/FancyCheckbox.vue'
 import SingleTaskInProject from '@/components/tasks/partials/SingleTaskInProject.vue'
 import DatepickerWithRange from '@/components/date/DatepickerWithRange.vue'
 import XLabel from '@/components/tasks/partials/Label.vue'
 import {DATE_RANGES} from '@/components/date/dateRanges'
-import LlamaCool from '@/assets/llama-cool.svg?component'
 import {useAuthStore} from '@/stores/auth'
+import {useBaseStore} from '@/stores/base'
 import {useProjects} from '@/composables/useProjects'
 import {useLabels} from '@/composables/useLabels'
 import type {TaskFilterParams} from '@/client/queries/tasks'
@@ -153,6 +185,7 @@ const emit = defineEmits<{
 }>()
 
 const authStore = useAuthStore()
+const baseStore = useBaseStore()
 const projectList = useProjects()
 const {getLabelById} = useLabels()
 
@@ -188,13 +221,19 @@ const savedFilterIgnored = computed(() => {
 		&& typeof projectList.projects[filterIdUsedOnOverview.value] !== 'undefined'
 })
 
-const pageTitle = computed(() => {
+const predefinedRangeTitle = computed(() => {
 	// We need to define "key" because it is the first parameter in the array and we need the second
 	const predefinedRange = Object.entries(DATE_RANGES)
 		.find(([, value]) => props.dateFrom === value[0] && props.dateTo === value[1])
 		?.[0]
-	if (typeof predefinedRange !== 'undefined') {
-		return t(`input.datepickerRange.ranges.${predefinedRange}`)
+	return typeof predefinedRange === 'undefined'
+		? null
+		: t(`input.datepickerRange.ranges.${predefinedRange}`)
+})
+
+const pageTitle = computed(() => {
+	if (predefinedRangeTitle.value !== null) {
+		return predefinedRangeTitle.value
 	}
 
 	return showAll.value
@@ -204,7 +243,63 @@ const pageTitle = computed(() => {
 			until: formatDate(props.dateTo, 'LL'),
 		})
 })
+// The frame title stays short so it fits the title bar; the full range is in the dropdown.
+const frameTitle = computed(() => {
+	if (showAll.value) {
+		return t('task.show.titleCurrent')
+	}
+	return predefinedRangeTitle.value ?? t('navigation.upcoming')
+})
+
+const rangeText = computed(() => predefinedRangeTitle.value ?? t('input.datepickerRange.fromto', {
+	from: formatDate(props.dateFrom, 'll'),
+	to: formatDate(props.dateTo, 'll'),
+}))
+
 const hasTasks = computed(() => tasks.value && tasks.value.length > 0)
+
+// Quests grouped under one header row per due day, like the zone headers of the quest log.
+// The list arrives sorted by due date, so groups keep the order of their first quest.
+const taskGroups = computed(() => {
+	const startOfToday = new Date()
+	startOfToday.setHours(0, 0, 0, 0)
+	const dayLength = 24 * 60 * 60 * 1000
+	const groups = new Map<string, {key: string, label: string, tasks: NonNullable<typeof tasks.value>}>()
+
+	for (const task of tasks.value ?? []) {
+		const due = parseDateOrNull(task.due_date)
+		let key = 'none'
+		let label = t('task.show.noDeadline')
+		if (due !== null && due < startOfToday) {
+			key = 'overdue'
+			label = t('task.detail.overdue')
+		} else if (due !== null) {
+			const day = Math.floor((due.getTime() - startOfToday.getTime()) / dayLength)
+			key = `day-${day}`
+			label = day === 0
+				? t('input.datepickerRange.ranges.today')
+				: day === 1
+					? t('input.datepickerRange.ranges.tomorrow')
+					: formatDate(due, 'dddd, ll')
+		}
+
+		const group = groups.get(key) ?? {key, label, tasks: []}
+		group.tasks.push(task)
+		groups.set(key, group)
+	}
+
+	return [...groups.values()]
+})
+
+const collapsedGroups = shallowReactive(new Set<string>())
+
+function toggleGroup(key: string) {
+	if (collapsedGroups.has(key)) {
+		collapsedGroups.delete(key)
+	} else {
+		collapsedGroups.add(key)
+	}
+}
 const userAuthenticated = computed(() => authStore.authenticated)
 const loading = taskQuery.isFetching
 const showLoading = useDelayedLoading(loading)
@@ -319,19 +414,128 @@ watchEffect(() => setTitle(pageTitle.value))
 </script>
 
 <style lang="scss" scoped>
+.show-tasks-frame {
+	margin-inline: auto;
+	max-inline-size: 60rem;
+}
+
+// "Quests: 12" in the small dark counter box above the list.
+.quest-count {
+	@include wow-tooltip;
+	@include wow-text-highlight;
+	padding: 0 .5rem;
+	line-height: 1.6;
+	white-space: nowrap;
+}
+
+.quest-count__label {
+	color: var(--wow-gold);
+}
+
+// The Classic dropdown: a dark box with the value and the round arrow button.
+.range-dropdown {
+	@include wow-text-highlight;
+	display: inline-flex;
+	align-items: center;
+	gap: .25rem;
+	min-block-size: wow-px(24);
+	padding: 0 0 0 wow-px(10);
+	border: wow-px(4) solid transparent;
+	border-image: url('#{$wow-textures}/ui/dropdown.png') 12 fill stretch;
+	background: none;
+	font-family: $wow-font;
+	font-size: inherit;
+	cursor: pointer;
+
+	&:hover .range-dropdown__arrow {
+		filter: brightness(1.35);
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+	}
+
+	@at-root .no-wow-assets & {
+		border: 1px solid var(--wow-metal);
+		border-image: none;
+	}
+}
+
+.range-dropdown__arrow {
+	flex: none;
+	inline-size: wow-px(22);
+	block-size: wow-px(22);
+	background: url('#{$wow-textures}/ui/scroll-down-up.png') center / 100% 100% no-repeat;
+}
+
+.quest-list {
+	min-block-size: wow-px(40);
+}
+
+.quest-group + .quest-group {
+	margin-block-start: wow-px(2);
+}
+
+// The grey zone header row with its red minus button.
+.quest-group__header {
+	margin: 0;
+	font-size: inherit;
+	font-weight: 400;
+}
+
+.quest-group__toggle {
+	display: flex;
+	align-items: center;
+	gap: wow-px(4);
+	inline-size: 100%;
+	padding: wow-px(1) wow-px(2);
+	border: 0;
+	background: none;
+	color: var(--wow-header);
+	font-family: $wow-font;
+	font-size: var(--wow-font-size);
+	text-align: start;
+	text-shadow: 1px 1px 0 #000000;
+	cursor: pointer;
+
+	&:hover,
+	&:focus-visible {
+		color: var(--wow-white);
+		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat;
+	}
+}
+
+.quest-group__icon {
+	flex: none;
+	inline-size: wow-px(16);
+	block-size: wow-px(16);
+	background: url('#{$wow-textures}/buttons/ui-minusbutton-up.png') center / contain no-repeat;
+
+	&.is-collapsed {
+		background-image: url('#{$wow-textures}/buttons/ui-plusbutton-up.png');
+	}
+}
+
 .tasks {
 	list-style: none;
 	margin: 0;
+	padding-inline-start: wow-px(12);
 }
 
-.show-tasks-options {
+// The empty quest log: one line of text and the button for the first quest.
+.no-quests {
 	display: flex;
 	flex-direction: column;
-}
+	align-items: center;
+	gap: 1rem;
+	padding-block: wow-px(24);
+	color: var(--wow-white);
+	text-align: center;
+	text-shadow: 1px 1px 0 #000000;
 
-.llama-cool {
-	margin: 3rem auto 0;
-	display: block;
+	p {
+		margin: 0;
+	}
 }
 
 .label-filter-info {

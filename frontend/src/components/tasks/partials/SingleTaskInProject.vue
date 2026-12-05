@@ -710,6 +710,38 @@ defineExpose({
 	}
 }
 
+// On a phone the row stacks: zone name, title with its tags, then the party, deadline and icons.
+// The checkbox stays level with the zone name.
+@media screen and (max-width: $tablet) {
+	.task:not(.is-quest-line) {
+		align-items: flex-start;
+		padding-block: .3em;
+
+		.tasktext > span:first-child {
+			display: block;
+		}
+
+		.tasktext .task-project {
+			display: block;
+			font-size: .85em;
+		}
+
+		.tasktext .dueDate:first-of-type,
+		.tasktext :deep(.assignees-list) {
+			margin-inline-start: 0;
+		}
+
+		// The overlapping avatars leave no room for the names the list shows on phones.
+		.tasktext :deep(.assignees-list .username) {
+			display: none;
+		}
+
+		.favorite {
+			align-self: center;
+		}
+	}
+}
+
 // The scoped default above outranks the global difficulty classes, so restate them.
 .task.wow-difficulty-trivial { color: var(--wow-difficulty-trivial); }
 .task.wow-difficulty-standard { color: var(--wow-difficulty-standard); }

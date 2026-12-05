@@ -1,48 +1,69 @@
 <template>
 	<div
-		class="content loader-container is-max-width-desktop"
+		class="loader-container guild-list"
 		:class="{ 'is-loading': loading}"
 	>
-		<XButton
-			:to="{name:'teams.create'}"
-			class="is-pulled-end"
-			icon="plus"
+		<QuestLogFrame
+			:title="$t('team.title')"
+			heading-level="h1"
+			portrait="/wow/textures/icons/inv_misc_tabardpvp_01.png"
 		>
-			{{ $t('team.create.title') }}
-		</XButton>
+			<table
+				v-if="teams.length > 0"
+				class="roster"
+			>
+				<thead>
+					<tr>
+						<th scope="col">
+							{{ $t('team.attributes.name') }}
+						</th>
+						<th
+							scope="col"
+							class="roster__count"
+						>
+							{{ $t('team.edit.members') }}
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr
+						v-for="team in teams"
+						:key="team.id"
+					>
+						<td>
+							<RouterLink
+								class="roster__link"
+								:to="{name: 'teams.edit', params: {id: team.id}}"
+							>
+								{{ team.name }}
+							</RouterLink>
+						</td>
+						<td class="roster__count">
+							{{ team.members?.length ?? '' }}
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			<p
+				v-else-if="!isFetching"
+				class="no-guilds"
+			>
+				{{ $t('team.noTeams') }}
+			</p>
+			<Pagination
+				:total-pages="totalPages"
+				:current-page="page"
+			/>
 
-		<h1>{{ $t('team.title') }}</h1>
-		<Card
-			v-if="teams.length > 0"
-			:padding="false"
-			:has-content="false"
-		>
-			<ul class="teams">
-				<li
-					v-for="team in teams"
-					:key="team.id"
+			<template #footer>
+				<XButton
+					:to="{name:'teams.create'}"
+					icon="plus"
 				>
-					<RouterLink :to="{name: 'teams.edit', params: {id: team.id}}">
-						<p>
-							{{ team.name }}
-						</p>
-					</RouterLink>
-				</li>
-			</ul>
-		</Card>
-		<p
-			v-else-if="!isFetching"
-			class="has-text-centered has-text-grey is-italic"
-		>
-			{{ $t('team.noTeams') }}
-			<RouterLink :to="{name: 'teams.create'}">
-				{{ $t('team.create.title') }}.
-			</RouterLink>
-		</p>
-		<Pagination
-			:total-pages="totalPages"
-			:current-page="page"
-		/>
+					{{ $t('team.create.title') }}
+				</XButton>
+			</template>
+		</QuestLogFrame>
 	</div>
 </template>
 
@@ -50,8 +71,8 @@
 import { useI18n } from 'vue-i18n'
 import {useRouteQuery} from '@vueuse/router'
 
-import Card from '@/components/misc/Card.vue'
 import Pagination from '@/components/misc/Pagination.vue'
+import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 import {normalizePageNumber} from '@/client/queries/pagination'
 import {useClampedPage} from '@/composables/useClampedPage'
 import {useTeamsPage} from '@/composables/useTeams'
@@ -69,32 +90,15 @@ const loading = useDelayedLoading(isFetching)
 </script>
 
 <style lang="scss" scoped>
-ul.teams {
-  padding: 0;
-  margin-block-start: 0;
-  margin-inline-start: 0;
-  border-radius: $radius;
-  overflow: hidden;
+.guild-list {
+	margin-inline: auto;
+	max-inline-size: 48rem;
+}
 
-  li {
-    list-style: none;
-    margin: 0;
-    border-block-end: 1px solid var(--grey-200);
-
-    a {
-      color: var(--text);
-      display: block;
-      padding: 0.5rem 1rem;
-      transition: background-color $transition;
-
-      &:hover {
-        background: var(--grey-100);
-      }
-    }
-  }
-
-  li:last-child {
-    border-block-end: none;
-  }
+.no-guilds {
+	padding-block: wow-px(24);
+	color: var(--wow-white);
+	text-align: center;
+	text-shadow: 1px 1px 0 #000000;
 }
 </style>

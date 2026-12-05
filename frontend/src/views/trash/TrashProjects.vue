@@ -20,11 +20,10 @@
 			ref="listElement"
 			tabindex="-1"
 		>
-			<Card
+			<div
 				v-if="items.length > 0"
-				:padding="false"
-				:has-content="false"
-				:loading="isFetching"
+				class="loader-container"
+				:class="{'is-loading': showListLoading}"
 			>
 				<ul class="trashed-projects">
 					<li
@@ -84,12 +83,12 @@
 						</ul>
 					</li>
 				</ul>
-			</Card>
+			</div>
 			<p
 				v-else-if="showEmptyState"
 				ref="emptyStateElement"
 				tabindex="-1"
-				class="has-text-centered has-text-grey is-italic"
+				class="trash-empty"
 			>
 				{{ $t('trash.noProjects') }}
 			</p>
@@ -133,7 +132,6 @@ import {computed, reactive} from 'vue'
 import {useQuery} from '@tanstack/vue-query'
 
 import BaseButton from '@/components/base/BaseButton.vue'
-import Card from '@/components/misc/Card.vue'
 import ColorBubble from '@/components/misc/ColorBubble.vue'
 import Modal from '@/components/misc/Modal.vue'
 import PaginationEmit from '@/components/misc/PaginationEmit.vue'
@@ -152,6 +150,7 @@ import {useDeletedLabel} from '@/composables/useDeletedLabel'
 import {useTrashList} from '@/composables/useTrashList'
 import {getHexColor} from '@/helpers/task'
 import {formatDateLong} from '@/helpers/time/formatDate'
+import {useDelayedLoading} from '@/composables/useDelayedLoading'
 
 const deletedLabel = useDeletedLabel({
 	unknown: 'trash.deleted',
@@ -188,6 +187,7 @@ const {
 	empty: useEmptyProjectTrashMutation(),
 })
 
+const showListLoading = useDelayedLoading(isFetching)
 const expanded = reactive(new Set<number>())
 function toggle(projectId: number) {
 	if (!expanded.delete(projectId)) {
@@ -200,7 +200,7 @@ function toggle(projectId: number) {
 .trashed-projects {
 	list-style: none;
 	margin: 0;
-	padding: .5rem;
+	padding: 0;
 }
 
 .trashed-project {
@@ -208,11 +208,14 @@ function toggle(projectId: number) {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: .5rem;
-	padding: .4rem;
-	border-radius: $radius;
+	padding: wow-px(1) wow-px(4);
+	color: var(--wow-gold);
+	text-shadow: 1px 1px 0 #000000;
 
-	&:hover {
-		background-color: var(--grey-100);
+	&:hover,
+	&:focus-within {
+		color: var(--wow-white);
+		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat;
 	}
 }
 
@@ -225,11 +228,11 @@ function toggle(projectId: number) {
 	display: inline-flex;
 	align-items: center;
 	gap: .25rem;
-	color: var(--grey-500);
-	font-size: .9rem;
+	color: var(--wow-header);
+	font-size: .9em;
 
 	&:hover {
-		color: var(--primary);
+		color: var(--wow-white);
 	}
 }
 
@@ -245,8 +248,8 @@ function toggle(projectId: number) {
 .trashed-project__meta {
 	margin-inline-start: auto;
 	padding-inline: .25rem .5rem;
-	color: var(--grey-500);
-	font-size: .85rem;
+	color: var(--wow-gray);
+	font-size: .85em;
 	white-space: nowrap;
 }
 
@@ -254,11 +257,18 @@ function toggle(projectId: number) {
 	list-style: none;
 	margin: 0 0 .5rem;
 	padding: 0 .4rem;
-	color: var(--grey-600);
-	font-size: .9rem;
+	color: var(--wow-header);
+	font-size: .9em;
 
 	li {
 		padding-block: .15rem;
 	}
+}
+
+.trash-empty {
+	padding-block: wow-px(24);
+	color: var(--wow-white);
+	text-align: center;
+	text-shadow: 1px 1px 0 #000000;
 }
 </style>

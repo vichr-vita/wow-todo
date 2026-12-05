@@ -47,6 +47,7 @@ import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import {useRouter} from 'vue-router'
 
 import {useConfigStore} from '@/stores/config'
+import {playSound} from '@/helpers/wowSound'
 
 defineOptions({name: 'NewTeam'})
 
@@ -91,6 +92,7 @@ async function createTeam() {
 	} finally {
 		isSubmitting.value = false
 	}
+	playSound('button')
 	router.push({
 		name: 'teams.edit',
 		params: { id: response.id },

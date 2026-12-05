@@ -1,13 +1,16 @@
 <template>
-	<div class="content has-text-centered">
-		<h1 v-if="salutation">
+	<div class="home">
+		<h1
+			v-if="salutation"
+			class="zone-text"
+		>
 			{{ salutation }}
 		</h1>
 
 		<Message
 			v-if="deletionScheduledAt !== null"
 			variant="danger"
-			class="mbe-4"
+			class="home-block mbe-4"
 		>
 			{{
 				$t('user.deletion.scheduled', {
@@ -20,29 +23,33 @@
 			</RouterLink>
 		</Message>
 		<AddTask
-			class="is-max-width-desktop"
+			class="home-block"
 			@tasksAdded="updateTaskKey"
 		/>
-		<ImportHint v-if="tasksLoaded" />
-		<div
-			v-if="authStore.settings.frontend_settings.show_last_viewed !== false && projectHistory.length > 0"
-			class="is-max-width-desktop has-text-start mbs-4"
-		>
-			<h2>{{ $t('home.lastViewed') }}</h2>
-			<ProjectCardGrid
-				v-cy="'projectCardGrid'"
-				:projects="projectHistory"
-				:show-even-number-of-projects="true"
-			/>
+		<div class="home-block import-hint">
+			<ImportHint v-if="tasksLoaded" />
 		</div>
-		<ShowTasks
-			v-if="projectList.hasProjects"
-			:key="showTasksKey"
-			:label-ids="labelIds"
-			class="show-tasks"
-			@tasksLoaded="tasksLoaded = true"
-			@clearLabelFilter="handleClearLabelFilter"
-		/>
+		<div class="home-windows">
+			<ShowTasks
+				v-if="projectList.hasProjects"
+				:key="showTasksKey"
+				:label-ids="labelIds"
+				class="show-tasks"
+				@tasksLoaded="tasksLoaded = true"
+				@clearLabelFilter="handleClearLabelFilter"
+			/>
+			<QuestLogFrame
+				v-if="authStore.settings.frontend_settings.show_last_viewed !== false && projectHistory.length > 0"
+				:title="$t('home.lastViewed')"
+				portrait="/wow/textures/icons/inv_misc_map_01.png"
+				class="recent-zones"
+			>
+				<ProjectCardGrid
+					v-cy="'projectCardGrid'"
+					:projects="projectHistory"
+				/>
+			</QuestLogFrame>
+		</div>
 	</div>
 </template>
 
@@ -51,6 +58,7 @@ import {ref, computed, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 
 import Message from '@/components/misc/Message.vue'
+import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 import ShowTasks from '@/views/tasks/ShowTasks.vue'
 import ProjectCardGrid from '@/components/project/partials/ProjectCardGrid.vue'
 import AddTask from '@/components/tasks/AddTask.vue'
@@ -129,7 +137,61 @@ function handleClearLabelFilter() {
 </script>
 
 <style scoped lang="scss">
-.show-tasks {
-	margin-block-start: 2rem;
+.home {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.home-block {
+	inline-size: 100%;
+	max-inline-size: 60rem;
+}
+
+// The quest log and the recently visited zones stand side by side on wide screens,
+// like two windows open in the game.
+.home-windows {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-items: start;
+	gap: 0 1rem;
+	inline-size: 100%;
+	max-inline-size: 60rem;
+	margin-block-start: wow-px(16);
+
+	@media screen and (min-width: $widescreen) {
+		&:has(.recent-zones) {
+			grid-template-columns: minmax(0, 1fr) 17rem;
+			max-inline-size: 80rem;
+		}
+	}
+}
+
+// Fill the grid cell; auto margins would shrink the frame to its content.
+.home-windows .show-tasks {
+	max-inline-size: none;
+	margin-inline: 0;
+}
+
+// Centre screen zone text, like "Discovered: Darnassus".
+.zone-text {
+	margin: wow-px(12) 0 wow-px(20);
+	color: var(--wow-gold);
+	font-family: $wow-font;
+	font-size: clamp(1.75rem, 4vw, 2.6rem);
+	font-weight: 400;
+	line-height: 1.15;
+	text-align: center;
+	text-shadow: 0 0 6px #000000, 2px 2px 3px #000000, -1px -1px 2px #000000;
+	text-wrap: balance;
+}
+
+.import-hint:empty {
+	display: none;
+}
+
+.import-hint {
+	margin-block: .5rem 1rem;
+	text-align: center;
 }
 </style>

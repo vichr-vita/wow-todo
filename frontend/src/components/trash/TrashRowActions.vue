@@ -57,23 +57,25 @@ const emit = defineEmits<{
 	gap: .25rem;
 }
 
+// Gold glyph buttons that brighten on hover, like the small buttons beside list rows.
 .trash-action {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	inline-size: 2rem;
 	block-size: 2rem;
-	border-radius: $radius;
-	color: var(--grey-500);
-	transition: color $transition, background-color $transition;
+	color: var(--wow-gold);
+	filter: drop-shadow(1px 1px 0 #000000);
+	transition: color $transition;
 
-	&:hover {
-		color: var(--primary);
-		background-color: var(--grey-200);
+	&:hover,
+	&:focus-visible {
+		color: var(--wow-white);
 	}
 
-	&--danger:hover {
-		color: var(--danger);
+	&--danger:hover,
+	&--danger:focus-visible {
+		color: var(--wow-red);
 	}
 }
 </style>

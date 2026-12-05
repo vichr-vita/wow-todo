@@ -471,9 +471,6 @@ const router = createRouter({
 		{
 			path: '/trash',
 			component: () => import('@/views/trash/TrashView.vue'),
-			meta: {
-				title: 'trash.title',
-			},
 			children: [
 				{
 					path: '',

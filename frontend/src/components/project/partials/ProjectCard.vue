@@ -1,15 +1,16 @@
 <template>
 	<div
 		class="project-card"
-		:class="{
-			'has-background': Boolean(blurHashUrl || background),
-			'is-light-background': backgroundIsLight,
-		}"
+		:class="{'is-archived': project.is_archived, 'has-color': Boolean(project.hex_color)}"
 		:style="{
-			'border-inline-start': project.hex_color ? `0.25rem solid ${project.hex_color}` : undefined,
-			'background-image': blurHashUrl ? `url(${blurHashUrl})` : undefined,
+			'--zone-art': `url(${blurHashUrl || defaultArt})`,
+			'--zone-color': project.hex_color ? `#${project.hex_color.replace('#', '')}` : undefined,
 		}"
 	>
+		<div
+			class="zone-art"
+			aria-hidden="true"
+		/>
 		<div
 			class="project-background background-fade-in"
 			:class="{'is-visible': background}"
@@ -17,7 +18,7 @@
 		/>
 		<span
 			v-if="project.is_archived"
-			class="is-archived"
+			class="archived-label"
 		>{{ $t('project.archived') }}</span>
 
 		<div
@@ -78,14 +79,17 @@ import {PERMISSIONS} from '@/constants/permissions'
 import {useProjectBackground} from '@/composables/useProjectBackground'
 import {getProjectTitle} from '@/helpers/getProjectTitle'
 import {htmlToPreviewText} from '@/helpers/htmlToPreviewText'
-import {blurHashIsLight} from '@/helpers/color/blurHashIsLight'
 
 const props = defineProps<{
 	project: ProjectResponse,
 }>()
 
 const {background, blurHashUrl} = useProjectBackground(() => props.project)
-const backgroundIsLight = computed(() => blurHashIsLight(props.project.background_blur_hash ?? ''))
+
+// Zones without an uploaded background get one of the Classic loading screen paintings,
+// picked by id so a zone keeps its painting.
+const ZONE_ART = ['easternkingdom', 'kalimdor', 'excavation', 'oldironforge', 'ruinsoflordaeron', 'zephrasisle', 'dalaran']
+const defaultArt = computed(() => `/wow/backgrounds/${ZONE_ART[Math.abs(props.project.id) % ZONE_ART.length]}.jpg`)
 
 const favoriteMutation = usePatchProjectFavoriteMutation()
 
@@ -113,124 +117,128 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 </script>
 
 <style lang="scss" scoped>
+// A zone is a stone plate from the dialog frames with the zone painting behind its
+// name in gold zone text. The project colour is the gem beside the name.
 .project-card {
-	--project-card-padding: 1rem;
-	background: var(--white);
-	padding: var(--project-card-padding);
-	border-radius: $radius;
-	box-shadow: var(--shadow-sm);
-	transition: box-shadow $transition;
+	@include wow-dialog;
 	position: relative;
-
+	isolation: isolate;
 	display: flex;
-	justify-content: space-between;
-	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	padding: .5rem;
+	container-type: size;
 
-	&:hover {
-		box-shadow: var(--shadow-md);
+	&:hover,
+	&:focus-within {
+		.project-title {
+			color: var(--wow-white);
+		}
+
+		.project-background {
+			filter: brightness(1.2);
+		}
 	}
 
-	&:active,
-	&:focus {
-		box-shadow: var(--shadow-xs) !important;
-	}
+	&.is-archived {
+		filter: grayscale(1) brightness(.7);
 
-	> * {
-		// so the elements are on top of the background
-		position: relative;
+		.project-title {
+			color: var(--wow-gray);
+		}
 	}
 }
 
-.has-background,
+.zone-art,
+.project-background,
+.project-button {
+	position: absolute;
+	inset: 0;
+}
+
+// The loading screen paintings carry black bands above and below the art, which
+// covers the middle 70% of their height: fit by height and let the sides overflow,
+// or on very wide plates fit by width so the bands fall outside.
+.zone-art {
+	z-index: -1;
+	background:
+		linear-gradient(rgba(0, 0, 0, .15), rgba(0, 0, 0, .55)),
+		var(--zone-art) center / auto 145% no-repeat,
+		var(--wow-surface);
+
+	@container (min-aspect-ratio: 254 / 100) {
+		background-size: auto, 100% auto, auto;
+	}
+}
+
 .project-background {
+	z-index: -1;
 	background-size: cover;
 	background-repeat: no-repeat;
 	background-position: center;
 }
 
-// Clip here instead of on the card so the settings dropdown can overflow it.
-.project-background {
-	border-radius: inherit;
-}
-
-.project-background,
-.project-button {
+.archived-label {
+	@include wow-text-highlight;
 	position: absolute;
-	inset-block-start: 0;
-	inset-inline-end: 0;
-	inset-block-end: 0;
-	inset-inline-start: 0;
-}
-
-.is-archived {
+	inset-block-start: .25rem;
+	inset-inline-start: .5rem;
 	font-size: .75rem;
-	float: inline-start;
+	pointer-events: none;
 }
 
 .project-title {
-	align-self: flex-end;
-	font-family: $vikunja-font;
-	font-weight: 400;
-	font-size: 1.5rem;
-	line-height: var(--title-line-height);
-	color: var(--text);
-	inline-size: 100%;
-	margin-block-end: 0;
-	max-block-size: calc(100% - (var(--project-card-padding) + 1rem)); // padding & height of the "is archived" badge
-	// The shadow filter stacks the title under .project-button; lift it so the shared icon gets hover.
 	z-index: 1;
+	inline-size: 100%;
+	color: var(--wow-gold);
+	font-family: $wow-font;
+	font-size: 1.35rem;
+	font-weight: 400;
+	line-height: 1.15;
+	text-align: center;
 	pointer-events: none;
+	// Not text-shadow on the clamped text: the clamp would clip it.
+	filter: drop-shadow(0 0 2px #000000) drop-shadow(1px 1px 1px #000000);
 }
 
 .project-title-text {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	word-break: break-word;
-	// Room for descenders; more would reveal the clamped 4th line.
 	padding-block-end: .25rem;
 	margin-block-end: -.25rem;
 
 	display: -webkit-box;
 	-webkit-line-clamp: 3;
 	-webkit-box-orient: vertical;
-}
 
-// Fixed colours, not theme variables: the image looks the same in both themes.
-.has-background {
-	--on-image-text: hsl(0 0% 100%);
-	// Chained drop-shadows compound, hence the light values.
-	--on-image-shadow:
-		drop-shadow(0 0 2px hsl(216.9 19.1% 26.7%))
-		drop-shadow(0 0 6px rgb(0 0 0 / .6));
-
-	&.is-light-background {
-		--on-image-text: hsl(220.9 39.3% 11%);
-		--on-image-shadow:
-			drop-shadow(0 0 2px hsl(0 0% 100%))
-			drop-shadow(0 0 6px rgb(255 255 255 / .7));
+	.has-color &::before {
+		content: '';
+		display: inline-block;
+		inline-size: .45em;
+		block-size: .45em;
+		margin-inline-end: .35em;
+		vertical-align: middle;
+		background: var(--zone-color);
+		box-shadow: 0 0 0 1px #000000;
+		transform: rotate(45deg);
 	}
 }
 
-// Not text-shadow: the clamp's overflow would clip it.
-.has-background .project-title,
-.has-background .is-archived,
-.has-background .favorite,
-.has-background :deep(.dropdown-trigger) {
-	filter: var(--on-image-shadow);
-	color: var(--on-image-text);
-}
-
-.has-background .shared-icon {
-	opacity: .8;
+.project-button {
+	z-index: 2;
 }
 
 .project-actions {
 	position: absolute;
-	inset-block-start: var(--project-card-padding);
-	inset-inline-end: var(--project-card-padding);
+	z-index: 3;
+	inset-block-start: .25rem;
+	inset-inline-end: .35rem;
 	display: flex;
 	align-items: center;
 	gap: .5rem;
+	color: var(--wow-white);
+	filter: drop-shadow(1px 1px 0 #000000);
 }
 
 .favorite,
@@ -239,18 +247,18 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 	opacity: 1;
 
 	&:hover {
-		color: var(--warning);
+		color: var(--wow-gold);
 	}
 
 	&.is-favorite {
 		display: inline-block;
 		opacity: 1;
-		color: var(--warning);
+		color: var(--wow-gold);
 	}
 }
 
 @media(hover: hover) and (pointer: fine) {
-	.project-card .favorite,
+	.project-card .favorite:not(.is-favorite),
 	.project-card .settings-dropdown {
 		opacity: 0;
 	}
@@ -264,13 +272,13 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 }
 
 .background-fade-in {
-  opacity: 0;
-  transition: opacity $transition;
-  transition-delay: $transition-duration * 2; // To fake an appearing background
+	opacity: 0;
+	transition: opacity $transition, filter $transition;
+	transition-delay: $transition-duration * 2; // To fake an appearing background
 
-  &.is-visible {
-    opacity: 1;
-  }
+	&.is-visible {
+		opacity: 1;
+	}
 }
 
 .title-tail {
@@ -281,11 +289,11 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 	pointer-events: auto;
 	margin-inline-start: .375rem;
 	font-size: .875rem;
-	opacity: .5;
+	opacity: .7;
 }
 
 .saved-filter-icon {
-	color: var(--grey-300);
+	color: var(--wow-gold);
 	font-size: .75em;
 }
 </style>
