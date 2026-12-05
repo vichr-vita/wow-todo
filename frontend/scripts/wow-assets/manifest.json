@@ -438,6 +438,8 @@
 		"mailframe/mailpopup-bottom",
 		"mailframe/mailpopup-divider",
 		"mailframe/ui-openmail-botleft",
+		"mailframe/mail-icon",
+		"mailframe/mailitemborder",
 		"timemanager/clockbackground",
 		"timemanager/clockborder",
 		"timemanager/globeicon",

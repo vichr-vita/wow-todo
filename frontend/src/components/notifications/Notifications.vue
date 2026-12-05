@@ -10,7 +10,7 @@
 				v-tooltip="$t('notification.title')"
 				class="trigger-button"
 				:aria-expanded="showNotifications"
-				:data-sound="showNotifications ? 'menu-close' : 'menu-open'"
+				:data-sound="showNotifications ? 'window-close' : 'window-open'"
 				@click.stop="showNotifications = !showNotifications"
 			>
 				<span class="is-sr-only">{{ $t('notification.title') }}</span>
@@ -29,90 +29,95 @@
 				class="notifications-list"
 				data-escape-popup
 			>
-				<div class="head">
-					<span>{{ $t('notification.title') }}</span>
-					<div class="actions">
-						<BaseButton
-							v-if="notifications.length > 0"
-							class="action-link"
-							@click="clearAll"
-						>
-							{{ $t('notification.clearAll') }}
-						</BaseButton>
+				<QuestLogFrame
+					:title="$t('notification.inbox')"
+					portrait="/wow/textures/mailframe/mail-icon.png"
+					emit-close
+					class="mail-frame"
+					@close="showNotifications = false"
+				>
+					<template #controls>
+						<span class="unread-count">
+							{{ $t('notification.unreadCount', {count: unreadNotifications}) }}
+						</span>
 						<BaseButton
 							v-tooltip="$t('notification.subscribeFeed')"
 							class="action-link"
-							:aria-label="$t('notification.subscribeFeed')"
 							:to="{name: 'user.settings.feeds'}"
 							@click="showNotifications = false"
 						>
 							{{ $t('notification.feed') }}
 						</BaseButton>
-					</div>
-				</div>
-				<div
-					v-for="n in notifications"
-					:key="n.id"
-					class="single-notification"
-					:class="{'is-clickable': n.route}"
-					@click="to(n)"
-				>
-					<div
-						class="read-indicator"
-						:class="{'read': n.read}"
-					>
-						<span class="is-sr-only">{{ n.read ? $t('notification.read') : $t('notification.unread') }}</span>
-					</div>
-					<User
-						v-if="n.doer"
-						:user="n.doer"
-						:show-username="false"
-						:avatar-size="16"
-					/>
-					<div class="detail">
-						<div>
-							<span
-								v-if="n.doer"
-								class="has-text-weight-bold mie-1"
-							>
-								{{ n.doerName }}
-							</span>
-							{{ n.text }}
-						</div>
-						<span
-							v-tooltip="formatDateLong(n.created)"
-							class="created"
+					</template>
+					<WowScrollArea class="letters">
+						<!-- Until the first fetch answers, an empty list would claim there is no mail. -->
+						<p
+							v-if="inbox.isPending.value"
+							class="checking"
 						>
-							{{ formatDisplayDate(n.created) }}
-						</span>
-					</div>
-				</div>
-				<XButton
-					v-if="inbox.hasNextPage.value"
-					variant="tertiary"
-					class="mbs-2 is-fullwidth"
-					:loading="inbox.isFetchingNextPage.value"
-					@click="inbox.fetchNextPage()"
-				>
-					{{ $t('notification.loadMore') }}
-				</XButton>
-				<XButton
-					v-if="notifications.length > 0 && unreadNotifications > 0"
-					variant="tertiary"
-					class="mbs-2 is-fullwidth"
-					@click="markAllRead"
-				>
-					{{ $t('notification.markAllRead') }}
-				</XButton>
-				<p
-					v-if="notifications.length === 0"
-					class="nothing"
-				>
-					{{ $t('notification.none') }}<br>
-					<span class="explainer">
-						{{ $t('notification.explainer') }}
-					</span>
-				</p>
+							{{ $t('notification.checking') }}
+						</p>
+						<div
+							v-for="n in notifications"
+							:key="n.id"
+							class="single-notification"
+							:class="{'is-clickable': n.route}"
+							@click="to(n)"
+						>
+							<div
+								class="read-indicator"
+								:class="{'read': n.read}"
+							>
+								<span class="is-sr-only">{{ n.read ? $t('notification.read') : $t('notification.unread') }}</span>
+							</div>
+							<div class="detail">
+								<div class="sender">
+									<span>{{ n.doer ? n.doerName : $t('notification.system') }}</span>
+									<span
+										v-tooltip="formatDateLong(n.created)"
+										class="created"
+									>
+										{{ formatDisplayDate(n.created) }}
+									</span>
+								</div>
+								<div class="subject">
+									{{ n.text }}
+								</div>
+							</div>
+						</div>
+						<p
+							v-if="!inbox.isPending.value && notifications.length === 0"
+							class="nothing"
+						>
+							{{ $t('notification.none') }}<br>
+							<span class="explainer">
+								{{ $t('notification.explainer') }}
+							</span>
+						</p>
+					</WowScrollArea>
+					<template #footer>
+						<XButton
+							v-if="unreadNotifications > 0"
+							@click="markAllRead"
+						>
+							{{ $t('notification.markAllRead') }}
+						</XButton>
+						<XButton
+							v-if="notifications.length > 0"
+							@click="clearAll"
+						>
+							{{ $t('notification.clearAll') }}
+						</XButton>
+						<XButton
+							v-if="inbox.hasNextPage.value"
+							class="is-end"
+							:loading="inbox.isFetchingNextPage.value"
+							@click="inbox.fetchNextPage()"
+						>
+							{{ $t('notification.loadMore') }}
+						</XButton>
+					</template>
+				</QuestLogFrame>
 			</div>
 		</CustomTransition>
 	</div>
@@ -132,7 +137,8 @@ import {notificationDoer, notificationRoute, notificationText} from '@/helpers/n
 import {parseDateOrNull} from '@/helpers/parseDateOrNull'
 import BaseButton from '@/components/base/BaseButton.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
-import User from '@/components/misc/User.vue'
+import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
+import WowScrollArea from '@/components/quest-log/WowScrollArea.vue'
 import {closeWhenClickedOutside} from '@/helpers/closeWhenClickedOutside'
 import {formatDateLong, formatDisplayDate} from '@/helpers/time/formatDate'
 import {getDisplayName} from '@/helpers/user'
@@ -194,7 +200,7 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
 		return
 	}
 	e.preventDefault()
-	playSound('menu-close')
+	playSound('window-close')
 	const hadFocus = popup.value?.contains(document.activeElement) ?? false
 	showNotifications.value = false
 	if (hadFocus) {
@@ -215,8 +221,9 @@ function clearAll() { clearMutation.mutate() }
 </script>
 
 <style lang="scss" scoped>
-// The mailbox opens as a Classic dialog frame: gold title over a divider, white lines,
-// grey timestamps and the gold highlight bar under the hovered line.
+// Mail opens as the Classic inbox: the portrait frame with the letters icon, a parchment
+// page with one letter per row (item slot, gold sender, white subject) and the red
+// buttons in the bottom row.
 .notifications {
 	display: flex;
 
@@ -235,135 +242,120 @@ function clearAll() { clearMutation.mutate() }
 		border-radius: 100%;
 		box-shadow: 0 0 0 1px #000000;
 	}
+}
 
-	.notifications-list {
-		@include wow-dialog;
-		position: absolute;
-		z-index: 10;
-		inset-inline-end: 1rem;
-		inset-block-start: calc(100% + .5rem);
-		max-block-size: 400px;
-		overflow-y: auto;
-		inline-size: 350px;
-		max-inline-size: calc(100vw - 2rem);
-		padding: .6rem .7rem .75rem;
+.notifications-list {
+	position: absolute;
+	z-index: 10;
+	inset-inline-end: .5rem;
+	inset-block-start: calc(100% + .25rem);
+	inline-size: wow-px(340);
+	max-inline-size: calc(100vw - 1rem);
+	text-shadow: 1px 1px 0 #000000;
+}
+
+.mail-frame {
+	margin: 0;
+}
+
+.unread-count {
+	@include wow-text-gold;
+}
+
+// A small link in the control band, like the links in a chat line.
+.action-link {
+	margin-inline-start: auto;
+	color: var(--wow-header);
+	font-size: .85em;
+
+	&:hover,
+	&:focus-visible {
 		color: var(--wow-white);
-		font-size: .85rem;
-		text-shadow: 1px 1px 0 #000000;
+	}
+}
 
-		@media screen and (max-width: $tablet) {
-			max-block-size: calc(100vh - 1rem - #{$navbar-height});
-		}
+// The parchment page, with the scroll bar out in the frame's channel (11-29 art pixels from
+// the right edge, while the body ends 36 from it). ui-mailframebg holds the page in its top
+// left 320x355 art pixels.
+.letters {
+	--bar-gap: #{wow-px(5)};
 
-		.head {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-			margin-block-end: .35rem;
-			padding: .2rem .5rem .55rem;
-			// The divider art fills the top quarter and the left three quarters of its texture; it is
-			// stretched so the art alone spans the row.
-			background: url('#{$wow-textures}/dialogframe/ui-dialogbox-divider.png') 0 calc(100% + #{wow-px(24)}) / 133% #{wow-px(32)} no-repeat;
-			color: var(--wow-gold);
-			font-family: $wow-font;
-			font-size: 1rem;
+	margin-inline-end: wow-px(-25);
+	color: var(--wow-white);
+	font-size: .85rem;
 
-			.actions {
-				display: flex;
-				align-items: center;
-				gap: .75rem;
-			}
+	:deep(.wow-scroll__viewport) {
+		max-block-size: min(#{wow-px(330)}, calc(100dvh - 12rem));
+		padding: wow-px(6) wow-px(4) wow-px(6) wow-px(6);
+		background: url('#{$wow-textures}/mailframe/ui-mailframebg.png') 0 0 / 160% 144.2% no-repeat;
+		overscroll-behavior: contain;
 
-			// Small text links, like the links in a chat line.
-			.action-link {
-				color: var(--wow-header);
-				font-size: .8rem;
-
-				&:hover,
-				&:focus-visible {
-					color: var(--wow-white);
-				}
-			}
-		}
-
-		.single-notification {
-			display: flex;
-			align-items: center;
-			padding: .25rem 0;
-
-			&.is-clickable {
-				cursor: pointer;
-			}
-
-			// The bar is drawn additively in the game, so it only tints the dark box.
-			&:hover {
-				background:
-					linear-gradient(rgba(0, 0, 0, .55), rgba(0, 0, 0, .55)),
-					url('#{$wow-textures}/friendsframe/ui-friendsframe-highlightbar.png') center / 100% 100% no-repeat;
-			}
-
-			.read-indicator {
-				inline-size: .35rem;
-				block-size: .35rem;
-				background: var(--wow-gold);
-				border-radius: 100%;
-				margin: 0 .5rem;
-				flex-shrink: 0;
-
-				&.read {
-					background: transparent;
-				}
-			}
-
-			.user {
-				display: inline-flex;
-				align-items: center;
-				inline-size: auto;
-				margin: 0 .5rem;
-
-				.avatar {
-					block-size: 16px;
-				}
-
-				img {
-					margin-inline-end: 0;
-				}
-			}
-
-			.detail {
-				min-inline-size: 0;
-				overflow-wrap: anywhere;
-
-				.has-text-weight-bold {
-					color: var(--wow-gold);
-					font-weight: 400 !important;
-				}
-			}
-
-			.created {
-				color: var(--wow-gray);
-				font-size: .9em;
-			}
-
-			&:last-child {
-				margin-block-end: .25rem;
-			}
-
-			a {
-				color: var(--wow-gold);
-			}
-		}
-
-		.nothing {
-			padding: 1rem .5rem;
-			color: var(--wow-white);
-			text-align: center;
-
-			.explainer {
-				color: var(--wow-gray);
-				font-size: .75rem;
-			}
+		@at-root .no-wow-assets & {
+			background: #a8803f;
 		}
 	}
+}
+
+.single-notification {
+	display: flex;
+	align-items: center;
+	gap: wow-px(6);
+	padding: wow-px(3) wow-px(2);
+	// The faint rule the game draws under each letter.
+	border-block-end: 1px solid rgba(60, 35, 10, .35);
+
+	&.is-clickable {
+		cursor: pointer;
+	}
+
+	&:hover {
+		background: url('#{$wow-textures}/friendsframe/ui-friendsframe-highlightbar.png') center / 100% 100% no-repeat;
+	}
+}
+
+// The letter's item slot: the slot from mailitemborder (its left 46x46 art pixels) with the
+// letter icon inside. A read letter keeps the empty slot's stamp.
+.read-indicator {
+	flex: 0 0 auto;
+	position: relative;
+	inline-size: wow-px(34);
+	block-size: wow-px(34);
+	background: url('#{$wow-textures}/mailframe/mailitemborder.png') 0 0 / 556.5% 139.1% no-repeat;
+
+	&:not(.read)::after {
+		content: '';
+		position: absolute;
+		inset: 12%;
+		background: url('#{$wow-textures}/icons/inv_letter_15.png') center / cover no-repeat;
+	}
+}
+
+.detail {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.sender {
+	@include wow-text-gold;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	column-gap: .5rem;
+}
+
+.created {
+	color: var(--wow-green);
+	font-size: .9em;
+}
+
+.checking,
+.nothing {
+	padding: 1rem .5rem;
+	text-align: center;
+}
+
+.explainer {
+	font-size: .8rem;
 }
 </style>

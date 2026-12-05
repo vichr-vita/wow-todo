@@ -2,6 +2,7 @@ import type {DatabaseNotification, User, Task, Project, Team} from '@/client/gen
 import type {RouteLocationRaw} from 'vue-router'
 import {getDisplayName} from '@/helpers/user'
 import {getTaskIdentifier} from '@/helpers/task'
+import {i18n} from '@/i18n'
 
 export const NOTIFICATION_NAMES = {
 	'TASK_COMMENT': 'task.comment',
@@ -23,44 +24,38 @@ export function notificationDoer(n: DatabaseNotification): User | undefined {
 	return typeof doer.id === 'number' ? doer as User : undefined
 }
 
+// The subject line of a letter in Mail. The doer is shown as the sender, so the line leaves them out
+// and names the quest, zone or guild the way the game names them.
 export function notificationText(n: DatabaseNotification, user: Pick<User, 'id'> | null = null): string {
+	const t = i18n.global.t
 	const payload = record(n.notification)
 	const task = record(payload.task) as Task
+	const quest = task.title || getTaskIdentifier(task)
 	const project = record(payload.project) as Project
 	const assignee = record(payload.assignee) as User
 	const member = record(payload.member) as User
 	const team = record(payload.team) as Team
-	const doer = record(payload.doer) as User
-	let who: string
 	switch (n.name) {
 		case NOTIFICATION_NAMES.TASK_COMMENT:
-			return `commented on ${getTaskIdentifier(task)}`
+			return t('notification.text.comment', {quest})
 		case NOTIFICATION_NAMES.TASK_ASSIGNED:
-			who = `${getDisplayName(assignee)}`
-
-			if (user !== null && user.id === assignee.id) {
-				who = 'you'
-			}
-
-			return `assigned ${who} to ${getTaskIdentifier(task)}`
+			return user !== null && user.id === assignee.id
+				? t('notification.text.assignedYou', {quest})
+				: t('notification.text.assigned', {quest, name: getDisplayName(assignee)})
 		case NOTIFICATION_NAMES.TASK_DELETED:
-			return `deleted ${getTaskIdentifier(task)}`
+			return t('notification.text.deleted', {quest})
 		case NOTIFICATION_NAMES.TASK_CREATED:
-			return `created ${getTaskIdentifier(task)}`
+			return t('notification.text.created', {quest})
 		case NOTIFICATION_NAMES.PROJECT_CREATED:
-			return `created ${project.title}`
+			return t('notification.text.projectCreated', {zone: project.title})
 		case NOTIFICATION_NAMES.TEAM_MEMBER_ADDED:
-			who = `${getDisplayName(member)}`
-
-			if (user !== null && user.id === member.id) {
-				who = 'you'
-			}
-
-			return `added ${who} to the ${team.name} guild`
+			return user !== null && user.id === member.id
+				? t('notification.text.memberAddedYou', {guild: team.name})
+				: t('notification.text.memberAdded', {guild: team.name, name: getDisplayName(member)})
 		case NOTIFICATION_NAMES.TASK_REMINDER:
-			return `Reminder for ${getTaskIdentifier(task)} ${task.title} (${project.title})`
+			return t('notification.text.reminder', {quest, zone: project.title})
 		case NOTIFICATION_NAMES.TASK_MENTIONED:
-			return `${getDisplayName(doer)} mentioned you on ${getTaskIdentifier(task)}`
+			return t('notification.text.mentioned', {quest})
 	}
 
 	return ''
