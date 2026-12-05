@@ -51,6 +51,11 @@
 					</keep-alive>
 				</RouterView>
 
+				<RouterView
+					v-if="dialogOverBackdrop"
+					:route="route"
+				/>
+
 				<Modal
 					:enabled="typeof currentModal !== 'undefined'"
 					variant="scrolling"
@@ -105,7 +110,7 @@ const backgroundBrightness = computed(() =>
 
 const {sidebarWidthStyle} = useSidebarResize()
 
-const {routeWithModal, currentModal, closeModal} = useRouteWithModal()
+const {routeWithModal, currentModal, dialogOverBackdrop, closeModal} = useRouteWithModal()
 
 // Escape and a click beside the quest window close it with the quest log's close sound,
 // as its close box does.

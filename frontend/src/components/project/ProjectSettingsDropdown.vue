@@ -25,20 +25,20 @@
 			</DropdownItem>
 			<template v-if="isSavedFilterProject(project)">
 				<DropdownItem
-					:to="{ name: 'filter.settings.edit', params: { projectId: project.id } }"
+					:to="dialogLink('filter.settings.edit')"
 					icon="pen"
 				>
 					{{ $t('menu.edit') }}
 				</DropdownItem>
 				<DropdownItem
-					:to="{ name: 'project.settings.views', params: { projectId: project.id } }"
+					:to="dialogLink('project.settings.views')"
 					icon="eye"
 				>
 					{{ $t('menu.views') }}
 				</DropdownItem>
 				<slot name="before-delete" />
 				<DropdownItem
-					:to="{ name: 'filter.settings.delete', params: { projectId: project.id } }"
+					:to="dialogLink('filter.settings.delete')"
 					icon="trash-alt"
 					class="has-text-danger"
 				>
@@ -48,7 +48,7 @@
 
 			<template v-else-if="project.is_archived">
 				<DropdownItem
-					:to="{ name: 'project.settings.archive', params: { projectId: project.id } }"
+					:to="dialogLink('project.settings.archive')"
 					icon="archive"
 				>
 					{{ $t('menu.unarchive') }}
@@ -56,39 +56,39 @@
 			</template>
 			<template v-else>
 				<DropdownItem
-					:to="{ name: 'project.settings.edit', params: { projectId: project.id } }"
+					:to="dialogLink('project.settings.edit')"
 					icon="pen"
 				>
 					{{ $t('menu.edit') }}
 				</DropdownItem>
 				<DropdownItem
-					:to="{ name: 'project.settings.views', params: { projectId: project.id } }"
+					:to="dialogLink('project.settings.views')"
 					icon="eye"
 				>
 					{{ $t('menu.views') }}
 				</DropdownItem>
 				<DropdownItem
 					v-if="backgroundsEnabled"
-					:to="{ name: 'project.settings.background', params: { projectId: project.id } }"
+					:to="dialogLink('project.settings.background')"
 					icon="image"
 				>
 					{{ $t('menu.setBackground') }}
 				</DropdownItem>
 				<DropdownItem
-					:to="{ name: 'project.settings.share', params: { projectId: project.id } }"
+					:to="dialogLink('project.settings.share')"
 					icon="share-alt"
 				>
 					{{ $t('menu.share') }}
 				</DropdownItem>
 				<DropdownItem
-					:to="{ name: 'project.settings.duplicate', params: { projectId: project.id } }"
+					:to="dialogLink('project.settings.duplicate')"
 					icon="paste"
 				>
 					{{ $t('menu.duplicate') }}
 				</DropdownItem>
 				<DropdownItem
 					v-tooltip="isDefaultProject ? $t('menu.cantArchiveIsDefault') : ''"
-					:to="{ name: 'project.settings.archive', params: { projectId: project.id } }"
+					:to="dialogLink('project.settings.archive')"
 					icon="archive"
 					:disabled="isDefaultProject"
 				>
@@ -103,13 +103,13 @@
 					@toggle="subscribed => { close(); subscriptionMutation.mutateAsync({projectId: project.id, subscribed}) }"
 				/>
 				<DropdownItem
-					:to="{ name: 'project.settings.webhooks', params: { projectId: project.id } }"
+					:to="dialogLink('project.settings.webhooks')"
 					icon="bolt"
 				>
 					{{ $t('project.webhooks.title') }}
 				</DropdownItem>
 				<DropdownItem
-					:to="{ name: 'project.createFromParent', params: { parentProjectId: project.id } }"
+					:to="{ name: 'project.createFromParent', params: { parentProjectId: project.id }, state: { backdropView: route.fullPath } }"
 					icon="layer-group"
 				>
 					{{ $t('menu.createProject') }}
@@ -118,7 +118,7 @@
 				<DropdownItem
 					v-if="forceAllActions || project.max_permission === PERMISSIONS.ADMIN"
 					v-tooltip="isDefaultProject ? $t('menu.cantDeleteIsDefault') : ''"
-					:to="{ name: 'project.settings.delete', params: { projectId: project.id } }"
+					:to="dialogLink('project.settings.delete')"
 					icon="trash-alt"
 					class="has-text-danger"
 					:disabled="isDefaultProject"
@@ -132,6 +132,8 @@
 
 <script setup lang="ts">
 import {computed} from 'vue'
+import type {RouteLocationRaw} from 'vue-router'
+import {useRoute} from 'vue-router'
 
 import BaseButton from '@/components/base/BaseButton.vue'
 import Dropdown from '@/components/misc/Dropdown.vue'
@@ -158,6 +160,13 @@ const props = withDefaults(defineProps<{
 }>(), {
 	forceAllActions: false,
 })
+
+const route = useRoute()
+
+// A dialog opens over the page the menu was used on, as a quest window opens over its log.
+function dialogLink(name: string): RouteLocationRaw {
+	return {name, params: {projectId: props.project.id}, state: {backdropView: route.fullPath}}
+}
 
 const subscriptionMutation = useSetProjectSubscriptionMutation()
 

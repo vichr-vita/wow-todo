@@ -16,9 +16,13 @@ export function useRouteWithModal() {
 			: route
 	})
 
+	// Dialogs that draw their own window (zone settings and the like) stay in the router view
+	// over the backdrop page; only a page without its own window needs the modal wrapper.
+	const dialogOverBackdrop = computed(() => Boolean(backdropView.value) && route.meta.showAsModal === true)
+
 	const currentModal = shallowRef<VNode>()
 	watchEffect(() => {
-		if (!backdropView.value) {
+		if (!backdropView.value || dialogOverBackdrop.value) {
 			currentModal.value = undefined
 			return
 		}
@@ -119,5 +123,5 @@ export function useRouteWithModal() {
 		}
 	}
 
-	return {routeWithModal, currentModal, closeModal}
+	return {routeWithModal, currentModal, dialogOverBackdrop, closeModal}
 }
