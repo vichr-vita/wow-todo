@@ -496,7 +496,7 @@
         "explanation": "A share link lets someone without an account visit this zone.",
         "create": "Create a link share",
         "name": "Name (optional)",
-        "namePlaceholder": "e.g. Lorem Ipsum",
+        "namePlaceholder": "e.g. Guild bank alt",
         "nameExplanation": "All actions done by this link share will show up with the name.",
         "password": "Password (optional)",
         "passwordExplanation": "When signing in, the user will be required to enter this password.",
@@ -529,12 +529,12 @@
       "accessCleanup": {
         "others": {
           "assignments": "their places in quest parties",
-          "subscriptions": "their subscriptions to quests and zones",
+          "subscriptions": "the quests and zones they watch",
           "webhooks": "add-on messages they set up"
         },
         "self": {
           "assignments": "your places in quest parties",
-          "subscriptions": "your subscriptions to quests and zones",
+          "subscriptions": "the quests and zones you watch",
           "webhooks": "add-on messages you set up"
         }
       },
@@ -708,6 +708,7 @@
       "create": "Create View",
       "createSuccess": "View created.",
       "titleRequired": "Please provide a title.",
+      "titlePlaceholder": "e.g. Elite quests",
       "delete": "Delete this view",
       "edit": "Edit this view",
       "dragToSort": "Drag to reorder",
@@ -1315,18 +1316,18 @@
       "doneAt": "Completed"
     },
     "subscription": {
-      "subscribedTaskThroughProject": "You are subscribed to this quest through its zone. Unsubscribing here only stops notifications for this quest.",
-      "subscribedProjectThroughParentProject": "You are subscribed to this zone through a parent zone. Unsubscribing here stops notifications for this zone and everything in it.",
-      "subscribedProject": "You are currently subscribed to this zone and will receive notifications for changes.",
-      "notSubscribedProject": "You are not subscribed to this zone and won't receive notifications for changes.",
-      "subscribedTask": "You are currently subscribed to this quest and will receive notifications for changes.",
-      "notSubscribedTask": "You are not subscribed to this quest and won't receive notifications for changes.",
-      "subscribe": "Subscribe",
-      "unsubscribe": "Unsubscribe",
-      "subscribeSuccessProject": "You are now subscribed to this zone",
-      "unsubscribeSuccessProject": "You are now unsubscribed from this zone",
-      "subscribeSuccessTask": "You are now subscribed to this quest",
-      "unsubscribeSuccessTask": "You are now unsubscribed from this quest"
+      "subscribedTaskThroughProject": "You watch this quest through its zone. Stopping here only silences this quest.",
+      "subscribedProjectThroughParentProject": "You watch this zone through a parent zone. Stopping here silences this zone and everything in it.",
+      "subscribedProject": "You watch this zone and get mail when anything in it changes.",
+      "notSubscribedProject": "Watch this zone to get mail when anything in it changes.",
+      "subscribedTask": "You watch this quest and get mail when it changes.",
+      "notSubscribedTask": "Watch this quest to get mail when it changes.",
+      "subscribe": "Watch",
+      "unsubscribe": "Stop Watching",
+      "subscribeSuccessProject": "You now watch this zone.",
+      "unsubscribeSuccessProject": "You no longer watch this zone.",
+      "subscribeSuccessTask": "You now watch this quest.",
+      "unsubscribeSuccessTask": "You no longer watch this quest."
     },
     "attachment": {
       "title": "Quest Items",
@@ -1633,7 +1634,7 @@
     "duplicate": "Duplicate",
     "delete": "Delete",
     "unarchive": "Un-Archive",
-    "setBackground": "Background settings",
+    "setBackground": "Zone Banner",
     "share": "Share",
     "createProject": "Create zone",
     "cantArchiveIsDefault": "You cannot archive this because it is your default zone.",

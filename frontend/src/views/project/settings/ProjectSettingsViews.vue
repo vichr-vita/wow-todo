@@ -187,6 +187,7 @@ async function saveViewPosition(e: {newIndex: number}) {
 		:title="$t('project.views.header')"
 		:primary-label="$t('misc.save')"
 		:has-primary-action="false"
+		scroll-body
 	>
 		<ErrorMessage v-if="loadError" />
 		<template v-else>
@@ -266,6 +267,7 @@ async function saveViewPosition(e: {newIndex: number}) {
 										<XButton
 											v-if="isAdmin"
 											:aria-label="$t('project.views.edit')"
+											data-sound="click"
 											@click="viewToEdit = {...v}"
 										>
 											{{ $t('input.editor.edit') }}

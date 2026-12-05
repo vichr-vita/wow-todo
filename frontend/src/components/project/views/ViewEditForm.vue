@@ -160,7 +160,7 @@ function handleBubbleSave(event: FocusEvent) {
 			v-model="view.title"
 			v-focus
 			:label="$t('project.views.title')"
-			:placeholder="$t('project.share.links.namePlaceholder')"
+			:placeholder="$t('project.views.titlePlaceholder')"
 			:error="titleValid ? null : $t('project.views.titleRequired')"
 			@blur="validateTitle"
 		/>
@@ -278,7 +278,7 @@ function handleBubbleSave(event: FocusEvent) {
 							:id="'bucket_'+index+'_title'"
 							v-model="view.bucket_configuration[index].title"
 							:label="$t('project.views.title')"
-							:placeholder="$t('project.share.links.namePlaceholder')"
+							:placeholder="$t('project.views.titlePlaceholder')"
 						/>
 
 						<FilterEditor
@@ -313,8 +313,9 @@ function handleBubbleSave(event: FocusEvent) {
 			class="is-flex is-justify-content-end"
 		>
 			<XButton
-				variant="tertiary"
+				variant="secondary"
 				class="mie-2"
+				data-sound="click"
 				@click="emit('cancel')"
 			>
 				{{ $t('misc.cancel') }}
