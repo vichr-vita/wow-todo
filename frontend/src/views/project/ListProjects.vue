@@ -58,11 +58,13 @@
 				<XButton
 					v-cy="'new-project'"
 					:to="{name: 'project.create'}"
+					data-sound="menu-open"
 				>
 					{{ $t('project.create.header') }}
 				</XButton>
 				<XButton
 					:to="{name: 'filters.create'}"
+					data-sound="menu-open"
 				>
 					{{ $t('filters.create.title') }}
 				</XButton>

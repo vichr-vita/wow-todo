@@ -458,6 +458,7 @@
       "header": "Delete Zone",
       "success": "Zone moved to the trash.",
       "toTrash": "Moves this zone and {tasks} to the trash. They are deleted permanently after {days} days.",
+      "toTrashEmpty": "Moves this zone to the trash. It is deleted permanently after {days} days.",
       "toTrashFallback": "Moves this zone and everything in it to the trash. It is deleted permanently after {days} days.",
       "toTrashWithSubProjects": "Moves this zone, {subProjects} and {tasks} to the trash. They are deleted permanently after {days} days.",
       "subProjects": "{count} subzone | {count} subzones",

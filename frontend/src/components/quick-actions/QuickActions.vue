@@ -685,8 +685,11 @@ function onEnter(event: KeyboardEvent) {
 }
 
 async function doCmd() {
-	if (selectedCmd.value === null && results.value.length === 1 && results.value[0].items.length === 1) {
-		const result = results.value[0]
+	// Enter on a search runs the top result, the row a player would pick first. Without a
+	// search it only runs a lone result, so an empty box never fires a command by accident.
+	const result = results.value[0]
+	const isOnlyResult = results.value.length === 1 && result?.items.length === 1
+	if (selectedCmd.value === null && result && (isOnlyResult || query.value !== '')) {
 		doAction(result.type, result.items[0])
 		openTaskAfterCreate = false
 		return

@@ -60,9 +60,9 @@ describe('notificationText', () => {
 			member: SAM,
 			team: TEAM,
 		})
-		expect(notificationText(added)).toBe('added sam to the Design team')
-		expect(notificationText(added, {id: 9})).toBe('added sam to the Design team')
-		expect(notificationText(added, {id: 7})).toBe('added you to the Design team')
+		expect(notificationText(added)).toBe('added sam to the Design guild')
+		expect(notificationText(added, {id: 9})).toBe('added sam to the Design guild')
+		expect(notificationText(added, {id: 7})).toBe('added you to the Design guild')
 	})
 
 	it('names the project for a created project', () => {

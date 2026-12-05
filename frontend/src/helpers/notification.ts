@@ -56,7 +56,7 @@ export function notificationText(n: DatabaseNotification, user: Pick<User, 'id'>
 				who = 'you'
 			}
 
-			return `added ${who} to the ${team.name} team`
+			return `added ${who} to the ${team.name} guild`
 		case NOTIFICATION_NAMES.TASK_REMINDER:
 			return `Reminder for ${getTaskIdentifier(task)} ${task.title} (${project.title})`
 		case NOTIFICATION_NAMES.TASK_MENTIONED:

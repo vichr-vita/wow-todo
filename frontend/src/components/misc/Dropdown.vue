@@ -32,7 +32,10 @@
 				class="dropdown-menu"
 				:style="dropdownMenuStyle"
 			>
-				<div class="dropdown-content">
+				<div
+					class="dropdown-content"
+					@click="closeAfterNavigation"
+				>
 					<div
 						v-if="title"
 						class="dropdown-title"
@@ -147,6 +150,14 @@ function onKeydown(e: KeyboardEvent) {
 	e.stopPropagation()
 	close()
 	focusTrigger()
+}
+
+// An entry that leads somewhere else (a page or a popup route) closes the menu, so it
+// does not stay open behind what it opened.
+function closeAfterNavigation(event: MouseEvent) {
+	if ((event.target as Element).closest('a[href]')) {
+		close()
+	}
 }
 
 // Return focus to the trigger, which is the first focusable element that lives

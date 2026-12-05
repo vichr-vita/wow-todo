@@ -52,6 +52,7 @@ import {useGoBack} from '@/composables/useGoBack'
 import {useProjects} from '@/composables/useProjects'
 import {useTitle} from '@/composables/useTitle'
 import {success} from '@/message'
+import {playSound} from '@/helpers/wowSound'
 
 const {t} = useI18n({useScope: 'global'})
 const projectList = useProjects()
@@ -69,7 +70,11 @@ useTitle(() => t('project.delete.title', {project: project?.value?.title}))
 
 const trashNotice = computed(() => {
 	const subProjects = count.value?.sub_projects ?? 0
-	const tasks = t('project.delete.tasks', count.value?.tasks ?? 0)
+	const taskCount = count.value?.tasks ?? 0
+	if (subProjects === 0 && taskCount === 0) {
+		return t('project.delete.toTrashEmpty', {days: TRASH_RETENTION_DAYS})
+	}
+	const tasks = t('project.delete.tasks', taskCount)
 	return subProjects > 0
 		? t('project.delete.toTrashWithSubProjects', {
 			subProjects: t('project.delete.subProjects', subProjects),
@@ -93,6 +98,7 @@ async function deleteProject() {
 		return
 	}
 
+	playSound('quest-abandon')
 	const id = project.value.id
 	try {
 		await deleteMutation.mutateAsync(id)
