@@ -379,9 +379,11 @@ const ruler = ref<HTMLElement | null>(null)
 const {width: stageWidth} = useElementSize(ruler)
 const {top: stageTop} = useElementBounding(ruler)
 const {y: scrollY} = useWindowScroll()
-const {height: windowHeight} = useWindowSize()
+const {width: windowWidth, height: windowHeight} = useWindowSize()
 
-const stacked = computed(() => stageWidth.value > 0 && stageWidth.value < STACK_BELOW)
+// Before the ruler is measured the window width stands in for it, so a phone starts stacked
+// instead of rendering the two pane frame once and reflowing.
+const stacked = computed(() => (stageWidth.value || windowWidth.value) < STACK_BELOW)
 const scale = computed(() => {
 	if (stageWidth.value === 0) {
 		return 1.25
