@@ -4,6 +4,7 @@
 		class="task-glance-trigger"
 		@mouseenter="handleMouseEnter"
 		@mouseleave="handleMouseLeave"
+		@mousedown="handleMouseDown"
 		@focusin="handleFocusIn"
 		@focusout="handleFocusOut"
 	>
@@ -158,9 +159,15 @@ async function updatePosition() {
 
 	await nextTick()
 
-	const {x, y} = await computePosition(triggerRef.value, tooltipRef.value, {
+	// Hovered, it opens below and right of the pointer like the game's cursor tooltip, so it
+	// leaves the frame title and the row itself in view. Focused, it sits above the trigger.
+	const pointer = pointerAt
+	const reference = pointer
+		? {getBoundingClientRect: () => new DOMRect(pointer.x, pointer.y, 0, 0)}
+		: triggerRef.value
+	const {x, y} = await computePosition(reference, tooltipRef.value, {
 		strategy: 'absolute',
-		placement: 'top',
+		placement: pointer ? 'bottom-start' : 'top',
 		middleware: [
 			offset(8),
 			flip({
@@ -223,19 +230,36 @@ function handleKeydown(event: KeyboardEvent) {
 	hide()
 }
 
-function handleMouseEnter() {
+let pointerAt: {x: number, y: number} | null = null
+
+function handleMouseEnter(event: MouseEvent) {
 	if (!canHover.value) {
 		return
 	}
 
+	pointerAt = {x: event.clientX + 12, y: event.clientY + 12}
 	scheduleShow()
 }
 
+// A click selects the quest and closes the tooltip; the focus that click gives the
+// row must not open it again until the pointer leaves.
+let clicked = false
+
+function handleMouseDown() {
+	clicked = true
+	hide()
+}
+
 function handleMouseLeave() {
+	clicked = false
 	hide()
 }
 
 function handleFocusIn(event: FocusEvent) {
+	if (clicked) {
+		return
+	}
+	pointerAt = null
 	describedElement = event.target as HTMLElement
 	scheduleShow()
 }
