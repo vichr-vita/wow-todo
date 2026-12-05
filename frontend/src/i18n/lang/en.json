@@ -1027,6 +1027,17 @@
     "projectColor": "Zone color",
     "resetColor": "Reset",
     "colorNone": "None",
+    "colors": {
+      "blue": "Blue",
+      "purple": "Purple",
+      "vermilion": "Vermilion",
+      "orange": "Orange",
+      "yellow": "Yellow",
+      "green": "Green",
+      "sky": "Sky",
+      "pink": "Pink",
+      "other": "Other color"
+    },
     "datepicker": {
       "today": "Today",
       "tomorrow": "Tomorrow",

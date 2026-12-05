@@ -87,6 +87,17 @@ hr {
   }
 }
 
+// Number boxes are plain edit boxes: the game has no spin buttons, and arrow keys still step the value.
+input[type='number'] {
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
 .input.is-danger,
 .textarea.is-danger {
   box-shadow: 0 0 0 1px var(--wow-red);

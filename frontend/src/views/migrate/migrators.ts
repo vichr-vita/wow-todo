@@ -35,7 +35,8 @@ export const MIGRATORS = {
 	},
 	'vikunja-file': {
 		id: 'vikunja-file',
-		name: 'Vikunja Export',
+		// This app's own export file; the quest log skin names it after itself.
+		name: 'Quest Log Export',
 		kind: 'file',
 	},
 	ticktick: {

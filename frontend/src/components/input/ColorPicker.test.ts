@@ -10,7 +10,7 @@ function mountPicker(modelValue: string) {
 			modelValue,
 			'onUpdate:modelValue': (val: string) => emitted.push(val),
 		},
-		global: {mocks: {$t: (key: string) => key}},
+		global: {mocks: {$t: (key: string) => key}, directives: {tooltip: {}}},
 	})
 	return {wrapper, emitted}
 }
@@ -36,7 +36,15 @@ describe('ColorPicker', () => {
 
 	it('emits an empty value on reset', async () => {
 		const {wrapper, emitted} = mountPicker('ff0000')
-		await wrapper.find('button').trigger('click')
+		await wrapper.find('button.button').trigger('click')
 		expect(emitted).toEqual([''])
+	})
+
+	it('emits a preset when its swatch is chosen and marks it pressed', async () => {
+		const {wrapper, emitted} = mountPicker('')
+		const green = wrapper.find('button[aria-label="input.colors.green"]')
+		await green.trigger('click')
+		expect(emitted).toEqual(['#009e73'])
+		expect(green.attributes('aria-pressed')).toBe('true')
 	})
 })
