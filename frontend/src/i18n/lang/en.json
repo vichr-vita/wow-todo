@@ -31,7 +31,7 @@
     "welcomeEveningWrap": "Time to wrap up, {username}?",
     "welcomeEveningOneMore": "One more thing, {username}?",
     "welcomeEveningStill": "Still at it, {username}?",
-    "lastViewed": "Last viewed",
+    "lastViewed": "Recent Zones",
     "addToHomeScreen": "Add this app to your home screen for faster access and improved experience.",
     "goToOverview": "Go to overview",
     "project": {
@@ -100,8 +100,6 @@
       "passwordNotMax": "Password must have at most 72 characters.",
       "showPassword": "Show the password",
       "hidePassword": "Hide the password",
-      "noAccountYet": "Don't have an account yet?",
-      "alreadyHaveAnAccount": "Already have an account?",
       "remember": "Stay logged in",
       "registrationDisabled": "Account creation is disabled.",
       "passwordResetTokenMissing": "Password reset token is missing.",
@@ -153,7 +151,6 @@
         "overdueReminders": "Send me a summary of my incomplete overdue quests every day",
         "discoverableByName": "Allow other adventurers to add me to guilds or zones when they search for my name",
         "discoverableByEmail": "Allow other adventurers to add me to guilds or zones when they search for my full email",
-        "playSoundWhenDone": "Play a sound when completing quests",
         "allowIconChanges": "Show special logos during certain times",
         "alwaysShowBucketTaskCount": "Always show quest count on Kanban stages",
         "showKanbanCardUpdated": "Show when a quest was last changed on Kanban cards",
@@ -284,14 +281,6 @@
         "disabled": "Disabled",
         "todoist": "Todoist",
         "vikunja": "Vikunja"
-      },
-      "appearance": {
-        "title": "Color Scheme",
-        "colorScheme": {
-          "light": "Light",
-          "system": "System",
-          "dark": "Dark"
-        }
       },
       "backgroundBrightness": {
         "title": "Background brightness"
@@ -433,6 +422,7 @@
     "archived": "Archived",
     "sharedWithOthers": "Shared with others",
     "showArchived": "Show Archived",
+    "noZones": "No Zones Discovered",
     "title": "Title",
     "color": "Color",
     "projects": "Zones",
@@ -577,6 +567,13 @@
     },
     "list": {
       "title": "Quest Log",
+      "questCount": "Quests:",
+      "details": "Details",
+      "noDescription": "This quest has no description yet.",
+      "nothingSelected": "No quest selected.",
+      "close": "Close the quest log",
+      "editQuest": "Edit Quest",
+      "reopen": "Reopen",
       "add": "Accept",
       "addPlaceholder": "Accept a new quest…",
       "empty": "No quests in this zone.",
@@ -642,7 +639,9 @@
       "collapse": "Collapse this stage",
       "bucketLimitReached": "You have reached the stage limit. Remove quests or increase the limit to add new quests.",
       "bucketLimitReachedShort": "Limit reached",
-      "bucketOptions": "Stage options"
+      "bucketOptions": "Stage options",
+      "questCount": "Quests:",
+      "objectives": "Objectives"
     },
     "pseudo": {
       "favorites": {
@@ -882,7 +881,7 @@
     "title": "Tags",
     "manage": "Manage tags",
     "description": "Click on a tag to edit it. You can edit all tags you created, and use all tags associated with a quest in a zone you have access to.",
-    "newCTA": "You currently do not have any tags.",
+    "newCTA": "No Tags",
     "create": {
       "header": "New Tag",
       "title": "Create a Tag",
@@ -937,10 +936,12 @@
     "copyError": "Copy to clipboard failed",
     "searchPlaceholder": "Type to search…",
     "previous": "Previous",
+    "page": "Page {page}",
     "next": "Next",
     "poweredBy": "Powered by Vikunja",
     "create": "Create",
     "doit": "Yes",
+    "no": "No",
     "saving": "Saving…",
     "saved": "Saved.",
     "default": "Default",
@@ -949,7 +950,9 @@
     "showMenu": "Show the menu",
     "hideMenu": "Hide the menu",
     "forExample": "For example:",
-    "welcomeBack": "Welcome back",
+    "okay": "Okay",
+    "category": "Category",
+    "serverAlert": "Server Alert",
     "custom": "Custom",
     "id": "ID",
     "created": "Created at",
@@ -1192,7 +1195,10 @@
       "overdue": "Show overdue quests",
       "fromuntil": "Quests from {from} until {until}",
       "select": "Select a date range",
-      "noTasks": "Your quest log is empty.",
+      "noTasks": "No Active Quests",
+      "countLabel": "Quests:",
+      "noDeadline": "No Deadline",
+      "acceptQuest": "Accept a Quest",
       "filterByLabel": "Filtering by tag {label}",
       "clearLabelFilter": "Clear tag filter",
       "savedFilterIgnored": "Your saved homepage filter is not applied while viewing quests by tag."
@@ -1216,6 +1222,7 @@
       "titleRequired": "The quest title can't be empty.",
       "updateSuccess": "Saved.",
       "deleteSuccess": "Quest abandoned.",
+      "abandonConfirm": "Abandon \"{title}\"?",
       "duplicateSuccess": "The quest was duplicated successfully.",
       "noBucket": "No stage",
       "bucketSelectLabel": "Kanban stage: {bucket}",
@@ -1229,6 +1236,7 @@
       "markAsDone": "Complete '{task}'",
       "scrollToBottom": "Scroll to bottom",
       "moreActions": "More actions",
+      "more": "More",
       "properties": {
         "dueDate": "Deadline",
         "startDate": "Start date",
@@ -1455,7 +1463,7 @@
   },
   "team": {
     "title": "Guilds",
-    "noTeams": "You are currently not part of any guilds.",
+    "noTeams": "You are not in a guild.",
     "create": {
       "title": "Create a Guild",
       "success": "The guild was successfully created."
@@ -1463,10 +1471,12 @@
     "edit": {
       "title": "Edit Guild \"{team}\"",
       "members": "Guild Members",
+      "info": "Guild Information",
       "search": "Type to search for an adventurer…",
-      "addUser": "Add to guild",
-      "makeMember": "Make Member",
-      "makeAdmin": "Make Admin",
+      "addUser": "Add Member",
+      "makeMember": "Demote",
+      "makeAdmin": "Promote",
+      "you": "you",
       "success": "The guild was successfully updated.",
       "userAddedSuccess": "The guild member was successfully added.",
       "madeMember": "The guild member was successfully made member.",
@@ -1500,8 +1510,10 @@
       "nameRequired": "Please specify a name.",
       "description": "Description",
       "descriptionPlaceholder": "Describe the guild here, hit '/' for more options…",
-      "admin": "Admin",
+      "admin": "Officer",
       "member": "Member",
+      "rank": "Rank",
+      "memberName": "Name",
       "isPublic": "Public Guild",
       "isPublicDescription": "Make the guild publicly discoverable. When enabled, anyone can share zones with this guild even when not being a direct member."
     }
@@ -1587,10 +1599,10 @@
     "views": "Views"
   },
   "apiConfig": {
-    "url": "Vikunja URL",
-    "urlPlaceholder": "eg. https://localhost:3456",
-    "change": "change",
-    "use": "Using Vikunja installation at {0}",
+    "url": "Realm URL",
+    "urlPlaceholder": "e.g. https://localhost:3456",
+    "change": "Change Realm",
+    "use": "Realm: {0}",
     "error": "Could not find or use Vikunja installation at \"{domain}\". Please check if the url has the correct format and you can reach it when accessing it directly and try again.",
     "success": "Using Vikunja installation at \"{domain}\".",
     "urlRequired": "A url is required."
@@ -1615,6 +1627,7 @@
   },
   "quickActions": {
     "title": "Search and quick actions",
+    "heading": "Search",
     "notLoggedIn": "Please log in to the main Vikunja window first.",
     "commands": "Commands",
     "placeholder": "Type a command or search…",
@@ -1937,7 +1950,7 @@
     "restore": "Restore",
     "deleteForever": "Delete forever",
     "empty": "Empty trash",
-    "noTasks": "There are no quests in the trash.",
+    "noTasks": "No Quests in the Trash",
     "deletedBy": "Deleted by {user} {since}",
     "deleted": "Deleted {since}",
     "daysLeft": "Deleted permanently today | Deleted permanently in {count} day | Deleted permanently in {count} days",
@@ -1964,7 +1977,7 @@
     "restoreProjectSuccess": "The zone has been restored.",
     "restoreParentProject": "Restore parent zone",
     "deleteProjectForeverSuccess": "The zone has been deleted permanently.",
-    "noProjects": "There are no zones in the trash.",
+    "noProjects": "No Zones in the Trash",
     "subProjects": "+{count} subzone | +{count} subzones",
     "deleteProjectForeverModal": {
       "header": "Delete this zone forever",

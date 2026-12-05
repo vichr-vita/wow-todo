@@ -44,30 +44,24 @@ const emit = defineEmits<{
 </script>
 
 <style lang="scss" scoped>
+// A line of the details page: the gold label and its white value, like the character sheet.
 .property {
 	display: grid;
-	grid-template-columns: minmax(6rem, 7.5rem) 1fr;
+	grid-template-columns: minmax(5.5rem, 7rem) 1fr;
 	column-gap: .5rem;
 	align-items: start;
-	padding-block: .375rem;
-	border-block-end: 1px solid var(--grey-200);
-	transition: background-color $transition;
+	padding-block: .2rem;
 
 	dt {
+		@include wow-text-gold;
 		display: flex;
 		align-items: center;
-		gap: .5rem;
 		// Line up the label with the value's first line, whose control has its own vertical padding.
 		min-block-size: 2rem;
-		color: var(--grey-600);
-		font-weight: 500;
-		transition: color $transition;
+		font-weight: 400;
 
 		svg {
-			inline-size: .875rem;
-			flex-shrink: 0;
-			color: var(--grey-400);
-			transition: color $transition;
+			display: none;
 		}
 	}
 
@@ -92,21 +86,12 @@ const emit = defineEmits<{
 		}
 	}
 
-	&.is-set dt {
-		color: var(--grey-700);
-
-		svg {
-			color: var(--primary);
-		}
-	}
-
 	.remove,
 	:deep(.reminders .remove),
 	:deep(.remove-assignee) {
-		color: var(--grey-500);
+		color: var(--wow-header);
 		line-height: 1;
 		padding: .25rem;
-		border-radius: $radius;
 		transition: opacity $transition, color $transition;
 
 		&:hover,

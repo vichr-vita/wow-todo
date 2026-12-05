@@ -110,6 +110,54 @@ hr {
   }
 }
 
+// Check buttons and radio buttons, drawn from the option frame's textures.
+input[type='checkbox'],
+input[type='radio'] {
+  appearance: none;
+  flex: 0 0 auto;
+  margin: 0;
+  vertical-align: middle;
+  cursor: pointer;
+  background: center / 100% 100% no-repeat;
+
+  &:disabled {
+    cursor: not-allowed;
+    filter: grayscale(1) brightness(.8);
+  }
+
+  @at-root .no-wow-assets & {
+    appearance: auto;
+    accent-color: var(--wow-gold);
+  }
+}
+
+input[type='checkbox'] {
+  inline-size: 22px;
+  block-size: 19px;
+  background-image: url('#{$wow-textures}/ui/checkbox.png');
+
+  &:checked {
+    background-image: url('#{$wow-textures}/ui/checkbox-check.png'), url('#{$wow-textures}/ui/checkbox.png');
+  }
+
+  &:indeterminate {
+    background-image: linear-gradient(var(--wow-gold), var(--wow-gold)), url('#{$wow-textures}/ui/checkbox.png');
+    background-size: 8px 2px, 100% 100%;
+  }
+}
+
+input[type='radio'] {
+  inline-size: 16px;
+  block-size: 16px;
+  background-image: url('#{$wow-textures}/buttons/ui-radiobutton.png');
+  background-size: 400% 100%;
+  background-position: 0 0;
+
+  &:checked {
+    background-position: 33.333% 0;
+  }
+}
+
 .label,
 label.label {
   @include wow-text-gold;

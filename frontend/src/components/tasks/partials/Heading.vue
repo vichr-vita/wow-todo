@@ -15,14 +15,6 @@
 			<Done
 				:is-done="task.done"
 			/>
-			<BaseButton
-				v-if="hasClose"
-				:aria-label="$t('task.detail.closeTaskDetail')"
-				class="close d-print-none"
-				@click="$emit('close')"
-			>
-				<Icon icon="times" />
-			</BaseButton>
 		</div>
 		<h1
 			class="title input"
@@ -81,12 +73,10 @@ import {getHexColor, getTaskIdentifier} from '@/helpers/task'
 const props = defineProps<{
 	task: ITask,
 	canWrite: boolean,
-	hasClose: boolean,
 }>()
 
 const emit = defineEmits<{
 	'update:task': [task: ITask],
-	'close': [],
 }>()
 
 const router = useRouter()
@@ -183,21 +173,25 @@ async function cancel(element: HTMLInputElement) {
 </script>
 
 <style lang="scss" scoped>
+// The quest title at the top of the parchment, with its number in faded ink before it.
 .heading {
 	position: relative;
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: flex-start;
+	align-items: baseline;
+	column-gap: .5rem;
 	text-transform: none;
-	align-items: center;
-
-	@media screen and (max-width: $tablet) {
-		flex-direction: column;
-		align-items: start;
-	}
 }
 
 .title {
 	margin-block-end: 0;
+	font-size: 1.75rem;
+	line-height: 1.15;
+
+	@media screen and (max-width: $tablet) {
+		font-size: 1.4rem;
+	}
 }
 
 // Out of flow so it doesn't squeeze the title while visible.
@@ -209,16 +203,17 @@ async function cancel(element: HTMLInputElement) {
 }
 
 .title.input {
-	min-block-size: $task-title-height;
+	flex: 1 1 12rem;
+	min-inline-size: 0;
+	block-size: auto;
+	min-block-size: 0;
 	margin-inline-end: 0;
-
-	@media screen and (max-width: $tablet) {
-		margin: 0 -.3rem .5rem; // the title has 0.3rem padding - this make the text inside of it align with the rest
-	}
+	padding: .1rem .3rem;
+	white-space: normal;
 }
 
 .title.task-id {
-	color: var(--grey-400);
+	color: rgba(60, 36, 10, .45);
 	white-space: nowrap;
 }
 
@@ -227,23 +222,7 @@ async function cancel(element: HTMLInputElement) {
 	inline-size: .75rem;
 }
 
-// Modal renders its own fixed close button from $tablet up
-.close {
-	display: none;
-	font-size: 2rem;
-	line-height: 1;
-	position: absolute;
-	inset-inline-end: 1.25rem;
-	inset-block-start: 1.1rem;
-
-	@media screen and (max-width: $tablet) {
-		display: block;
-	}
-}
-
 .task-properties {
-	@media screen and (max-width: $tablet) {
-		flex-direction: row;
-	}
+	flex-direction: row;
 }
 </style>

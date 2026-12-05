@@ -64,6 +64,8 @@ async function mountList() {
 			mocks: {$t: (key: string) => key},
 			stubs: {
 				ProjectWrapper: {template: '<div><slot name="default"/></div>'},
+				// The quest list lives inside the scroll pane, so it must render its slot.
+				WowScrollArea: {template: '<div><slot /></div>'},
 			},
 		},
 	})

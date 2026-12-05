@@ -21,77 +21,210 @@
 
 		<template #default>
 			<div
-				:class="{ 'is-loading': showLoading }"
-				class="loader-container is-max-width-desktop list-view"
+				ref="stage"
+				class="quest-log-stage"
 			>
-				<Card
-					:padding="false"
-					:has-content="false"
-					class="has-overflow"
+				<div
+					class="quest-log loader-container"
+					:class="{'is-loading': showLoading, 'is-stacked': stacked}"
+					:style="stacked ? undefined : {'--wow-scale': scale}"
 				>
-					<AddTask
-						v-if="!project?.is_archived && canWrite"
-						ref="addTaskRef"
-						class="list-view__add-task d-print-none"
-						@tasksAdded="updateTaskList"
-					/>
-
-					<Nothing v-if="ctaVisible && tasks.length === 0 && !loading">
-						{{ $t('project.list.empty') }}
-						<ButtonLink
-							v-if="(project?.id ?? 0) > 0 && canWrite"
-							@click="focusNewTaskInput()"
-						>
-							{{ $t('project.list.newTaskCta') }}
-						</ButtonLink>
-					</Nothing>
-
-					<draggable
-						v-if="tasks && tasks.length > 0"
-						v-model="tasks"
-						:group="taskDragGroup"
-						:disabled="!canDragTasks || !isPositionSorting"
-						item-key="id"
-						tag="ul"
-						:component-data="{
-							class: {
-								tasks: true,
-								'dragging-disabled': !canDragTasks || !isPositionSorting
-							},
-							type: 'transition-group'
-						}"
-						:animation="100"
-						:handle="dragHandle"
-						:delay-on-touch-only="!isTouchDevice"
-						:delay="isTouchDevice ? 0 : 1000"
-						ghost-class="task-ghost"
-						@start="handleDragStart"
-						@end="saveTaskPosition"
+					<section
+						ref="listPage"
+						class="quest-log__page quest-log__list-page"
+						:aria-labelledby="titleId"
 					>
-						<template #item="{element: t, index}">
-							<SingleTaskInProject
-								:ref="(el) => setTaskRef(el as InstanceType<typeof SingleTaskInProject> | null, index)"
-								:show-list-color="false"
-								:can-mark-as-done="canWrite || isPseudoProject"
-								:the-task="t"
-								:all-tasks="allTasks"
-								@taskUpdated="updateTasks"
+						<img
+							class="quest-log__portrait"
+							src="/wow/textures/questframe/ui-questlog-bookicon.png"
+							alt=""
+						>
+						<h2
+							:id="titleId"
+							class="quest-log__title"
+						>
+							{{ $t('project.list.title') }}
+						</h2>
+
+						<RouterLink
+							class="quest-log__close"
+							:to="{name: 'home'}"
+							:aria-label="$t('project.list.close')"
+							data-sound="quest-log-close"
+						/>
+
+						<div class="quest-log__band">
+							<p class="quest-log__count">
+								{{ $t('project.list.questCount') }}
+								<span>{{ openQuestCount }}</span>
+							</p>
+							<AddTask
+								v-if="!project?.is_archived && canWrite"
+								ref="addTaskRef"
+								class="quest-log__add d-print-none"
+								@tasksAdded="handleTasksAdded"
+							/>
+						</div>
+
+						<WowScrollArea class="quest-log__quests">
+							<button
+								type="button"
+								class="quest-log__zone"
+								:aria-expanded="!collapsed"
+								data-sound="click"
+								@click="collapsed = !collapsed"
 							>
 								<span
-									v-if="canDragTasks && isPositionSorting"
-									class="icon handle"
-								>
-									<Icon icon="grip-lines" />
-								</span>
-							</SingleTaskInProject>
-						</template>
-					</draggable>
+									class="quest-log__zone-toggle"
+									:class="{'is-collapsed': collapsed}"
+								/>
+								{{ zoneTitle }}
+							</button>
 
-					<Pagination
-						:total-pages="totalPages"
-						:current-page="currentPage"
-					/>
-				</Card>
+							<template v-if="!collapsed">
+								<Nothing v-if="ctaVisible && tasks.length === 0 && !loading">
+									{{ $t('project.list.empty') }}
+									<ButtonLink
+										v-if="(project?.id ?? 0) > 0 && canWrite"
+										@click="focusNewTaskInput()"
+									>
+										{{ $t('project.list.newTaskCta') }}
+									</ButtonLink>
+								</Nothing>
+
+								<draggable
+									v-if="tasks && tasks.length > 0"
+									v-model="tasks"
+									:group="taskDragGroup"
+									:disabled="!canDragTasks || !isPositionSorting"
+									item-key="id"
+									tag="ul"
+									:component-data="{
+										class: {
+											tasks: true,
+											'dragging-disabled': !canDragTasks || !isPositionSorting
+										},
+										type: 'transition-group'
+									}"
+									:animation="100"
+									:handle="dragHandle"
+									:delay-on-touch-only="!isTouchDevice"
+									:delay="isTouchDevice ? 0 : 1000"
+									ghost-class="task-ghost"
+									@start="handleDragStart"
+									@end="saveTaskPosition"
+								>
+									<template #item="{element: quest, index}">
+										<SingleTaskInProject
+											:ref="(el) => setTaskRef(el as InstanceType<typeof SingleTaskInProject> | null, index)"
+											:show-list-color="false"
+											:can-mark-as-done="canWrite || isPseudoProject"
+											:the-task="quest"
+											:all-tasks="allTasks"
+											selectable
+											:selected-task-id="selectedTask?.id"
+											@select="selectQuest"
+											@taskUpdated="updateTasks"
+										>
+											<span
+												v-if="canDragTasks && isPositionSorting"
+												class="icon handle"
+											>
+												<Icon icon="grip-lines" />
+											</span>
+										</SingleTaskInProject>
+									</template>
+								</draggable>
+
+								<Pagination
+									:total-pages="totalPages"
+									:current-page="currentPage"
+								/>
+							</template>
+						</WowScrollArea>
+
+						<div class="quest-log__actions">
+							<XButton
+								class="quest-log__action is-abandon"
+								:disabled="!canEditSelected"
+								data-sound="menu-open"
+								@click="abandoning = selectedTask"
+							>
+								{{ $t('task.detail.actions.delete') }}
+							</XButton>
+							<XButton
+								class="quest-log__action is-track"
+								:disabled="!canEditSelected"
+								@click="toggleTracked"
+							>
+								{{ selectedTask?.is_favorite ? $t('task.detail.actions.unfavorite') : $t('task.detail.actions.favorite') }}
+							</XButton>
+							<XButton
+								class="quest-log__action is-edit"
+								:disabled="selectedTask === null"
+								data-sound="quest-log-open"
+								@click="openSelected"
+							>
+								{{ $t('project.list.editQuest') }}
+							</XButton>
+						</div>
+					</section>
+
+					<section
+						ref="detailPage"
+						class="quest-log__page quest-log__detail-page"
+						:aria-label="$t('task.detail.title')"
+					>
+						<img
+							class="quest-log__portrait"
+							src="/wow/textures/questframe/ui-questlog-bookicon.png"
+							alt=""
+						>
+						<p class="quest-log__title is-detail">
+							{{ selectedTask?.title ?? $t('task.detail.title') }}
+						</p>
+						<button
+							v-if="stacked"
+							type="button"
+							class="quest-log__close"
+							:aria-label="$t('task.detail.closeTaskDetail')"
+							data-sound="quest-log-close"
+							@click="listPage?.scrollIntoView({block: 'start', behavior: 'smooth'})"
+						/>
+
+						<WowScrollArea
+							ref="detailScroll"
+							class="quest-log__text"
+						>
+							<QuestLogDetail
+								v-if="selectedTask"
+								:task="selectedTask"
+							/>
+							<p
+								v-else
+								class="quest-log__nothing"
+							>
+								{{ $t('project.list.nothingSelected') }}
+							</p>
+						</WowScrollArea>
+
+						<div class="quest-log__actions is-detail">
+							<XButton
+								class="quest-log__action is-complete"
+								:disabled="selectedTask === null || !(canWrite || isPseudoProject)"
+								@click="toggleSelectedDone"
+							>
+								{{ selectedTask?.done ? $t('project.list.reopen') : $t('task.attributes.done') }}
+							</XButton>
+						</div>
+					</section>
+				</div>
+
+				<AbandonQuestPopup
+					:task="abandoning"
+					@close="abandoning = null"
+					@abandoned="abandoning = null"
+				/>
 			</div>
 		</template>
 	</ProjectWrapper>
@@ -100,7 +233,11 @@
 
 <script setup lang="ts">
 import {useUpdateTaskPositionMutation} from '@/client/queries/taskMutations'
-import {ref, computed, nextTick, onMounted, onBeforeUnmount, watch, toRef} from 'vue'
+import {useUpdateTaskMutation, useFavoriteTaskMutation} from '@/client/queries/taskMutations'
+import {ref, computed, nextTick, onMounted, onBeforeUnmount, watch, toRef, useId} from 'vue'
+import {useI18n} from 'vue-i18n'
+import {useRouter} from 'vue-router'
+import {useElementBounding, useElementSize, useWindowScroll, useWindowSize} from '@vueuse/core'
 import {draggableFor} from '@/components/base/Draggable'
 
 import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
@@ -111,6 +248,9 @@ import FilterPopup from '@/components/project/partials/FilterPopup.vue'
 import Nothing from '@/components/misc/Nothing.vue'
 import Pagination from '@/components/misc/Pagination.vue'
 import SortPopup from '@/components/project/partials/SortPopup.vue'
+import WowScrollArea from '@/components/quest-log/WowScrollArea.vue'
+import QuestLogDetail from '@/components/quest-log/QuestLogDetail.vue'
+import AbandonQuestPopup from '@/components/quest-log/AbandonQuestPopup.vue'
 
 import {useTaskList} from '@/composables/useTaskList'
 import {useTaskDragToProject} from '@/composables/useTaskDragToProject'
@@ -120,12 +260,14 @@ import {PERMISSIONS as Permissions} from '@/constants/permissions'
 import {eventToShortcutString} from '@/helpers/shortcut'
 import {calculateItemPosition} from '@/helpers/calculateItemPosition'
 import type {TaskResponse} from '@/client/queries/tasks'
-import type {ProjectView} from '@/client/generated'
+import type {ProjectView, Task as ITask} from '@/client/generated'
 import {isSavedFilterProject} from '@/client/queries/projects'
 
 import {useBaseStore} from '@/stores/base'
 import {useTaskDragState} from '@/composables/useTaskDragState'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
+import {playSound} from '@/helpers/wowSound'
+import {success} from '@/message'
 
 
 const props = defineProps<{
@@ -211,8 +353,104 @@ function focusNewTaskInput() {
 	addTaskRef.value?.focusTaskInput()
 }
 
-function updateTaskList() {
+// A new quest: the accept sound, and the newest one opens on the parchment.
+function handleTasksAdded(created: ITask[]) {
 	baseStore.setHasTasks(true)
+	playSound('quest-accept')
+	const newest = created[created.length - 1]
+	if (newest) {
+		selectedTaskId.value = newest.id
+	}
+}
+
+const {t} = useI18n({useScope: 'global'})
+const router = useRouter()
+const titleId = useId()
+
+// The frame is drawn at a fixed 684x442 art pixels and scaled as a whole to fit the
+// space beside the sidebar. Below STACK_BELOW the two pages stack as separate frames.
+const FRAME_WIDTH = 684
+const FRAME_HEIGHT = 442
+const STACK_BELOW = 700
+const MAX_SCALE = 1.4
+
+const stage = ref<HTMLElement | null>(null)
+const {width: stageWidth} = useElementSize(stage)
+const {top: stageTop} = useElementBounding(stage)
+const {y: scrollY} = useWindowScroll()
+const {height: windowHeight} = useWindowSize()
+
+const stacked = computed(() => stageWidth.value > 0 && stageWidth.value < STACK_BELOW)
+const scale = computed(() => {
+	if (stageWidth.value === 0) {
+		return 1.25
+	}
+	const availableHeight = windowHeight.value - (stageTop.value + scrollY.value) - 16
+	return Math.max(1, Math.min(stageWidth.value / FRAME_WIDTH, availableHeight / FRAME_HEIGHT, MAX_SCALE))
+})
+
+const collapsed = ref(false)
+const zoneTitle = computed(() => project.value?.title ?? '')
+const openQuestCount = computed(() => allTasks.value.filter(task => !task.done).length)
+
+// The quest shown on the parchment: the clicked one, else the first in the list.
+const selectedTaskId = ref<number | undefined>()
+const selectedTask = computed(() => allTasks.value.find(task => task.id === selectedTaskId.value) ?? tasks.value[0] ?? null)
+const canEditSelected = computed(() => selectedTask.value !== null && canWrite.value)
+watch([projectId, () => props.viewId], () => { selectedTaskId.value = undefined })
+
+const listPage = ref<HTMLElement | null>(null)
+const detailPage = ref<HTMLElement | null>(null)
+const detailScroll = ref<InstanceType<typeof WowScrollArea> | null>(null)
+
+function selectQuest(task: ITask) {
+	selectedTaskId.value = task.id
+	playSound('click')
+	detailScroll.value?.scrollToTop()
+	if (stacked.value) {
+		void nextTick(() => detailPage.value?.scrollIntoView({block: 'start', behavior: 'smooth'}))
+	}
+}
+
+function openSelected() {
+	if (selectedTask.value) {
+		void router.push({name: 'task.detail', params: {id: selectedTask.value.id}})
+	}
+}
+
+const abandoning = ref<ITask | null>(null)
+
+const updateTask = useUpdateTaskMutation(true)
+const favoriteTask = useFavoriteTaskMutation()
+
+async function toggleTracked() {
+	const task = selectedTask.value
+	if (task) {
+		playSound('quest-update')
+		await favoriteTask.mutateAsync({...task, id: task.id!})
+	}
+}
+
+// The turn-in button under the parchment. `notify` is off when the toast's undo calls back.
+async function setSelectedDone(task: ITask, done: boolean, notify = true) {
+	if (done && notify) {
+		playSound('quest-complete')
+	}
+	const updated = await updateTask.mutateAsync({...task, id: task.id!, done})
+	updateTasks()
+	if (notify) {
+		success({message: updated.done ? t('task.doneSuccess') : t('task.undoneSuccess')}, [{
+			title: t('task.undo'),
+			callback: () => void setSelectedDone(updated, !done, false),
+		}])
+	}
+}
+
+function toggleSelectedDone() {
+	const task = selectedTask.value
+	if (task) {
+		void setSelectedDone(task, !task.done)
+	}
 }
 
 function updateTasks() {
@@ -360,6 +598,9 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
+// Positions are art pixels measured on the stitched frames: the two-page book is
+// questlog-list.png (347 wide) beside questlog-detail.png (337 wide), 442 tall.
+// Stacked, each page is its own 354x442 frame (panel.png, parchment.png) cut into nine slices.
 .filter-container {
 	display: flex;
 	align-items: center;
@@ -370,33 +611,250 @@ onBeforeUnmount(() => {
 	}
 }
 
+.quest-log-stage {
+	padding-block-end: 1rem;
+}
+
+.quest-log {
+	--wow-font-size: #{wow-px(11)};
+	--wow-button-height: #{wow-px(22)};
+
+	position: relative;
+	inline-size: wow-px(684);
+	block-size: wow-px(442);
+	margin-inline: auto;
+	font-family: $wow-font;
+	font-size: wow-px(12);
+	line-height: 1.25;
+	text-align: start;
+}
+
+.quest-log__page {
+	position: absolute;
+	inset-block: 0;
+	isolation: isolate;
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		background: center / 100% 100% no-repeat;
+	}
+}
+
+// stylelint-disable csstools/use-logical -- the frame art is not mirrored for right-to-left pages
+.quest-log__list-page {
+	left: 0;
+	inline-size: wow-px(347);
+	z-index: 1;
+
+	&::before {
+		background-image: url('#{$wow-textures}/frames/questlog-list.png');
+	}
+}
+
+.quest-log__detail-page {
+	left: wow-px(347);
+	inline-size: wow-px(337);
+
+	&::before {
+		background-image: url('#{$wow-textures}/frames/questlog-detail.png');
+	}
+
+	.quest-log__portrait,
+	.quest-log__title {
+		display: none;
+	}
+}
+
+.quest-log__portrait {
+	position: absolute;
+	z-index: -2;
+	inset-block-start: wow-px(5);
+	left: wow-px(7);
+	inline-size: wow-px(60);
+	block-size: wow-px(60);
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+.quest-log__title {
+	@include wow-text-gold;
+	position: absolute;
+	inset-block-start: wow-px(14);
+	left: wow-px(72);
+	inline-size: wow-px(580);
+	margin: 0;
+	font-family: $wow-font;
+	font-size: wow-px(12);
+	font-weight: 400;
+	line-height: wow-px(19);
+	text-align: center;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.quest-log__close {
+	position: absolute;
+	inset-block-start: wow-px(13);
+	left: wow-px(657);
+	inline-size: wow-px(21);
+	block-size: wow-px(20);
+	padding: 0;
+	border: 0;
+	cursor: pointer;
+	background: url('#{$wow-textures}/ui/close-up.png') center / 100% 100% no-repeat;
+
+	&:active {
+		background-image: url('#{$wow-textures}/ui/close-down.png');
+	}
+}
+
+.quest-log__band {
+	position: absolute;
+	inset-block-start: wow-px(37);
+	left: wow-px(74);
+	inline-size: wow-px(578);
+	block-size: wow-px(34);
+	display: flex;
+	align-items: center;
+	gap: wow-px(10);
+}
+
+// The small bordered counter above the list ("Quests: 12").
+.quest-log__count {
+	@include wow-tooltip;
+	flex: 0 0 auto;
+	margin: 0;
+	padding: wow-px(1) wow-px(8);
+	color: var(--wow-gold);
+	text-shadow: 1px 1px 0 #000000;
+	white-space: nowrap;
+
+	span {
+		color: var(--wow-white);
+	}
+}
+
+.quest-log__add {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+}
+
+.quest-log__quests {
+	--bar-width: #{wow-px(17)};
+	--knob-size: #{wow-px(16)};
+	--bar-gap: #{wow-px(6)};
+
+	position: absolute;
+	inset-block-start: wow-px(75);
+	left: wow-px(20);
+	inline-size: wow-px(323);
+	block-size: wow-px(333);
+}
+
+.quest-log__text {
+	--bar-width: #{wow-px(17)};
+	--knob-size: #{wow-px(16)};
+	--bar-gap: #{wow-px(8)};
+
+	position: absolute;
+	inset-block-start: wow-px(78);
+	left: wow-px(3);
+	inline-size: wow-px(325);
+	block-size: wow-px(326);
+
+	:deep(.wow-scroll__viewport) {
+		padding: wow-px(6) wow-px(8) wow-px(8) wow-px(10);
+	}
+}
+
+.quest-log__nothing {
+	color: var(--wow-ink);
+}
+
+.quest-log__actions {
+	position: absolute;
+	inset-block-start: wow-px(411);
+	left: wow-px(19);
+	display: flex;
+	gap: wow-px(2);
+
+	&.is-detail {
+		left: wow-px(248);
+	}
+}
+
+.quest-log__action {
+	flex: 0 0 auto;
+	inline-size: wow-px(95);
+	min-block-size: wow-px(22);
+	padding-inline: wow-px(4);
+	white-space: nowrap;
+
+	&.is-abandon {
+		inline-size: wow-px(107);
+	}
+
+	&.is-complete {
+		inline-size: wow-px(78);
+	}
+}
+// stylelint-enable csstools/use-logical
+
+// The zone header of the list: a plus/minus button and the zone name in grey.
+.quest-log__zone {
+	display: flex;
+	align-items: center;
+	gap: .35em;
+	inline-size: 100%;
+	padding: .15em .2em;
+	border: 0;
+	background: none;
+	font: inherit;
+	color: var(--wow-header);
+	text-shadow: 1px 1px 0 #000000;
+	text-align: start;
+	cursor: pointer;
+
+	&:hover {
+		color: var(--wow-white);
+	}
+}
+
+.quest-log__zone-toggle {
+	flex: 0 0 auto;
+	inline-size: 1.2em;
+	block-size: 1.2em;
+	background: url('#{$wow-textures}/buttons/ui-minusbutton-up.png') center / 100% 100% no-repeat;
+
+	&.is-collapsed {
+		background-image: url('#{$wow-textures}/buttons/ui-plusbutton-up.png');
+	}
+}
+
 .tasks {
-	padding: .5rem;
+	margin: 0;
+	padding: 0 0 0 1em;
+	list-style: none;
 }
 
 .task-ghost {
-	border-radius: $radius;
-	background: var(--grey-100);
-	border: 2px dashed var(--grey-300);
+	background: rgba(255, 255, 255, .08);
+	outline: 1px dashed var(--wow-metal);
 
 	* {
 		opacity: 0;
 	}
 }
 
-.list-view__add-task {
-	padding: 1rem 1rem 0;
-}
-
-.link-share-view .card {
-	border: none;
-	box-shadow: none;
-}
-
 :deep(.single-task .handle) {
 	cursor: grab;
 	margin-inline-end: .25rem;
-	color: var(--grey-400);
+	color: var(--wow-header);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -406,7 +864,6 @@ onBeforeUnmount(() => {
 }
 
 :deep(.tasks:not(.dragging-disabled) .single-task) {
-	cursor: grab;
 	-webkit-touch-callout: none;
 	user-select: none;
 	touch-action: manipulation;
@@ -416,11 +873,132 @@ onBeforeUnmount(() => {
 	}
 }
 
-.list-view {
-	padding-block-end: 1rem;
+// Narrow screens: the list page and the parchment page stack as two flexible frames.
+.quest-log.is-stacked {
+	--wow-font-size: 13px;
+	--wow-button-height: #{wow-px(24)};
 
-	:deep(.card) {
-		margin-block-end: 0;
+	display: grid;
+	gap: 1rem;
+	inline-size: 100%;
+	max-inline-size: 32rem;
+	block-size: auto;
+	font-size: 14px;
+
+	.quest-log__page {
+		position: relative;
+		inset: auto;
+		inline-size: auto;
+		display: grid;
+		grid-template-rows: wow-px(20) auto 1fr auto;
+		grid-template-columns: minmax(0, 1fr);
+		padding-block: wow-px(13) wow-px(8);
+		scroll-margin-block-start: 5rem;
+
+		&::before {
+			background: none;
+			border-style: solid;
+			border-color: transparent;
+		}
 	}
+
+	.quest-log__list-page::before {
+		border-width: wow-px(74) wow-px(32) wow-px(32) wow-px(70);
+		border-image: url('#{$wow-textures}/frames/panel.png') 74 32 32 70 fill stretch;
+	}
+
+	.quest-log__detail-page::before {
+		border-width: wow-px(76) wow-px(46) wow-px(44) wow-px(70);
+		border-image: url('#{$wow-textures}/frames/parchment.png') 76 46 44 70 fill stretch;
+	}
+
+	.quest-log__detail-page {
+		.quest-log__portrait,
+		.quest-log__title {
+			display: block;
+		}
+	}
+
+	.quest-log__title,
+	.quest-log__band,
+	.quest-log__quests,
+	.quest-log__text,
+	.quest-log__actions {
+		position: static;
+		inline-size: auto;
+		block-size: auto;
+	}
+
+	.quest-log__title {
+		grid-row: 1;
+		margin-inline: wow-px(72) wow-px(34);
+		font-size: 14px;
+		line-height: wow-px(20);
+	}
+
+	.quest-log__close {
+		inset-block-start: wow-px(12);
+		inset-inline: auto wow-px(6);
+		inline-size: wow-px(22);
+		block-size: wow-px(21);
+	}
+
+	.quest-log__band {
+		grid-row: 2;
+		flex-wrap: wrap;
+		gap: wow-px(4) wow-px(8);
+		min-block-size: wow-px(37);
+		margin-inline: wow-px(76) wow-px(12);
+	}
+
+	.quest-log__add {
+		flex: 1 1 100%;
+		margin-inline-start: wow-px(-56);
+		padding-block-end: wow-px(4);
+	}
+
+	.quest-log__quests,
+	.quest-log__text {
+		grid-row: 3;
+		min-block-size: wow-px(180);
+		max-block-size: 60dvh;
+		margin: wow-px(6) wow-px(9) wow-px(4) wow-px(20);
+	}
+
+	.quest-log__detail-page .quest-log__band {
+		min-block-size: wow-px(37);
+	}
+
+	.quest-log__text {
+		grid-row: 3;
+		margin-block-start: wow-px(43);
+	}
+
+	.quest-log__actions {
+		grid-row: 4;
+		margin: wow-px(4) wow-px(16) 0;
+		min-block-size: wow-px(25);
+		align-items: center;
+
+		&.is-detail {
+			justify-content: flex-end;
+		}
+	}
+
+	.quest-log__action {
+		flex: 1 1 0;
+		inline-size: auto;
+		min-inline-size: 0;
+
+		&.is-complete {
+			flex: 0 1 auto;
+			min-inline-size: wow-px(100);
+		}
+	}
+}
+
+@at-root .no-wow-assets .quest-log__page::before {
+	border: 2px solid var(--wow-metal);
+	background: var(--wow-surface);
 }
 </style>

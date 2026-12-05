@@ -42,7 +42,7 @@ label.checkbox {
 	inline-size: fit-content;
 
 	&:hover {
-		color: var(--input-hover-color);
+		color: var(--wow-white);
 	}
 
 	&[disabled],

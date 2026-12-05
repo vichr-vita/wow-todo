@@ -273,8 +273,8 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
+// The edit box and red button of a Classic frame: one line that grows while typing.
 .task-add,
-	// overwrite bulma styles
 .task-add .add-task__field {
 	margin-block-end: 0;
 }
@@ -282,7 +282,8 @@ defineExpose({
 .task-add .add-task__field {
 	display: flex;
 	justify-content: flex-start;
-	gap: .75rem;
+	align-items: center;
+	gap: wow-px(8);
 
 	.control {
 		flex-shrink: 0;
@@ -296,31 +297,38 @@ defineExpose({
 	flex-grow: 1;
 
 	textarea {
-		padding-inline: 2.5rem;
+		display: block;
+		block-size: auto;
+		min-block-size: var(--wow-button-height);
+		padding-block: wow-px(2);
+		padding-inline: 2em;
+		line-height: 1.3;
 	}
 
 	.icon {
-		color: var(--grey-300);
+		color: var(--wow-header);
 	}
 
-	.task-icon, 
+	.task-icon,
 	:deep(.quick-add-magic-trigger-btn) {
 		position: absolute;
-		inset-block-start: .75rem;
+		inset-block-start: 50%;
+		transform: translateY(-50%);
+		block-size: 1em;
+		inline-size: 1em;
+		font-size: .9em;
 	}
 
 	:deep(.quick-add-magic-trigger-btn) {
-		inset-inline-end: .75rem;
+		inset-inline-end: .6em;
 	}
 
 	.task-icon {
-		inset-inline-start: 1rem;
+		inset-inline-start: .6em;
 	}
 }
 
 .add-task-button {
-	block-size: 100% !important;
-
 	@media screen and (max-width: $tablet) {
 		.button-text {
 			display: none;
@@ -333,7 +341,6 @@ defineExpose({
 }
 
 .add-task-textarea {
-	transition: border-color $transition;
 	resize: none;
 }
 
@@ -344,7 +351,6 @@ defineExpose({
 }
 
 .control .icon {
-	transition: all $transition;
 	z-index: 4;
 }
 </style>

@@ -706,14 +706,9 @@ function focus() {
 
 .input-wrapper {
 	padding: 0;
-	background: var(--white);
-	border-color: var(--grey-200);
+	background-color: var(--input-background-color);
 	flex-wrap: wrap;
 	block-size: auto;
-
-	&:hover {
-		border-color: var(--grey-300) !important;
-	}
 
 	.input {
 		display: flex;
@@ -739,8 +734,7 @@ function focus() {
 	}
 
 	&:focus-within {
-		border-color: var(--primary) !important;
-		background: var(--white) !important;
+		box-shadow: 0 0 0 1px rgba(255, 209, 0, .55);
 	}
 
 	// doesn't seem to be used. maybe inside the slot?
@@ -749,43 +743,14 @@ function focus() {
 	}
 }
 
-.has-search-results .input-wrapper {
-	border-radius: $radius $radius 0 0;
-	border-color: var(--primary) !important;
-	background: var(--white) !important;
-
-	&, &:focus-within {
-		border-block-end-color: var(--grey-200) !important;
-	}
-}
-
-.has-search-results.opens-upwards .input-wrapper {
-	border-radius: 0 0 $radius $radius;
-
-	&, &:focus-within {
-		border-block-start-color: var(--grey-200) !important;
-		border-block-end-color: var(--primary) !important;
-	}
-}
-
+// The result list drops down as a tooltip box, like the game's drop-down menus.
 .search-results {
-	background: var(--white);
-	border-radius: 0 0 $radius $radius;
-	border: 1px solid var(--primary);
-	border-block-start: none;
-
+	@include wow-tooltip;
 	max-block-size: 50vh;
 	overflow: hidden auto;
 	position: fixed;
 	z-index: 100;
 	box-sizing: border-box;
-	clip-path: inset(0);
-
-	.opens-upwards & {
-		border-radius: $radius $radius 0 0;
-		border-block-start: 1px solid var(--primary);
-		border-block-end: none;
-	}
 }
 
 .search-results-inline {
@@ -798,12 +763,13 @@ function focus() {
 	box-shadow: none;
 	border-radius: 0;
 	text-transform: none;
-	font-family: $family-sans-serif;
+	font-family: $wow-font;
 	font-weight: normal;
-	padding: .5rem;
+	padding: .35rem .5rem;
 	border: none;
 	cursor: pointer;
-	color: var(--grey-800);
+	color: var(--wow-white);
+	text-shadow: 1px 1px 0 #000000;
 
 	display: flex;
 	align-items: center;
@@ -820,16 +786,13 @@ function focus() {
 
 	&:focus,
 	&:hover {
-		background: var(--grey-100);
+		background: url('#{$wow-textures}/questframe/ui-questtitlehighlight.png') center / 100% 100% no-repeat;
+		background-blend-mode: screen;
 		box-shadow: none !important;
 
 		.hint-text {
-			color: var(--text);
+			color: var(--wow-gold);
 		}
-	}
-
-	&:active {
-		background: var(--grey-200);
 	}
 }
 

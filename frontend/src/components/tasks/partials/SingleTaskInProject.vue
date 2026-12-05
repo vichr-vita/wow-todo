@@ -4,12 +4,15 @@
 	>
 		<div
 			ref="taskRoot"
-			:class="{'is-loading': isLoading}"
+			:class="[{'is-loading': isLoading, 'is-selected': selected, 'is-quest-line': selectable}, difficultyClass]"
 			class="task loader-container single-task"
 			tabindex="-1"
 			:data-is-overdue="isOverdue || undefined"
-			@click="openTaskDetail"
-			@keyup.enter="openTaskDetail"
+			:aria-selected="selectable ? selected : undefined"
+			@click.capture="keepSelectableLinkFromNavigating"
+			@click="activate"
+			@dblclick="openTaskDetail"
+			@keyup.enter="activate"
 		>
 			<span
 				v-tooltip="!canMarkAsDone ? $t('task.readOnlyCheckbox') : ''"
@@ -52,11 +55,10 @@
 						class="mie-1"
 					/>
 	
-					<PriorityLabel
-						:priority="task.priority ?? 0"
-						:done="task.done"
-						class="pis-2 mie-1"
-					/>
+					<span
+						v-if="task.priority"
+						class="is-sr-only"
+					>{{ $t('task.attributes.priority') }}: {{ priorityName }}</span>
 
 					<TaskGlanceTooltip :task="task">
 						<RouterLink
@@ -67,16 +69,24 @@
 							{{ task.title }}
 						</RouterLink>
 					</TaskGlanceTooltip>
+
+					<span
+						v-for="label in task.labels ?? []"
+						:key="label.id"
+						class="quest-tag"
+					>({{ label.title }})</span>
+					<span
+						v-if="task.done"
+						class="quest-tag"
+					>({{ $t('task.attributes.done') }})</span>
+					<span
+						v-else-if="selectable && isOverdue"
+						class="quest-tag is-failed"
+					>({{ $t('task.detail.overdue') }})</span>
 				</span>
 
-				<Labels
-					v-if="(task.labels?.length ?? 0) > 0"
-					class="labels mis-2 mie-1"
-					:labels="task.labels ?? []"
-				/>
-
 				<AssigneeList
-					v-if="(task.assignees?.length ?? 0) > 0"
+					v-if="!selectable && (task.assignees?.length ?? 0) > 0"
 					:assignees="task.assignees ?? []"
 					:avatar-size="25"
 					class="mis-1"
@@ -84,7 +94,7 @@
 				/>
 
 				<Popup
-					v-if="task.due_date && +new Date(task.due_date) > 0"
+					v-if="!selectable && task.due_date && +new Date(task.due_date) > 0"
 					placement="bottom-start"
 					:anchor="dueDateTriggerEl"
 					sheet-on-mobile
@@ -103,7 +113,6 @@
 							/>
 							<time
 								:datetime="formatISO(task.due_date)"
-								class="is-italic"
 								:aria-expanded="isOpen ? 'true' : 'false'"
 							>
 								{{ $t('task.detail.due', {at: dueDateFormatted}) }}
@@ -118,7 +127,7 @@
 					</template>
 				</Popup>
 
-				<span>
+				<span v-if="!selectable">
 					<span
 						v-if="(task.attachments?.length ?? 0) > 0"
 						class="project-task-icon"
@@ -145,11 +154,14 @@
 					/>
 				</span>
 
-				<ChecklistSummary :task="task" />
+				<ChecklistSummary
+					v-if="!selectable"
+					:task="task"
+				/>
 			</div>
 
 			<ProgressBar
-				v-if="(task.percent_done ?? 0) > 0"
+				v-if="!selectable && (task.percent_done ?? 0) > 0"
 				:value="(task.percent_done ?? 0) * 100"
 				is-small
 			/>
@@ -171,6 +183,7 @@
 			</RouterLink>
 
 			<BaseButton
+				v-if="!selectable || task.is_favorite"
 				:class="{'is-favorite': task.is_favorite}"
 				class="favorite"
 				@click.stop="toggleFavorite"
@@ -198,7 +211,10 @@
 						:disabled="disabled"
 						:can-mark-as-done="canMarkAsDone"
 						:all-tasks="allTasks"
+						:selectable="selectable"
+						:selected-task-id="selectedTaskId"
 						class="subtask-nested"
+						@select="selectedSubtask => emit('select', selectedSubtask)"
 					/>
 				</template>
 			</template>
@@ -217,12 +233,11 @@ const subtaskTreeKey: InjectionKey<{expandedTaskIds: Set<number>, depth: number}
 <script setup lang="ts">
 import {ref, watch, onMounted, onBeforeUnmount, computed, inject, provide} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {useRouter} from 'vue-router'
 
 import {getHexColor} from '@/helpers/task'
 import type {Task as ITask} from '@/client/generated'
 
-import PriorityLabel from '@/components/tasks/partials/PriorityLabel.vue'
-import Labels from '@/components/tasks/partials/Labels.vue'
 import TaskGlanceTooltip from '@/components/tasks/partials/TaskGlanceTooltip.vue'
 import DeferTask from '@/components/tasks/partials/DeferTask.vue'
 import OverdueIndicator from '@/components/tasks/partials/OverdueIndicator.vue'
@@ -244,7 +259,8 @@ import {useCurrentProject} from '@/composables/useCurrentProject'
 import {useUpdateTaskMutation, useFavoriteTaskMutation} from '@/client/queries/taskMutations'
 import AssigneeList from '@/components/tasks/partials/AssigneeList.vue'
 import {useIntervalFn} from '@vueuse/core'
-import {playPopSound} from '@/helpers/playPop'
+import {playSound} from '@/helpers/wowSound'
+import {difficultyClass as questDifficultyClass, difficultyLabelKey} from '@/helpers/wowDifficulty'
 import {isEditorContentEmpty} from '@/helpers/editorContentEmpty'
 import {TASK_REPEAT_MODES} from '@/types/IRepeatMode'
 import {useGlobalNow} from '@/composables/useGlobalNow'
@@ -257,7 +273,13 @@ const props = withDefaults(defineProps<{
 	disabled?: boolean,
 	canMarkAsDone?: boolean,
 	allTasks?: ITask[],
+	// In the quest log a click selects the quest for the detail pane instead of opening it,
+	// and the row is a single line: its deadline, party and progress show on the parchment.
+	selectable?: boolean,
+	selectedTaskId?: number,
 }>(), {
+	selectable: false,
+	selectedTaskId: undefined,
 	isArchived: false,
 	showProject: false,
 	disabled: false,
@@ -267,6 +289,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
 	'taskUpdated': [task: ITask],
+	'select': [task: ITask],
 }>()
 
 function getTaskById(taskId: number | undefined): ITask | undefined {
@@ -278,8 +301,13 @@ function getTaskById(taskId: number | undefined): ITask | undefined {
 }
 
 const {t} = useI18n({useScope: 'global'})
+const router = useRouter()
 
 const task = computed(() => props.theTask)
+
+const selected = computed(() => props.selectable && props.selectedTaskId === task.value.id)
+const difficultyClass = computed(() => questDifficultyClass(task.value.priority, task.value.done))
+const priorityName = computed(() => t(difficultyLabelKey(task.value.priority)))
 
 const parentTree = inject(subtaskTreeKey, null)
 const subtaskTree = {
@@ -374,7 +402,7 @@ async function markAsDone(checked: boolean, wasReverted: boolean = false) {
 		}
 
 		if (checked) {
-			playPopSound()
+			playSound('quest-complete')
 		}
 		emit('taskUpdated', newTask)
 
@@ -415,54 +443,89 @@ function hasTextSelected() {
 	return !(typeof isTextSelected === 'undefined' || isTextSelected === '' || isTextSelected === '\n')
 }
 
-function openTaskDetail(event: MouseEvent | KeyboardEvent) {
-	if (event.target instanceof HTMLElement) {
-		const isInteractiveElement = event.target.closest('a, button, label, input[type="checkbox"], .favorite, [role="button"]')
-		if (isInteractiveElement || hasTextSelected()) {
-			return
-		}
+function isTitleLink(target: EventTarget | null) {
+	return target instanceof HTMLElement && target.closest('.task-link') !== null
+}
+
+function isOtherControl(event: Event) {
+	return event.target instanceof HTMLElement
+		&& !isTitleLink(event.target)
+		&& event.target.closest('a, button, label, input[type="checkbox"], .favorite, [role="button"]') !== null
+}
+
+// RouterLink skips navigation for a click that is already default-prevented.
+function keepSelectableLinkFromNavigating(event: MouseEvent) {
+	if (props.selectable && isTitleLink(event.target) && !event.ctrlKey && !event.metaKey) {
+		event.preventDefault()
+	}
+}
+
+// A click on the row: selects the quest in the quest log, opens it everywhere else.
+function activate(event: MouseEvent | KeyboardEvent) {
+	if (isOtherControl(event) || hasTextSelected()) {
+		return
 	}
 
-	taskLinkRef.value?.$el.click()
+	if (props.selectable) {
+		emit('select', task.value)
+		return
+	}
+
+	if (!isTitleLink(event.target)) {
+		taskLinkRef.value?.$el.click()
+	}
+}
+
+function openTaskDetail(event: MouseEvent | KeyboardEvent) {
+	if (isOtherControl(event)) {
+		return
+	}
+
+	router.push(taskDetailRoute.value)
 }
 
 defineExpose({
 	focus: () => taskRoot.value?.focus(),
-	click: (e: MouseEvent | KeyboardEvent) => openTaskDetail(e),
+	click: (e: MouseEvent | KeyboardEvent) => activate(e),
 })
 </script>
 
 <style lang="scss" scoped>
+// A quest log line: the title in its difficulty colour, tags in parentheses,
+// the white highlight bar under the pointer and the gold one on the selected quest.
 .task {
 	display: flex;
 	flex-wrap: wrap;
-	padding: .4rem;
-	transition: background-color $transition;
 	align-items: center;
+	padding: .15em .4em;
+	min-block-size: 1.7em;
 	cursor: pointer;
-	border-radius: $radius;
-	border: 2px solid transparent;
+	color: var(--wow-gold);
+	text-shadow: 1px 1px 0 #000000;
 
 	&:hover {
-		background-color: var(--grey-100);
+		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat;
+		background-blend-mode: screen;
+	}
+
+	&.is-selected {
+		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
+
+		.task-link {
+			color: var(--wow-white);
+		}
 	}
 
 	&:has(*:focus-visible), &:focus {
-		box-shadow: 0 0 0 2px hsla(var(--primary-hsl), 0.5);
+		box-shadow: 0 0 0 1px hsla(var(--primary-hsl), 0.7);
 
 		a.task-link {
 			box-shadow: none;
 		}
 	}
 
-	@supports not selector(:focus-within) {
-		:focus {
-			box-shadow: 0 0 0 2px hsla(var(--primary-hsl), 0.5);
-
-			a.task-link {
-				box-shadow: none;
-			}
-		}
+	@media (pointer: coarse) {
+		min-block-size: 2.4em;
 	}
 
 	.tasktext,
@@ -477,86 +540,72 @@ defineExpose({
 		overflow: hidden;
 
 		flex: 1 0 50%;
+	}
 
+	.task-link {
+		color: inherit;
+	}
+
+	.quest-tag {
+		margin-inline-start: .4em;
+		white-space: nowrap;
 	}
 
 	.dueDate {
 		display: inline-block;
-		margin-inline-start: 5px;
+		margin-inline-start: .5em;
+		font-size: .85em;
+		color: var(--wow-header);
 
 		&:focus-visible {
 			box-shadow: none;
 
 			time {
 				box-shadow: 0 0 0 1px hsla(var(--primary-hsl), 0.5);
-				border-radius: 3px;
 			}
 		}
 	}
 
 	&[data-is-overdue] .dueDate {
-		color: var(--danger-text);
+		color: var(--wow-red);
 	}
 
 	.task-project {
 		inline-size: auto;
-		color: var(--grey-400);
-		font-size: .9rem;
+		color: var(--wow-header);
 		white-space: nowrap;
+
+		&:hover {
+			color: var(--wow-white);
+		}
 	}
 
 	.tasktext :deep(.color-bubble),
-	.tasktext :deep(.avatar-wrapper),
-	.tasktext :deep(.labels .tag) {
+	.tasktext :deep(.avatar-wrapper) {
 		vertical-align: middle;
-		transform: translateY(-2px);
-	}
-
-	.avatar {
-		border-radius: 50%;
-		vertical-align: bottom;
-		margin-inline-start: 5px;
-		block-size: 27px;
-		inline-size: 27px;
+		transform: translateY(-1px);
 	}
 
 	.project-task-icon {
-		margin-inline-start: 6px;
-
-		&:not(:first-of-type) {
-			margin-inline-start: 8px;
-		}
-
-	}
-
-	a {
-		color: var(--text);
-		transition: color ease $transition-duration;
-
-		&:hover {
-			color: var(--grey-900);
-		}
+		margin-inline-start: .5em;
+		font-size: .8em;
+		color: var(--wow-header);
 	}
 
 	.favorite {
 		opacity: 1;
 		text-align: center;
-		inline-size: 27px;
-		transition: opacity $transition, color $transition;
-		border-radius: $radius;
+		inline-size: 1.7em;
+		color: var(--wow-header);
 
-		&:hover {
-			color: var(--warning);
-		}
-
+		&:hover,
 		&.is-favorite {
-			opacity: 1;
-			color: var(--warning);
+			color: var(--wow-gold);
 		}
 	}
 
 	@media(hover: hover) and (pointer: fine) {
-		& .favorite {
+		& .favorite:not(.is-favorite) {
 			opacity: 0;
 		}
 
@@ -570,12 +619,15 @@ defineExpose({
 	}
 
 	:deep(.fancy-checkbox) {
-		block-size: 18px;
-		padding-block-start: 0;
-		padding-inline-end: .5rem;
+		padding-inline-end: .4em;
 
-		span {
+		span.fancy-checkbox__content {
 			display: none;
+		}
+
+		.fancy-checkbox__icon {
+			inline-size: 1.25em;
+			block-size: 1.1em;
 		}
 
 		// Extend the hit target to >=44x44 without affecting layout (WCAG 2.5.5).
@@ -596,13 +648,8 @@ defineExpose({
 		}
 	}
 
-	.tasktext.done {
-		text-decoration: line-through;
-		color: var(--grey-500);
-	}
-
 	span.parent-tasks {
-		color: var(--grey-500);
+		color: var(--wow-header);
 		inline-size: auto;
 	}
 
@@ -610,43 +657,73 @@ defineExpose({
 		padding-inline-start: .25rem;
 	}
 
-	.remove {
-		color: var(--danger);
-	}
-
-	input[type='checkbox'] {
-		vertical-align: middle;
-	}
-
-	.settings {
-		float: inline-end;
-		inline-size: 24px;
-		cursor: pointer;
-	}
-
 	&.loader-container.is-loading:after {
-		inset-block-start: calc(50% - 1rem);
-		inset-inline-start: calc(50% - 1rem);
-		inline-size: 2rem;
-		block-size: 2rem;
-		border-inline-start-color: var(--grey-300);
-		border-block-end-color: var(--grey-300);
+		inset-block-start: calc(50% - .5rem);
+		inset-inline-start: calc(50% - .5rem);
+		inline-size: 1rem;
+		block-size: 1rem;
 	}
 }
+
+// The quest log line: one row, the title cut with an ellipsis and the tags at the right edge.
+.task.is-quest-line {
+	flex-wrap: nowrap;
+	padding-block: 0;
+	min-block-size: 1.45em;
+
+	@media (pointer: coarse) {
+		min-block-size: 2.4em;
+	}
+
+	.tasktext {
+		display: block;
+		flex: 1 1 auto;
+		min-inline-size: 0;
+
+		> span {
+			display: flex;
+			align-items: center;
+			min-inline-size: 0;
+		}
+	}
+
+	:deep(.task-glance-trigger) {
+		flex: 0 1 auto;
+		min-inline-size: 0;
+		margin-inline-end: auto;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.quest-tag {
+		flex: 0 0 auto;
+	}
+
+	.quest-tag.is-failed {
+		color: var(--wow-red);
+	}
+
+	.favorite {
+		inline-size: 1.3em;
+		font-size: .8em;
+	}
+}
+
+// The scoped default above outranks the global difficulty classes, so restate them.
+.task.wow-difficulty-trivial { color: var(--wow-difficulty-trivial); }
+.task.wow-difficulty-standard { color: var(--wow-difficulty-standard); }
+.task.wow-difficulty-difficult { color: var(--wow-difficulty-difficult); }
+.task.wow-difficulty-verydifficult { color: var(--wow-difficulty-verydifficult); }
+.task.wow-difficulty-impossible { color: var(--wow-difficulty-impossible); }
 
 .subtask-nested {
-	margin-inline-start: 1.75rem;
+	margin-inline-start: 1.25em;
 }
 
-:deep(.popup) {
-	border-radius: $radius;
-	background-color: var(--white);
-	box-shadow: var(--shadow-lg);
+:deep(.popup.is-open) {
+	@include wow-tooltip;
+	padding: .75rem;
 	color: var(--text);
-
-	&.is-open {
-		padding: 1rem;
-		border: 1px solid var(--grey-200);
-	}
 }
 </style>

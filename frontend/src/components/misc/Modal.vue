@@ -693,4 +693,9 @@ $modal-width: 1024px;
 	display: none;
   }
 }
+
+// A StaticPopup has no close box: its second button and Escape dismiss it.
+.modal-container:has(.static-popup) > .close {
+	display: none;
+}
 </style>
