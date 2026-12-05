@@ -19,7 +19,11 @@
 							:size="120"
 						/>
 					</span>
-					<span class="player-name">{{ authStore.userDisplayName }}</span>
+					<span
+						class="player-name"
+						:style="{'--name-length': playerName.length}"
+						:title="authStore.userDisplayName"
+					>{{ playerName }}</span>
 					<span class="player-bar player-health" />
 					<span class="player-bar player-mana" />
 				</BaseButton>
@@ -156,6 +160,9 @@ const pageTitle = computed(() => {
 })
 
 const authStore = useAuthStore()
+// A Classic character name is one word, so the name plate shows the first word of the
+// display name whole; the full name is in the plate's title.
+const playerName = computed(() => authStore.userDisplayName?.trim().split(/\s+/)[0] ?? '')
 
 const configStore = useConfigStore()
 const legalLinks = useLegalLinks()
@@ -269,12 +276,12 @@ const adminPanelEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEA
 	background: rgba(0, 0, 0, .5);
 	@include wow-text-gold;
 	font-family: $wow-font;
-	font-size: calc(10.5px * var(--s) + 2px);
+	// Names up to twelve letters, the game's limit, print at full size. A longer one shrinks
+	// to the plate's width instead of being cut off: a letter is about .62em wide.
+	font-size: min(calc(10.5px * var(--s) + 2px), calc(108px * var(--s) / (var(--name-length, 12) * .62)));
 	line-height: calc(16px * var(--s));
 	text-align: center;
 	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
 }
 
 .player-bar {

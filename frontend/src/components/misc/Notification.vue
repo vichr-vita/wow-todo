@@ -157,13 +157,21 @@ onBeforeUnmount(() => {
 	inset-block-start: 4.75rem !important;
 	pointer-events: none;
 
+	// A phone has no empty band above the frames, so the lines print where the game shows
+	// zone text: over the zone name, on a black strip that hides whatever is behind them.
 	@media screen and (max-width: $tablet) {
-		inset-block-start: 6.4rem !important;
+		inset-block-start: 3.75rem !important;
 	}
 }
 
 .global-notification :deep(.vue-notification-wrapper) {
 	overflow: visible;
+
+	@media screen and (max-width: $tablet) {
+		padding-block: .1rem;
+		background: #000000;
+		box-shadow: 0 .35rem .35rem #000000;
+	}
 }
 
 // The type classes repeat in the selector to outrank the library's fills.

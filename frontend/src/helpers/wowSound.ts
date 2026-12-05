@@ -24,8 +24,10 @@ export type WowSound =
 	| 'login'
 	| 'enter-world'
 
-// Persisted per browser, so the choice also holds on the login screen.
-export const soundMuted = useStorage('wow-sound-muted', false)
+// Persisted per browser, so the choice also holds on the login screen. Logging out
+// clears the rest of localStorage and keeps this key.
+export const SOUND_MUTED_KEY = 'wow-sound-muted'
+export const soundMuted = useStorage(SOUND_MUTED_KEY, false)
 
 const players = new Map<WowSound, HTMLAudioElement>()
 const SAME_ACTION_WINDOW_MS = 80
