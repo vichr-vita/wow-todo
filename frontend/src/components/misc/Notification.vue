@@ -144,13 +144,15 @@ function openPopupFrame() {
 	return frame?.getBoundingClientRect()
 }
 
-// The line prints under the header. With a popup open it moves above the popup's title
-// plate or below its frame, and where neither has room it turns invisible but is still
-// announced, so it never covers a popup's title or controls.
+// The line prints under the header, or at the screen top once the header has scrolled away.
+// With a popup open it moves above the popup's title plate or below its frame, and where
+// neither has room it turns invisible but is still announced, so it never covers a popup's
+// title or controls.
 function placeLine() {
 	const root = document.documentElement.style
 	const headerBottom = document.querySelector('.navbar')?.getBoundingClientRect().bottom
-	let top = headerBottom ?? null
+	// On a scrolled phone page the header has scrolled away, so the line keeps to the screen top.
+	let top = headerBottom === undefined ? null : Math.max(headerBottom, 0)
 	let visible = true
 	const frame = openPopupFrame()
 	if (frame && frame.height > 0) {
@@ -228,7 +230,7 @@ onBeforeUnmount(() => {
 <style lang="scss" scoped>
 // Feedback prints the way the game prints quest progress and errors: plain outlined text
 // with no box, yellow for system messages and red for errors, in the strip of empty
-// background between the header and the frames (see placeBelowHeader).
+// background between the header and the frames (see placeLine).
 .global-notification {
 	inset-block-start: var(--wow-system-text-top, 4.75rem) !important;
 	opacity: var(--wow-system-text-opacity, 1);
