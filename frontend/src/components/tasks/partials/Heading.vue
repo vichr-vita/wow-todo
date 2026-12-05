@@ -9,16 +9,10 @@
 				{{ textIdentifier }}
 			</span>
 		</BaseButton>
-		<div
-			v-if="task.hex_color || task.done"
-			class="tw:flex tw:items-center tw:gap-2 task-properties"
-		>
-			<ColorBubble
-				v-if="task.hex_color"
-				:color="getHexColor(task.hex_color)"
-			/>
-			<Done :is-done="task.done" />
-		</div>
+		<ColorBubble
+			v-if="task.hex_color"
+			:color="getHexColor(task.hex_color)"
+		/>
 		<h1
 			class="title input"
 			:class="{'disabled': !canWrite}"
@@ -33,6 +27,7 @@
 		>
 			{{ (task.title ?? '').trim() }}
 		</h1>
+		<Done :is-done="task.done" />
 		<CustomTransition name="fade">
 			<span
 				v-if="loading && saving"
@@ -194,8 +189,10 @@ async function save(element: HTMLElement) {
 	font-size: .75rem;
 }
 
+// Sized to its text, so a completed quest's "(Complete)" follows the title as in the log.
 .title.input {
-	flex: 1 1 12rem;
+	flex: 0 1 auto;
+	inline-size: auto;
 	min-inline-size: 0;
 	block-size: auto;
 	min-block-size: 0;

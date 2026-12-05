@@ -132,7 +132,7 @@
 					<Reactions
 						:ref="el => setRef(commentReactions, c.id, el)"
 						:model-value="c.reactions"
-						:hide-add-button="isTouch"
+						hide-add-button
 						class="mbs-2 d-print-none"
 						entity-kind="comments"
 						:entity-id="c.id"
@@ -308,6 +308,9 @@ const actions = computed(() => {
 		const list: {action: () => void, title: string}[] = [{
 			action: () => startReplyTo(comment),
 			title: t('task.comment.reply'),
+		}, {
+			action: () => commentReactions.get(comment.id)?.openEmojiPicker(),
+			title: t('task.comment.react'),
 		}]
 		if (comment.author?.id === currentUserId.value) {
 			list.push({

@@ -9,18 +9,19 @@
 				<slot />
 			</div>
 		</div>
-		<div
-			class="wow-scroll__bar"
-			aria-hidden="true"
-		>
+		<div class="wow-scroll__bar">
 			<button
 				type="button"
 				tabindex="-1"
+				aria-hidden="true"
 				class="wow-scroll__button is-up"
 				:disabled="atTop"
 				@click="page(-1)"
 			/>
-			<div class="wow-scroll__track">
+			<div
+				class="wow-scroll__track"
+				aria-hidden="true"
+			>
 				<span
 					v-if="!(atTop && atBottom)"
 					class="wow-scroll__knob"
@@ -30,10 +31,13 @@
 			<button
 				type="button"
 				tabindex="-1"
+				aria-hidden="true"
 				class="wow-scroll__button is-down"
 				:disabled="atBottom"
 				@click="page(1)"
 			/>
+			<!-- Under the down arrow, as the chat frame's jump-to-bottom button sits. -->
+			<slot name="bar-end" />
 		</div>
 	</div>
 </template>
@@ -41,7 +45,8 @@
 <script setup lang="ts">
 // A scrolling pane with the Classic scroll bar: gold arrow buttons and a square knob in a
 // gutter beside the content. The pane still scrolls natively (wheel, touch, keyboard);
-// the bar only mirrors the position and pages on click.
+// the bar only mirrors the position and pages on click. The `bar-end` slot puts a control
+// under the bar's down arrow.
 import {ref} from 'vue'
 import {useResizeObserver} from '@vueuse/core'
 

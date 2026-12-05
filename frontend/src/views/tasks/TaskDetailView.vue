@@ -186,15 +186,16 @@
 								class="content-bottom-marker"
 							/>
 						</div>
+						<template #bar-end>
+							<BaseButton
+								v-if="showScrollToCommentsButton"
+								v-tooltip="$t('task.detail.scrollToBottom')"
+								class="scroll-to-comments-button d-print-none"
+								:aria-label="$t('task.detail.scrollToBottom')"
+								@click="scrollToBottom"
+							/>
+						</template>
 					</WowScrollArea>
-
-					<BaseButton
-						v-if="showScrollToCommentsButton"
-						v-tooltip="$t('task.detail.scrollToBottom')"
-						class="scroll-to-comments-button d-print-none"
-						:aria-label="$t('task.detail.scrollToBottom')"
-						@click="scrollToBottom"
-					/>
 
 					<div class="quest-frame__actions is-text d-print-none">
 						<XButton
@@ -294,6 +295,12 @@
 										{{ $t('task.detail.actions.relatedTasks') }}
 									</DropdownItem>
 									<DropdownItem
+										v-if="canWrite"
+										@click="taskReactions?.openEmojiPicker()"
+									>
+										{{ $t('task.detail.actions.react') }}
+									</DropdownItem>
+									<DropdownItem
 										v-if="timeTrackingEnabled"
 										v-cy="'taskTrackTimeAction'"
 										:icon="['far', 'clock']"
@@ -377,6 +384,7 @@
 							</TaskPropertyRow>
 
 							<TaskPropertyRow
+								v-if="shownProperties.percentDone"
 								name="percent-done"
 								art="inv_misc_gear_01"
 								:label="$t('task.attributes.percentDone')"
@@ -384,6 +392,7 @@
 								:can-write="canWrite"
 							>
 								<PercentDoneSelect
+									:ref="e => setFieldRef('percentDone', e)"
 									v-model="task.percent_done"
 									:disabled="!canWrite"
 									@update:modelValue="setPercentDone"
@@ -534,7 +543,9 @@
 
 						<!-- The quest's emotes, added from the chat frame's menu button. -->
 						<Reactions
+							ref="taskReactions"
 							:model-value="task.reactions"
+							hide-add-button
 							entity-kind="tasks"
 							:entity-id="task.id"
 							class="details d-print-none"
@@ -589,6 +600,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import Attachments from '@/components/tasks/partials/Attachments.vue'
 import TaskTimeTracking from '@/components/time-tracking/TaskTimeTracking.vue'
 import ChecklistSummary from '@/components/tasks/partials/ChecklistSummary.vue'
+import {getChecklistStatistics} from '@/helpers/checklistFromText'
 import ColorPicker from '@/components/input/ColorPicker.vue'
 import Comments from '@/components/tasks/partials/Comments.vue'
 import CreatedUpdated from '@/components/tasks/partials/CreatedUpdated.vue'
@@ -833,6 +845,8 @@ const taskViewContainer = ref<HTMLElement | null>(null)
 useFocusAfterRemoval(() => hasTrashNotice.value, () => taskViewContainer.value)
 // The parchment scrolls inside the frame, like quest text in the game.
 const questText = useTemplateRef<InstanceType<typeof WowScrollArea>>('questText')
+// The More menu's React entry opens this row's emote picker; the row shows only given reactions.
+const taskReactions = useTemplateRef<InstanceType<typeof Reactions>>('taskReactions')
 const scrollContainer = computed(() => questText.value?.viewport ?? null)
 const contentBottomMarker = ref<HTMLElement | null>(null)
 const bottomMarkerVisible = ref(true)
@@ -904,6 +918,7 @@ type FieldType =
 	| 'endDate'
 	| 'labels'
 	| 'moveProject'
+	| 'percentDone'
 	| 'priority'
 	| 'relatedTasks'
 	| 'reminders'
@@ -921,11 +936,13 @@ const activeSections: Record<SectionType, boolean> = reactive({
 })
 
 // The attributes a quest only shows once it has them. The More menu adds one, and it then
-// stays in view until another quest is opened.
-const OPTIONAL_PROPERTIES = ['startDate', 'endDate', 'reminders', 'repeat', 'color'] as const
+// stays in view until another quest is opened. Progress is optional only on a quest with
+// objectives, which already count its progress.
+const OPTIONAL_PROPERTIES = ['percentDone', 'startDate', 'endDate', 'reminders', 'repeat', 'color'] as const
 type OptionalProperty = typeof OPTIONAL_PROPERTIES[number]
 
 const revealedProperties: Record<OptionalProperty, boolean> = reactive({
+	percentDone: false,
 	startDate: false,
 	endDate: false,
 	reminders: false,
@@ -965,7 +982,9 @@ const isSet = computed(() => ({
 	color: Boolean(color.value),
 }))
 const hasAnyProperty = computed(() => Object.values(isSet.value).some(Boolean))
+const hasObjectives = computed(() => getChecklistStatistics(task.value.description ?? '').total > 0)
 const shownProperties = computed(() => ({
+	percentDone: isSet.value.percentDone || revealedProperties.percentDone || !hasObjectives.value,
 	startDate: isSet.value.startDate || revealedProperties.startDate,
 	endDate: isSet.value.endDate || revealedProperties.endDate,
 	reminders: isSet.value.reminders || revealedProperties.reminders,
@@ -1033,6 +1052,7 @@ const activeFieldElements: { [id in FieldType]: HTMLElement | null } = reactive(
 	endDate: null,
 	labels: null,
 	moveProject: null,
+	percentDone: null,
 	priority: null,
 	relatedTasks: null,
 	reminders: null,
@@ -1932,15 +1952,12 @@ function setRelatedTasksActive() {
 	text-align: start;
 }
 
-// The chat frame's jump-to-bottom arrow, in the parchment's lower corner.
-// stylelint-disable csstools/use-logical -- placed against the unmirrored frame art
+// The chat frame's jump-to-bottom arrow, under the parchment's scroll bar.
 .scroll-to-comments-button {
-	position: absolute;
-	inset-block-end: wow-px(48);
-	right: wow-px(44);
-	z-index: 2;
-	inline-size: wow-px(26);
-	block-size: wow-px(26);
+	flex: 0 0 auto;
+	inline-size: var(--bar-width);
+	block-size: var(--bar-width);
+	margin-block-start: wow-px(2);
 	padding: 0;
 	background: url('#{$wow-textures}/chatframe/ui-chaticon-scrollend-up.png') center / 100% 100% no-repeat;
 
@@ -1948,5 +1965,4 @@ function setRelatedTasksActive() {
 		background-image: url('#{$wow-textures}/chatframe/ui-chaticon-scrollend-down.png');
 	}
 }
-// stylelint-enable csstools/use-logical
 </style>
