@@ -1610,7 +1610,7 @@ function setRelatedTasksActive() {
 
 // Classic headings carry no icons.
 .icon.is-grey,
-.quest-frame__text :deep(.task-section-title > .icon) {
+.quest-frame__text :deep(.task-section-title .icon.is-grey) {
 	display: none;
 }
 

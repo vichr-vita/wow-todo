@@ -694,8 +694,9 @@ $modal-width: 1024px;
   }
 }
 
-// A StaticPopup has no close box: its second button and Escape dismiss it.
-.modal-container:has(.static-popup) > .close {
+// A StaticPopup has no close box (its second button and Escape dismiss it),
+// and a quest frame brings its own in the title bar.
+.modal-container:has(.static-popup, .quest-frame) > .close {
 	display: none;
 }
 </style>

@@ -111,13 +111,13 @@
 			<OpenQuickActions />
 			<Notifications />
 			<BaseButton
-				class="trigger-button"
+				class="trigger-button sound-button"
+				:class="{'is-muted': soundMuted}"
 				:title="soundMuted ? $t('navigation.unmuteSound') : $t('navigation.muteSound')"
+				:aria-label="soundMuted ? $t('navigation.unmuteSound') : $t('navigation.muteSound')"
 				:aria-pressed="soundMuted"
 				@click="soundMuted = !soundMuted"
-			>
-				<Icon :icon="soundMuted ? 'volume-xmark' : 'volume-high'" />
-			</BaseButton>
+			/>
 		</div>
 	</header>
 </template>
@@ -424,10 +424,82 @@ const adminPanelEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEA
 .navbar-end {
 	flex: 0 0 auto;
 	display: flex;
-	align-items: stretch;
+	align-items: center;
+	gap: wow-px(6);
+	padding-inline-end: wow-px(6);
+}
 
-	>* {
-		min-inline-size: var(--navbar-button-min-width);
+// The round buttons that ring the minimap: a small icon on a dark disc inside the gold
+// tracking border. The border art is 64px with its ring in the top left half.
+.navbar-end :deep(.trigger-button) {
+	--minimap-icon: url('#{$wow-textures}/minimap/tracking/none.png');
+
+	position: relative;
+	flex: 0 0 auto;
+	inline-size: wow-px(28);
+	block-size: wow-px(28);
+	min-inline-size: 0;
+	padding: 0;
+	border-radius: 50%;
+	background:
+		var(--minimap-icon) center / wow-px(19) wow-px(19) no-repeat,
+		radial-gradient(circle, #17120d 0 62%, transparent 64%);
+	color: var(--wow-gold);
+
+	&::after {
+		content: '';
+		position: absolute;
+		inset-block-start: 0;
+		inset-inline-start: 0;
+		inline-size: wow-px(56);
+		block-size: wow-px(56);
+		pointer-events: none;
+		background: url('#{$wow-textures}/minimap/minimap-trackingborder.png') 0 0 / 100% 100% no-repeat;
+	}
+
+	&:hover,
+	&:focus-visible {
+		filter: brightness(1.3);
+	}
+
+	&:active {
+		background-position: center calc(50% + 1px), center;
+	}
+
+	> svg {
+		display: none;
+	}
+
+	@at-root .no-wow-assets & {
+		background: none;
+		border: 1px solid var(--wow-metal);
+
+		> svg {
+			display: block;
+			margin: auto;
+		}
+	}
+}
+
+.navbar-end :deep(.notifications .trigger-button) {
+	--minimap-icon: url('#{$wow-textures}/minimap/tracking/mailbox.png');
+}
+
+.navbar-end .sound-button {
+	background:
+		url('#{$wow-textures}/common/voicechat-on.png') center / wow-px(19) wow-px(19) no-repeat,
+		url('#{$wow-textures}/common/voicechat-speaker.png') center / wow-px(19) wow-px(19) no-repeat,
+		radial-gradient(circle, #17120d 0 62%, transparent 64%);
+
+	&.is-muted {
+		background:
+			url('#{$wow-textures}/common/voicechat-speaker.png') center / wow-px(19) wow-px(19) no-repeat,
+			radial-gradient(circle, #17120d 0 62%, transparent 64%);
+		filter: grayscale(1) brightness(.75);
+	}
+
+	@at-root .no-wow-assets &::before {
+		content: '\266A';
 	}
 }
 </style>
