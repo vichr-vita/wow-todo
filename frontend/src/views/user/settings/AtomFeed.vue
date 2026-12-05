@@ -23,7 +23,7 @@
 				scope="global"
 			>
 				<template #scope>
-					<code>feeds:access</code>
+					<span class="scope">{{ $t('user.settings.feeds.scope') }}</span>
 				</template>
 				<template #link>
 					<RouterLink
@@ -60,3 +60,9 @@ const configStore = useConfigStore()
 const username = computed(() => authStore.info?.username)
 const feedUrl = computed(() => `${configStore.apiBase}/feeds/notifications.atom`)
 </script>
+
+<style lang="scss" scoped>
+.scope {
+	@include wow-text-gold;
+}
+</style>

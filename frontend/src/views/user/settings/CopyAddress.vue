@@ -55,16 +55,15 @@ const copy = useCopyToClipboard()
 	gap: wow-px(6);
 }
 
-// The InputBoxTemplate well, read-only grey, holding the whole address. Long addresses
-// break anywhere rather than run under the button.
+// The glue edit box of the other Options fields, holding the whole address as plain text.
+// Long addresses break anywhere rather than run under the button.
 .address {
+	@include wow-edit-box;
 	flex: 1 1 0;
 	min-inline-size: 0;
-	padding: wow-px(4) wow-px(8);
-	border: wow-px(3) solid transparent;
-	border-image: url('#{$wow-textures}/ui/input-border.png') 3 4 fill stretch;
-	background-color: rgba(0, 0, 0, .5);
-	background-clip: padding-box;
+	padding: wow-px(2) wow-px(4);
+	border-style: solid;
+	border-color: transparent;
 	color: var(--wow-white);
 	text-shadow: 1px 1px 0 #000000;
 	line-height: 1.35;

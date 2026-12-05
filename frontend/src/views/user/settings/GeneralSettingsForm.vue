@@ -61,9 +61,9 @@
 				:label="$t('user.settings.general.defaultDueTime')"
 				layout="two-col"
 			>
-				<FormInput
+				<TimeField
 					v-model="settings.frontend_settings.default_due_time"
-					type="time"
+					:unset-label="$t('user.settings.general.defaultDueTimeUnset')"
 				/>
 			</FormField>
 			<p class="help">
@@ -96,11 +96,7 @@
 				:label="$t('user.settings.general.overdueTasksRemindersTime')"
 				layout="two-col"
 			>
-				<FormInput
-					v-model="settings.overdue_tasks_reminders_time"
-					type="time"
-					@keyup.enter="updateSettings"
-				/>
+				<TimeField v-model="settings.overdue_tasks_reminders_time" />
 			</FormField>
 		</div>
 	</Card>
@@ -169,10 +165,7 @@
 				:label="$t('user.settings.general.timeTrackingDefaultStart')"
 				layout="two-col"
 			>
-				<FormInput
-					v-model="settings.frontend_settings.time_tracking_default_start"
-					type="time"
-				/>
+				<TimeField v-model="settings.frontend_settings.time_tracking_default_start" />
 			</FormField>
 		</div>
 	</Card>
@@ -326,6 +319,7 @@ import FormField from '@/components/input/FormField.vue'
 import FormInput from '@/components/input/FormInput.vue'
 import FormSelect from '@/components/input/FormSelect.vue'
 import FormCheckbox from '@/components/input/FormCheckbox.vue'
+import TimeField from '@/components/input/TimeField.vue'
 import {OPTIONS_BUTTONS_TARGET} from '@/components/misc/SideNavShell.vue'
 
 import {SUPPORTED_LOCALES} from '@/i18n'
