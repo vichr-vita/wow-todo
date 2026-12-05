@@ -17,7 +17,6 @@
 			class="input"
 			type="text"
 			:placeholder="$t('project.list.addPlaceholder')"
-			@keyup.esc="newTaskTitle = ''"
 		>
 		<XButton
 			:shadow="false"
@@ -35,6 +34,7 @@ import {useI18n} from 'vue-i18n'
 import type {Task as ITask} from '@/client/generated'
 
 import {playSound} from '@/helpers/wowSound'
+import {useQuestDraft} from '@/composables/useQuestDraft'
 import {error, success} from '@/message'
 
 const props = defineProps<{
@@ -44,7 +44,7 @@ const props = defineProps<{
 const {t} = useI18n({useScope: 'global'})
 
 const inputId = useId()
-const newTaskTitle = ref('')
+const newTaskTitle = useQuestDraft()
 const creating = ref(false)
 
 async function submit() {

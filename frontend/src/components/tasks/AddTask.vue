@@ -75,6 +75,7 @@ import {useConfigStore} from '@/stores/config'
 import {reportSkippedLabels, useQuickAddTask} from '@/composables/useQuickAddTask'
 
 import {useAutoHeightTextarea} from '@/composables/useAutoHeightTextarea'
+import {useQuestDraft} from '@/composables/useQuestDraft'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 
 const {autofocus = true} = defineProps<{
@@ -87,7 +88,7 @@ const emit = defineEmits<{
 
 const textareaId = computed(() => `task-add-textarea-${Math.random().toString(36).substr(2, 9)}`)
 
-const newTaskTitle = ref('')
+const newTaskTitle = useQuestDraft()
 const {textarea: newTaskInput} = useAutoHeightTextarea(newTaskTitle)
 
 const {t} = useI18n({useScope: 'global'})

@@ -349,6 +349,7 @@ import {PERMISSIONS as Permissions} from '@/constants/permissions'
 
 import {useQuickAddTask} from '@/composables/useQuickAddTask'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
+import {useQuestDraft} from '@/composables/useQuestDraft'
 import {useTaskDragState} from '@/composables/useTaskDragState'
 import {useTouchDragAutoScroll} from '@/composables/useTouchDragAutoScroll'
 import {useAuthStore} from '@/stores/auth'
@@ -429,7 +430,7 @@ const showBucketDeleteModal = ref(false)
 const bucketToDelete = ref(0)
 const bucketTitleEditable = ref(false)
 
-const newTaskText = ref('')
+const newTaskText = useQuestDraft()
 const showNewTaskInput = ref<number | null>(null)
 
 const newBucketTitle = ref('')

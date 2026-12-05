@@ -29,8 +29,8 @@ function lastVisible(selector: string) {
 }
 
 // Escape as in the game, for the signed-in layout (ContentAuth). A dialog, popover or menu
-// handles its own Escape. A text field takes Escape first: an editor cancels, a plain field
-// with text loses focus. Otherwise Escape closes the topmost window through its own close box, a page
+// handles its own Escape. A text field takes Escape first: an editor saves and leaves edit mode, a plain field
+// with text loses focus and keeps it. Otherwise Escape closes the topmost window through its own close box, a page
 // without one returns to the Overview, and with no window open Escape opens the Main Menu.
 export function useGameEscape() {
 	const route = useRoute()

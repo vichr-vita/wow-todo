@@ -217,7 +217,8 @@ const props = withDefaults(defineProps<{
 	showSave?: boolean,
 	placeholder?: string,
 	editShortcut?: string,
-	enableDiscardShortcut?: boolean,
+	// Escape leaves edit mode and saves, like Escape in a game edit box: it drops focus and keeps the text.
+	saveOnEscape?: boolean,
 	enableMentions?: boolean,
 	projectId?: number,
 	storageKey?: string,
@@ -229,7 +230,7 @@ const props = withDefaults(defineProps<{
 	showSave: false,
 	placeholder: '',
 	editShortcut: '',
-	enableDiscardShortcut: false,
+	saveOnEscape: false,
 	enableMentions: false,
 	projectId: 0,
 	storageKey: '',
@@ -323,17 +324,20 @@ if (props.enableMentions && props.projectId > 0) {
 	)
 }
 
-// Add a custom extension for the Escape key
-if (props.enableDiscardShortcut) {
+// Escape saves and leaves edit mode; it never discards what was typed.
+if (props.saveOnEscape) {
 	extensions.push(Extension.create({
 		name: 'escapeKey',
-		// Below the suggestion plugins, so Escape closes an open slash or emoji menu instead of discarding the edit.
+		// Below the suggestion plugins, so Escape closes an open slash or emoji menu before it leaves the editor.
 		priority: 1,
 
 		addKeyboardShortcuts() {
 			return {
 				'Escape': () => {
-					exitEditMode()
+					if (!isEditing.value) {
+						return false
+					}
+					saveAndExitEditMode()
 					return true
 				},
 			}
@@ -417,20 +421,13 @@ function bubbleSave() {
 	}
 }
 
-function exitEditMode() {
-	editor.value?.commands.setContent(parseEditorHTML(editor.value, lastSavedState), {
-		...defaultSetContentOptions,
-		emitUpdate: false,
-	})
-
-	// Clear draft from localStorage when discarding changes
-	if (props.storageKey) {
-		clearEditorDraft(props.storageKey)
+// Escape's save: an unchanged editor just returns to preview, so it sends no empty save.
+function saveAndExitEditMode() {
+	if (contentHasChanged.value) {
+		bubbleSave()
 	}
-
-	if (isEditing.value) {
-		internalMode.value = 'preview'
-	}
+	internalMode.value = 'preview'
+	editor.value?.commands.blur()
 }
 
 async function setEditIfApplicable(event: MouseEvent) {
@@ -461,7 +458,7 @@ function setEdit(focus: boolean = true) {
 }
 
 onBeforeUnmount(() => {
-	if (props.enableDiscardShortcut) {
+	if (props.saveOnEscape) {
 		tiptapInstanceRef.value?.removeEventListener('keydown', handleEscapeKey)
 	}
 
@@ -615,7 +612,7 @@ onMounted(async () => {
 	}
 
 	// Add Escape key handler to prevent event bubbling when editing
-	if (props.enableDiscardShortcut) {
+	if (props.saveOnEscape) {
 		tiptapInstanceRef.value?.addEventListener('keydown', handleEscapeKey)
 	}
 
@@ -759,8 +756,9 @@ function closeLightbox() {
 }
 
 function handleEscapeKey(event: KeyboardEvent) {
-	// Only intercept Escape when discard shortcut is enabled
-	if (event.key !== 'Escape' || !props.enableDiscardShortcut) {
+	// Only an Escape the editor used (leaving edit mode, closing a menu) stays here, and
+	// ProseMirror has already left edit mode by the time it bubbles up. In preview it closes the window as usual.
+	if (event.key !== 'Escape' || !props.saveOnEscape || !(isEditing.value || event.defaultPrevented)) {
 		return
 	}
 

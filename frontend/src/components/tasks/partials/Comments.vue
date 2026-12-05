@@ -119,7 +119,7 @@
 						:bottom-actions="isTouch ? [] : actions[c.id]"
 						:edit-on-click="false"
 						:show-save="true"
-						:enable-discard-shortcut="true"
+						:save-on-escape="true"
 						:enable-mentions="true"
 						:project-id="projectId"
 						initial-mode="preview"

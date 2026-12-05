@@ -29,7 +29,7 @@
 			@input="handleTitleInput"
 			@blur="save($event.target as HTMLElement)"
 			@keydown.enter.prevent.stop="!$event.isComposing && ($event.target as HTMLInputElement).blur()"
-			@keydown.esc.prevent.stop="!$event.isComposing && cancel($event.target as HTMLInputElement)"
+			@keydown.esc.prevent.stop="!$event.isComposing && ($event.target as HTMLInputElement).blur()"
 		>
 			{{ (task.title ?? '').trim() }}
 		</h1>
@@ -161,12 +161,6 @@ async function save(element: HTMLElement) {
 	} finally {
 		saving.value = false
 	}
-}
-
-async function cancel(element: HTMLInputElement) {
-	element.textContent = props.task.title ?? ''
-	titleHasChanges.value = false
-	element.blur()
 }
 </script>
 

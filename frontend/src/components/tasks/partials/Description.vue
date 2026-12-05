@@ -39,7 +39,7 @@
 			:placeholder="$t('task.description.placeholder')"
 			:show-save="true"
 			edit-shortcut="KeyE"
-			:enable-discard-shortcut="true"
+			:save-on-escape="true"
 			:enable-mentions="true"
 			:project-id="modelValue.project_id"
 			:storage-key="descriptionStorageKey"
