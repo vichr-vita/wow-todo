@@ -116,10 +116,21 @@ const showLoading = useDelayedLoading(() => props.loading)
 		color: var(--wow-white);
 	}
 
-	// The close box of a Classic window, kept inside a touch-sized hit area.
+	// The close box of a Classic window. The pseudo element widens its hit area for touch.
 	&.close {
-		min-inline-size: 44px;
-		background: url('#{$wow-textures}/ui/close-up.png') center / #{wow-px(24)} #{wow-px(23)} no-repeat;
+		position: relative;
+		align-self: center;
+		inline-size: wow-px(24);
+		block-size: wow-px(23);
+		margin-inline-end: wow-px(8);
+		padding: 0;
+		background: url('#{$wow-textures}/ui/close-up.png') center / 100% 100% no-repeat;
+
+		&::after {
+			content: '';
+			position: absolute;
+			inset: -10px;
+		}
 
 		&:active {
 			background-image: url('#{$wow-textures}/ui/close-down.png');
