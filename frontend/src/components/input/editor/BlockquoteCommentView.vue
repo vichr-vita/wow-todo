@@ -118,7 +118,7 @@ function onJump() {
 		justify-content: center;
 		color: var(--grey-500);
 		padding: .15rem .25rem;
-		border-radius: 9999px;
+		border-radius: 0;
 		transition: background-color $transition, color $transition;
 
 		&:hover {

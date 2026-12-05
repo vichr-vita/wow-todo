@@ -27,6 +27,7 @@
 							v-for="selection in selections"
 							:key="selection.key"
 							:class="{'is-active': selection.active}"
+							data-sound="click"
 							@click="selection.onSelect()"
 						>
 							{{ selection.label }}
@@ -105,11 +106,11 @@ const showHowItWorks = ref(false)
 	position: relative;
 }
 
+// A Classic tooltip box holding the preset list on the left and the calendar on the right.
 :deep(.popup) {
-	border-radius: $radius;
-	border: 1px solid var(--grey-200);
-	background-color: var(--white);
-	box-shadow: $shadow;
+	@include wow-tooltip;
+	background: rgba(10, 10, 22, .97) padding-box;
+	color: var(--wow-white);
 
 	&.is-open {
 		inline-size: 560px;
@@ -124,21 +125,31 @@ const showHowItWorks = ref(false)
 
 .calendar-container {
 	inline-size: 70%;
-	border-inline-start: 1px solid var(--grey-200);
-	padding: 1rem;
+	border-inline-start: 1px solid rgba(107, 100, 87, .6);
+	padding: .75rem 1rem;
 	font-size: .9rem;
+	@include wow-text-highlight;
 
 	:deep(.label),
 	:deep(.input) {
 		font-size: .9rem;
 	}
+
+	.has-text-primary {
+		color: var(--wow-gold) !important;
+
+		&:hover {
+			color: var(--wow-white) !important;
+		}
+	}
 }
 
+// The presets are list rows: white names, the highlight bar on hover and on the active preset.
 .selections {
 	inline-size: 30%;
 	display: flex;
 	flex-direction: column;
-	padding-block-start: .5rem;
+	padding: .5rem .25rem;
 	overflow-y: auto;
 	max-block-size: 30rem;
 
@@ -146,20 +157,22 @@ const showHowItWorks = ref(false)
 		display: block;
 		inline-size: 100%;
 		text-align: start;
-		padding: .5rem 1rem;
-		transition: $transition;
+		padding: .375rem .75rem;
+		font-family: $wow-font;
 		font-size: .9rem;
-		color: var(--text);
+		@include wow-text-highlight;
 		background: transparent;
 		border: 0;
 		cursor: pointer;
 
-		&.is-active {
-			color: var(--primary);
+		&:hover {
+			// The game tints this grey texture with the row's colour; multiply does the same here.
+			background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat var(--wow-gold);
+			background-blend-mode: multiply;
 		}
 
-		&:hover, &.is-active {
-			background-color: var(--grey-100);
+		&.is-active {
+			background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
 		}
 	}
 }
@@ -168,34 +181,38 @@ const showHowItWorks = ref(false)
 	flex-direction: column;
 }
 
+// On phones the presets wrap into rows of small red panel buttons, all in view.
 .bottom-sheet .selections {
 	flex-direction: row;
-	flex-wrap: nowrap;
+	flex-wrap: wrap;
 	inline-size: 100%;
 	max-block-size: none;
-	gap: .5rem;
+	gap: .375rem;
 	padding: .75rem 1rem;
-	overflow-x: auto;
-	overflow-y: hidden;
-	border-block-end: 1px solid var(--grey-200);
-	scrollbar-width: none;
-
-	&::-webkit-scrollbar {
-		display: none;
-	}
+	overflow: visible;
+	border-block-end: 1px solid rgba(107, 100, 87, .6);
 
 	button {
 		inline-size: auto;
-		padding: .3125rem .6875rem;
-		border: 1px solid var(--grey-200);
-		border-radius: $radius-rounded;
+		flex-shrink: 0;
+		min-block-size: var(--wow-button-height);
+		padding: 0 .375rem;
+		border-style: solid;
+		border-color: transparent;
+		border-width: wow-px(6) wow-px(10) wow-px(7);
+		@include wow-button-texture('up');
+		color: var(--wow-gold);
 		white-space: nowrap;
-		font-weight: 600;
+
+		&:hover {
+			background: none;
+			color: var(--wow-white);
+		}
 
 		&.is-active {
-			background: var(--primary);
-			border-color: var(--primary);
-			color: var(--primary-invert);
+			@include wow-button-texture('down');
+			background: none;
+			color: var(--wow-white);
 		}
 	}
 }

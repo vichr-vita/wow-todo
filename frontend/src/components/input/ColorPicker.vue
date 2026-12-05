@@ -155,14 +155,15 @@ function reset() {
 
 	$picker-size: 24px;
 	$border-width: 1px;
+	// A square swatch in a thin stone rim, like the colour swatches of the options frames.
 	.picker {
 		display: grid;
 		inline-size: $picker-size;
 		block-size: $picker-size;
 		overflow: hidden;
-		border-radius: 100%;
-		border: $border-width solid var(--grey-300);
-		box-shadow: $shadow;
+		border-radius: 0;
+		border: $border-width solid var(--wow-metal);
+		box-shadow: 0 0 0 1px #000000;
 
 		& > * {
 			grid-row: 1;

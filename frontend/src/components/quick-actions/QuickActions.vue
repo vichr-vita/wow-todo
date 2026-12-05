@@ -4,7 +4,7 @@
 		:overflow="isNewTaskCommand"
 		variant="top"
 		:aria-label="$t('quickActions.title')"
-		@close="closeQuickActions"
+		@close="dismissQuickActions"
 	>
 		<div
 			ref="quickActionsCard"
@@ -12,6 +12,13 @@
 			:class="{'is-quick-add-mode': isQuickAddMode}"
 			:style="isQuickAddMode ? {maxHeight: quickEntryMaxHeight + 'px', overflowY: 'auto'} : undefined"
 		>
+			<div
+				v-if="!isQuickAddMode"
+				class="quick-actions__header"
+				aria-hidden="true"
+			>
+				{{ $t('quickActions.heading') }}
+			</div>
 			<div
 				class="action-input"
 				:class="{'has-active-cmd': selectedCmd !== null}"
@@ -34,7 +41,7 @@
 					@keydown.down.prevent="select(0, 0)"
 					@keyup.prevent.delete="unselectCmd"
 					@keydown.prevent.enter="onEnter"
-					@keydown.prevent.esc="closeQuickActions"
+					@keydown.prevent.esc="dismissQuickActions"
 				>
 				<QuickAddMagic
 					v-if="isNewTaskCommand"
@@ -42,7 +49,7 @@
 				<BaseButton
 					:aria-label="$t('misc.closeQuickActions')"
 					class="close"
-					@click="closeQuickActions"
+					@click="dismissQuickActions"
 				>
 					<Icon icon="times" />
 				</BaseButton>
@@ -97,6 +104,7 @@
 							:ref="(el: Element | ComponentPublicInstance | null) => setResultRefs(el, k, key)"
 							class="result-item-button"
 							:class="{'is-strikethrough': isDone(i)}"
+							data-sound="click"
 							@keydown.up.prevent="select(k, key - 1)"
 							@keydown.down.prevent="select(k, key + 1)"
 							@click.prevent.stop="doAction(r.type, i)"
@@ -163,6 +171,7 @@ import {quickAddPrefillDescription, type QuickAddPrefill} from '@/helpers/quickA
 import {getHistory} from '@/modules/projectHistory'
 import {parseTaskText, PREFIXES, PrefixMode} from '@/modules/quickAddMagic'
 import {success} from '@/message'
+import {playSound} from '@/helpers/wowSound'
 
 import type {Task as ITask, Label} from '@/client/generated'
 import type {TaskFilterParams} from '@/client/queries/tasks'
@@ -270,6 +279,12 @@ watchEffect(() => {
 
 function closeQuickActions() {
 	baseStore.setQuickActionsActive(false)
+}
+
+// Closes the dialog on the user's own request (close box, Escape, click outside), with the menu sound.
+function dismissQuickActions() {
+	playSound('menu-close')
+	closeQuickActions()
 }
 
 function removePrefillDescription() {
@@ -793,65 +808,103 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
+// The dialog is a Classic dialog box with the stone header plate on its top edge,
+// an edit box for the query and the results as list rows under gold section headers.
 .quick-actions {
-	// global Bulma .card styles are gone (ported into Card.vue, scoped),
-	// so this bare .card div needs its own card visuals
-	background-color: var(--white);
-	border-radius: $radius;
-	border: 1px solid var(--card-border-color);
-	box-shadow: var(--shadow-sm);
-	color: var(--text);
-	overflow: hidden;
+	@include wow-dialog;
+	position: relative;
+	// Room for the header plate, which straddles the top edge inside the scrolling modal content.
+	margin-block-start: wow-px(18);
+	padding: wow-px(24) wow-px(8) wow-px(8);
+	color: var(--wow-white);
+	text-align: start;
 	justify-content: flex-start !important;
 
 	&.is-quick-add-mode {
 		padding: 0;
 		margin: 0;
 		border: none;
-		box-shadow: none;
+		border-image: none;
+		background: var(--wow-surface);
+	}
+}
+
+.quick-actions__header {
+	position: absolute;
+	inset-block-start: wow-px(-18);
+	inset-inline-start: 50%;
+	transform: translateX(-50%);
+	inline-size: wow-px(160);
+	block-size: wow-px(41);
+	padding-block-start: wow-px(10);
+	background: url('#{$wow-textures}/ui/dialog-header.png') center / 100% 100% no-repeat;
+	@include wow-text-gold;
+	font-size: var(--wow-font-size);
+	text-align: center;
+	white-space: nowrap;
+	pointer-events: none;
+
+	[dir="rtl"] & {
+		transform: translateX(50%);
 	}
 }
 
 .action-input {
 	display: flex;
 	align-items: center;
+	gap: wow-px(6);
 
 	.input {
-		border: 0;
-		font-size: 1.5rem;
-
-		@media screen and (max-width: $tablet) {
-			padding-inline-end: .25rem;
-		}
+		flex: 1 1 auto;
+		min-inline-size: 0;
+		block-size: auto;
+		padding-block: wow-px(4);
+		font-size: 1.1rem;
 	}
 
-	&.has-active-cmd .input {
-		padding-inline-start: .5rem;
-	}
-
+	// The red close box sits in the dialog's top corner, like on every Classic frame.
 	.close {
-		padding: 0 1rem 0 .5rem;
-		font-size: 1.5rem;
+		position: absolute;
+		inset-block-start: wow-px(4);
+		inset-inline-end: wow-px(4);
+		inline-size: wow-px(24);
+		block-size: wow-px(23);
+		background: url('#{$wow-textures}/ui/close-up.png') center / 100% 100% no-repeat;
 
-		@media screen and (min-width: $tablet + 1) {
+		&:active {
+			background-image: url('#{$wow-textures}/ui/close-down.png');
+		}
+
+		:deep(svg) {
 			display: none;
+		}
+
+		@at-root .no-wow-assets & :deep(svg) {
+			display: inline;
+			color: var(--wow-gold);
 		}
 	}
 }
 
+.is-quick-add-mode .action-input .close {
+	display: none;
+}
+
 .active-cmd {
-	font-size: 1.25rem;
-	margin-inline-start: .5rem;
-	background-color: var(--grey-100);
-	color: var(--grey-800);
+	flex: 0 0 auto;
+	padding: wow-px(2) wow-px(6);
+	border: 1px solid var(--wow-metal);
+	background: rgba(0, 0, 0, .6);
+	@include wow-text-gold;
+	font-size: var(--wow-font-size);
 }
 
 .prefill-description {
 	display: flex;
 	align-items: center;
 	gap: .5rem;
-	padding: .25rem .5rem .5rem 1rem;
-	color: var(--grey-600);
+	padding: .35rem .25rem 0;
+	color: var(--wow-header);
 	font-size: .9rem;
 }
 
@@ -865,56 +918,136 @@ onBeforeUnmount(() => {
 
 .prefill-description-remove {
 	padding: 0 .5rem;
+	color: var(--wow-gold);
+}
+
+// GameFontNormalSmall: the hint reads like the explanatory text of an options panel.
+.help {
+	padding: wow-px(6) wow-px(4) 0;
+	color: var(--wow-header) !important;
+	font-size: .8rem;
+	line-height: 1.35;
+	text-shadow: 1px 1px 0 #000000;
 }
 
 .results {
-	text-align: start;
 	inline-size: 100%;
-	color: var(--grey-800);
+}
+
+.result {
+	margin-block-start: wow-px(6);
 }
 
 .result-title {
-	background: var(--grey-100);
-	padding: .5rem;
 	display: block;
-	font-size: .75rem;
+	padding: wow-px(2) wow-px(4);
+	@include wow-text-gold;
+	font-size: var(--wow-font-size);
+}
+
+.result-items {
+	display: flex;
+	flex-direction: column;
 }
 
 .result-item-button {
-	font-size: .9rem;
+	display: flex;
+	align-items: center;
 	inline-size: 100%;
-	background: transparent;
-	color: var(--grey-800);
-	text-align: start;
-	box-shadow: none;
+	min-block-size: wow-px(18);
+	padding: wow-px(2) wow-px(8) wow-px(2) wow-px(16);
+	border: 0;
 	border-radius: 0;
-	text-transform: none;
-	font-family: $family-sans-serif;
-	font-weight: normal;
-	padding: .5rem .75rem;
-	border: none;
+	background: none;
+	box-shadow: none;
+	@include wow-text-highlight;
+	font-family: $wow-font;
+	font-size: .95rem;
+	text-align: start;
 	cursor: pointer;
 
-	&:focus,
 	&:hover {
-		background: var(--grey-100);
-		box-shadow: none !important;
+		// The game tints this grey texture with the row's colour; multiply does the same here.
+		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat var(--wow-gold);
+		background-blend-mode: multiply;
 	}
 
-	&:active {
-		background: var(--grey-100);
+	// Keyboard selection moves focus through the rows; the focused row carries the selection bar.
+	&:focus,
+	&:focus-visible {
+		outline: none;
+		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
+	}
+
+	&.is-strikethrough {
+		color: var(--wow-gray);
 	}
 
 	.saved-filter-icon {
-		font-size: .75rem;
 		inline-size: .75rem;
-		margin-inline-end: .25rem;
-		color: var(--grey-400)
+		margin-inline-end: .35rem;
+		font-size: .75rem;
+		color: var(--wow-gold);
 	}
 
-	&:has(.saved-filter-icon) {
-		display: inline-flex;
+	// Quest rows: the zone name in header grey, tags in parentheses like the quest log's "(Elite)".
+	:deep(.task) {
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
+		gap: 0 .35rem;
+	}
+
+	:deep(.task-project) {
+		margin-inline-end: .35rem;
+		color: var(--wow-header);
+	}
+
+	:deep(.tag) {
+		block-size: auto;
+		padding: 0;
+		background: none !important;
+		color: var(--wow-gold) !important;
+		font-size: inherit;
+		text-shadow: 1px 1px 0 #000000;
+
+		&::before {
+			content: '(';
+		}
+
+		&::after {
+			content: ')';
+		}
+	}
+
+	:deep(.dueDate) {
+		color: var(--wow-header);
+		font-size: .85rem;
+	}
+
+	@at-root .no-wow-assets &:hover,
+	.no-wow-assets &:focus {
+		background: rgba(255, 209, 0, .2);
+	}
+}
+</style>
+
+<style lang="scss">
+// The dialog has its own close box, so the modal's floating one stays hidden.
+.modal-container:has(.quick-actions) > .close {
+	display: none;
+}
+
+// On small screens the modal strips card chrome and stretches cards to full height;
+// the search dialog keeps its frame and its natural height.
+@media screen and (max-width: $tablet) {
+	.modal-content .card.quick-actions:not(.is-quick-add-mode) {
+		// The modal's `border: none !important` shorthand also clears the border image.
+		border: wow-px(11) solid transparent !important;
+		border-image: url('#{$wow-textures}/frames/dialog-border.png') 32 / wow-px(32) round !important;
+		min-block-size: 0;
+		margin: wow-px(26) .5rem 0 !important;
+		inline-size: auto;
 	}
 }
 </style>

@@ -23,18 +23,20 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
+// A borderless value button, like the clickable values in the character frame:
+// plain text that lights up on hover.
 .simple-button {
 	color: var(--text);
 	padding: .25rem .5rem;
-	transition: background-color $transition;
-	border-radius: $radius;
+	border-radius: 0;
 	display: block;
 	margin: .1rem 0;
 	inline-size: 100%;
 	text-align: start;
 
 	&:not(:disabled):hover {
-		background: var(--white);
+		background: var(--grey-100);
+		color: var(--text-strong);
 	}
 }
 </style>

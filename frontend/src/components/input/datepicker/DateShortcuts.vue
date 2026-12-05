@@ -15,6 +15,7 @@
 			:ref="el => shortcutButtons.set(shortcut.key, el as InstanceType<typeof BaseButton> | null)"
 			class="datepicker__quick-select-date date-shortcuts__item"
 			:class="{'is-active': isSameDay(shortcut.date, active)}"
+			data-sound="click"
 			@click.stop="emit('select', shortcut.date)"
 			@keydown.up.prevent="focusShortcut(index - 1)"
 			@keydown.down.prevent="focusShortcut(index + 1)"
@@ -88,32 +89,24 @@ function confirmShortcut(date: Date) {
 </script>
 
 <style lang="scss" scoped>
+// Quick picks are list rows on the dark box: white names with gold icons, the
+// quest log's highlight bar on hover and on the active pick.
 .date-shortcuts--list {
 	display: flex;
 	flex-direction: column;
 	gap: .125rem;
-	padding: .75rem;
-	border-inline-end: 1px solid var(--grey-200);
+	padding: .5rem;
+	border-inline-end: 1px solid rgba(107, 100, 87, .6);
 	inline-size: 13rem;
 	flex-shrink: 0;
 	// The calendar sets the height; the list stretches to it and scrolls.
 	contain: size;
 	overflow-y: auto;
-	// Scroll shadows: the local covers scroll with the content and hide the fixed shadows at either end.
-	background:
-		linear-gradient(var(--grey-50) 30%, transparent) top / 100% 2.5rem no-repeat local,
-		linear-gradient(transparent, var(--grey-50) 70%) bottom / 100% 2.5rem no-repeat local,
-		radial-gradient(farthest-side at 50% 0, hsla(var(--grey-500-hsl), .25), transparent) top / 100% 1rem no-repeat scroll,
-		radial-gradient(farthest-side at 50% 100%, hsla(var(--grey-500-hsl), .25), transparent) bottom / 100% 1rem no-repeat scroll,
-		var(--grey-50);
 
 	.date-shortcuts__heading {
-		font-size: .7rem;
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: .05em;
-		color: var(--grey-600);
-		padding: .125rem .625rem .5rem;
+		@include wow-text-gold;
+		font-size: .85rem;
+		padding: .125rem .5rem .375rem;
 	}
 
 	.date-shortcuts__item {
@@ -121,25 +114,20 @@ function confirmShortcut(date: Date) {
 		align-items: center;
 		gap: .5rem;
 		inline-size: 100%;
-		padding: .4375rem .625rem;
-		border-radius: $radius;
-		font-size: .85rem;
-		font-weight: 600;
-		color: var(--grey-700);
+		padding: .375rem .5rem;
+		border-radius: 0;
+		font-size: .9rem;
+		@include wow-text-highlight;
 		text-align: start;
-		transition: background-color $transition, color $transition;
 
-		&:hover, &.is-active {
-			background: var(--grey-100);
+		&:hover {
+			// The game tints this grey texture with the row's colour; multiply does the same here.
+			background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat var(--wow-gold);
+			background-blend-mode: multiply;
 		}
 
 		&.is-active {
-			color: var(--primary);
-			font-weight: 700;
-
-			.date-shortcuts__icon {
-				color: var(--primary);
-			}
+			background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
 		}
 	}
 
@@ -147,67 +135,48 @@ function confirmShortcut(date: Date) {
 		inline-size: 1rem;
 		text-align: center;
 		font-size: .8rem;
-		color: var(--grey-400);
+		color: var(--wow-gold);
 	}
 
 	.date-shortcuts__weekday {
 		margin-inline-start: auto;
-		color: var(--text-light);
-		font-weight: 500;
+		color: var(--wow-header);
 		font-size: .8rem;
 		text-transform: capitalize;
 	}
 }
 
+// On phones the picks wrap into rows of small red panel buttons above the calendar.
 .date-shortcuts--chips {
 	display: flex;
 	flex-wrap: wrap;
-	gap: .5rem;
+	gap: .375rem;
 	padding: .75rem 1rem;
-	border-block-end: 1px solid var(--grey-200);
-
-	.bottom-sheet & {
-		flex-wrap: nowrap;
-		overflow-x: auto;
-		scrollbar-width: none;
-
-		&::-webkit-scrollbar {
-			display: none;
-		}
-	}
+	border-block-end: 1px solid rgba(107, 100, 87, .6);
 
 	.date-shortcuts__item {
 		display: inline-flex;
 		align-items: center;
 		gap: .25rem;
-		padding: .3125rem .6875rem;
-		border: 1px solid var(--grey-200);
-		border-radius: $radius-rounded;
-		background: var(--white);
+		flex-shrink: 0;
+		min-block-size: var(--wow-button-height);
+		padding: 0 .375rem;
+		border-style: solid;
+		border-color: transparent;
+		border-width: wow-px(6) wow-px(10) wow-px(7);
+		@include wow-button-texture('up');
 		font-size: .85rem;
-		font-weight: 600;
-		color: var(--grey-700);
+		@include wow-text-gold;
 		white-space: nowrap;
-		transition: all $transition;
-
-		&:hover {
-			background: var(--grey-100);
-		}
 
 		&.is-active {
-			background: var(--primary);
-			border-color: var(--primary);
-			color: var(--primary-invert);
-
-			.date-shortcuts__icon {
-				opacity: 1;
-			}
+			@include wow-button-texture('down');
+			color: var(--wow-white);
 		}
 	}
 
 	.date-shortcuts__icon {
 		font-size: .72rem;
-		opacity: .65;
 	}
 }
 </style>

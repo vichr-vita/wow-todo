@@ -88,14 +88,15 @@ const {rangeStart, rangeEnd, pickDay} = useRangePick(
 	color: var(--input-placeholder-color, var(--grey-400));
 }
 
+// The calendar floats in a Classic tooltip box.
 :deep(.popup) {
-	border-radius: $radius;
-	border: 1px solid var(--grey-200);
-	background-color: var(--white);
-	box-shadow: $shadow;
+	@include wow-tooltip;
+	background: rgba(10, 10, 22, .97) padding-box;
+	color: var(--wow-white);
 
 	&.is-open {
 		inline-size: 320px;
+		max-inline-size: calc(100vw - 1rem);
 	}
 }
 
@@ -104,6 +105,6 @@ const {rangeStart, rangeEnd, pickDay} = useRangePick(
 }
 
 .date-range-input__popup {
-	padding: .75rem 1rem 1rem;
+	padding: .5rem .75rem .75rem;
 }
 </style>

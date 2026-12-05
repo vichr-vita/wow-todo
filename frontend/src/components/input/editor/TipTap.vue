@@ -826,21 +826,20 @@ watch(
 </script>
 
 <style lang="scss">
+// The editor uses the colour tokens throughout, so it reads on dark frames and, with the
+// parchment ink tokens, as dark ink on parchment.
 .tiptap__wrapper {
 	// Transparent until focused so the box size never changes and the page stays flat, same pattern as .input.title
 	border: 1px solid transparent;
-	border-radius: $radius;
-	transition: border-color $transition;
+	border-radius: 0;
 
 	// The is-editing guard prevents a border flash when focusing checkboxes in preview mode
 	&.tiptap__wrapper-is-editing:focus-within {
-		border-color: var(--primary);
-		
+		border-color: var(--input-focus-border-color);
+
 		.editor-toolbar {
-			border-end-start-radius: 0;
-			border-end-end-radius: 0;
 			border-color: transparent;
-			border-block-end-color: var(--grey-200);
+			border-block-end-color: var(--border);
 		}
 	}
 }
@@ -897,7 +896,7 @@ watch(
 	code {
 		background-color: var(--grey-200);
 		color: var(--grey-700);
-		border-radius: $radius;
+		border-radius: 0;
 	}
 
 	pre {
@@ -905,7 +904,7 @@ watch(
 		color: var(--grey-700);
 		font-family: JetBrainsMono, monospace;
 		padding: 0.75rem 1rem;
-		border-radius: $radius;
+		border-radius: 0;
 
 		code {
 			color: inherit;
@@ -971,18 +970,18 @@ watch(
 		block-size: auto;
 
 		&.ProseMirror-selectednode {
-			outline: 3px solid var(--primary);
+			outline: 3px solid var(--input-focus-border-color);
 		}
 	}
 
 	blockquote {
 		padding-inline-start: 1rem;
-		border-inline-start: 2px solid rgba(#0d0d0d, 0.1);
+		border-inline-start: 2px solid var(--border);
 	}
 
 	hr {
 		border: none;
-		border-block-start: 2px solid rgba(#0d0d0d, 0.1);
+		border-block-start: 2px solid var(--border);
 		margin: 2rem 0;
 	}
 	
@@ -1022,7 +1021,7 @@ watch(
 			inset-inline-end: 0;
 			inset-block-start: 0;
 			inset-block-end: 0;
-			background: rgba(200, 200, 255, 0.4);
+			background: rgba(255, 209, 0, .25);
 			pointer-events: none;
 		}
 
@@ -1032,7 +1031,7 @@ watch(
 			inset-block-start: 0;
 			inset-block-end: -2px;
 			inline-size: 4px;
-			background-color: #aaddff;
+			background-color: var(--input-focus-border-color);
 			pointer-events: none;
 		}
 
@@ -1098,19 +1097,18 @@ ul[data-type='taskList'] {
 	}
 }
 
+// The selection menu floats in a Classic tooltip box with gold icons.
 .editor-bubble__wrapper {
-	background: var(--white);
-	border-radius: $radius;
-	border: 1px solid var(--grey-200);
-	box-shadow: var(--shadow-md);
+	@include wow-tooltip;
+	background: rgba(10, 10, 22, .97) padding-box;
 	display: flex;
-	overflow: hidden;
 }
 
 .editor-bubble__button {
-	color: var(--grey-700);
-	transition: all $transition;
+	color: var(--wow-gold);
 	background: transparent;
+	font-family: $wow-font;
+	text-shadow: 1px 1px 0 #000000;
 
 	svg {
 		box-sizing: border-box;
@@ -1121,8 +1119,13 @@ ul[data-type='taskList'] {
 		margin: 0;
 	}
 
-	&:hover {
-		background: var(--grey-200);
+	&:hover,
+	&.is-active {
+		color: var(--wow-white);
+	}
+
+	&.is-active {
+		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
 	}
 
 	&--text {
@@ -1150,10 +1153,10 @@ ul.tiptap__editor-actions {
 	}
 
 	&, a {
-		color: var(--grey-500);
+		color: var(--text-muted);
 
 		&.done-edit {
-			color: var(--primary);
+			color: var(--link);
 		}
 	}
 

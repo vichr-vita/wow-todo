@@ -481,12 +481,14 @@ onBeforeUnmount(() => {
 // Keeps the focus ring inside the clipped row
 $focus-ring-room: 2px;
 
+// A row of small red Classic buttons with gold icons. Colours come from tokens, so on
+// parchment the strip turns into a faint darker band and the rules into ink.
 .editor-toolbar {
-	background: var(--white);
-	border: 1px solid var(--grey-200);
+	background: var(--grey-100);
+	border: 1px solid var(--border);
 	user-select: none;
-	padding: .5rem;
-	border-radius: $radius;
+	padding: .375rem;
+	border-radius: 0;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: flex-start;
@@ -512,17 +514,30 @@ $focus-ring-room: 2px;
 .editor-toolbar__button {
 	min-inline-size: 2rem;
 	block-size: 2rem;
-	border-radius: $radius;
-	border: 1px solid transparent;
-	color: var(--grey-700);
-	transition: all $transition;
-	background: transparent;
+	border-style: solid;
+	border-color: transparent;
+	border-width: 5px 6px 6px;
+	@include wow-button-texture('up');
+	border-radius: 0;
+	background: none;
+	color: var(--wow-gold);
+	filter: drop-shadow(1px 1px 0 #000000);
 	margin-inline-end: .25rem;
 	position: relative;
 
 	&:hover {
-		background: var(--grey-100);
-		border-color: var(--grey-200);
+		color: var(--wow-white);
+	}
+
+	&.is-active,
+	&:active {
+		@include wow-button-texture('down');
+		color: var(--wow-white);
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+		outline-offset: 1px;
 	}
 
 	&.is-group-start {
@@ -532,8 +547,8 @@ $focus-ring-room: 2px;
 			content: '';
 			position: absolute;
 			inset-block: -1px;
-			inset-inline-start: -8px;
-			border-inline-start: 1px solid var(--grey-200);
+			inset-inline-start: -10px;
+			border-inline-start: 1px solid var(--border);
 		}
 	}
 
@@ -555,7 +570,7 @@ $focus-ring-room: 2px;
 }
 
 .editor-toolbar__menu-divider {
-	background-color: var(--grey-200);
+	background-color: rgba(107, 100, 87, .6);
 	border: none;
 	block-size: 1px;
 	margin: .5rem 0;
@@ -563,7 +578,7 @@ $focus-ring-room: 2px;
 
 .editor-toolbar__menu-check {
 	margin-inline-start: .5rem;
-	color: var(--primary);
+	color: var(--wow-gold);
 }
 
 .editor-toolbar__table-buttons {
@@ -574,9 +589,8 @@ $focus-ring-room: 2px;
 		margin-inline-end: .5rem;
 		margin-block-end: .5rem;
 		padding: 0 .25rem;
-		border: 1px solid var(--grey-400);
 		font-size: .75rem;
-		block-size: 1.5rem;
+		block-size: 1.75rem;
 	}
 }
 </style>

@@ -117,9 +117,9 @@ defineExpose({focus})
 		ref="root"
 		class="filter-editor"
 	>
-		<div class="is-flex is-justify-content-space-between is-align-items-center mbe-3">
+		<div class="mode-bar is-flex is-justify-content-space-between mbe-3">
 			<div
-				class="is-flex"
+				class="is-flex mode-tablist"
 				role="tablist"
 				:aria-label="label ?? t('filters.title')"
 			>
@@ -130,12 +130,13 @@ defineExpose({focus})
 					v-tooltip="tab === 'simple' && parsed === null ? t('filters.modes.tooAdvanced') : undefined"
 					:variant="mode === tab ? 'primary' : 'secondary'"
 					:shadow="false"
-					class="mode-tab mie-2"
+					class="mode-tab"
 					role="tab"
 					:tabindex="mode === tab ? 0 : -1"
 					:aria-selected="mode === tab"
 					:aria-controls="`${id}-panel`"
 					:aria-disabled="tab === 'simple' && parsed === null"
+					data-sound="tab"
 					@click="selectMode(tab)"
 					@keydown.left.prevent="moveTab(tab)"
 					@keydown.right.prevent="moveTab(tab)"
@@ -189,8 +190,46 @@ defineExpose({focus})
 </template>
 
 <style lang="scss" scoped>
-// Button.vue disables pointer events on aria-disabled, which would block the hover tooltip.
-.filter-editor .mode-tab[aria-disabled='true'] {
-	pointer-events: auto;
+// Simple and Advanced are the open-bottomed tabs of the Interface Options frame,
+// standing on a thin rule. The doubled class outranks Button.vue's red panel texture.
+.filter-editor .mode-bar {
+	align-items: flex-end;
+	border-block-end: 1px solid rgba(107, 100, 87, .7);
+}
+
+.filter-editor .mode-tablist {
+	align-items: flex-end;
+}
+
+.filter-editor .mode-tab.button {
+	min-block-size: wow-px(25);
+	min-inline-size: wow-px(80);
+	margin: 0 wow-px(-2) -1px 0 !important;
+	padding: wow-px(2) .5rem 0;
+	border-width: wow-px(8) wow-px(14) 0;
+	border-image: url('#{$wow-textures}/ui/top-tab-inactive.png') 8 14 0 fill stretch;
+	font-size: calc(var(--wow-font-size) - 1px);
+
+	&::before {
+		display: none;
+	}
+
+	&:active {
+		border-image-source: url('#{$wow-textures}/ui/top-tab-inactive.png');
+		padding: wow-px(2) .5rem 0;
+	}
+
+	&[aria-selected='true'] {
+		min-block-size: wow-px(31);
+		border-image-source: url('#{$wow-textures}/ui/top-tab-active.png');
+		background: var(--wow-surface) padding-box;
+		color: var(--wow-white);
+	}
+
+	// Button.vue disables pointer events on aria-disabled, which would block the hover tooltip.
+	&[aria-disabled='true'] {
+		pointer-events: auto;
+		border-image-source: url('#{$wow-textures}/ui/top-tab-inactive.png');
+	}
 }
 </style>

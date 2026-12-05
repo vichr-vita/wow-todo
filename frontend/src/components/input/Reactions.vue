@@ -166,18 +166,26 @@ async function toggleReaction(value: string | number) {
 </template>
 
 <style scoped lang="scss">
+// Square chips in the frame's rim colour; your own reaction gets the strong text colour
+// as its rim. Tokens keep them readable on dark frames and on parchment alike.
 .reaction-button {
 	margin-inline-end: .25rem;
 	margin-block-end: .25rem;
 	padding: .175rem .5rem .15rem;
 	border: 1px solid var(--grey-400);
 	background: var(--grey-100);
-	border-radius: 100px;
+	border-radius: 0;
+	color: var(--text);
 	font-size: .75rem;
 
+	&:hover {
+		border-color: var(--text-strong);
+	}
+
 	&.current-user-has-reacted {
-		border-color: var(--primary);
-		background-color: hsla(var(--primary-h), var(--primary-s), var(--primary-light-l), 0.5);
+		border-color: var(--text-strong);
+		background-color: var(--grey-200);
+		box-shadow: inset 0 0 0 1px var(--text-strong);
 	}
 }
 </style>

@@ -82,13 +82,13 @@ function confirm() {
 </script>
 
 <style lang="scss" scoped>
+// The picker floats in a Classic tooltip box, made nearly opaque so the frame behind
+// does not show through the day numbers. In the mobile sheet the sheet is the frame.
 .datepicker-popup {
 	position: relative;
-	background: var(--white);
-	border: 1px solid var(--grey-200);
-	border-radius: $radius-large;
-	box-shadow: var(--shadow-md);
-	overflow: hidden;
+	@include wow-tooltip;
+	background: rgba(10, 10, 22, .97) padding-box;
+	color: var(--wow-white);
 	inline-size: 548px;
 	max-inline-size: calc(100vw - 2rem);
 
@@ -100,25 +100,23 @@ function confirm() {
 		inline-size: 100%;
 		max-inline-size: none;
 		border: 0;
-		border-radius: 0;
-		box-shadow: none;
+		border-image: none;
+		background: transparent;
 	}
 }
 
 .datepicker-popup__footer {
 	display: flex;
 	align-items: center;
-	gap: .75rem;
-	padding: .75rem 1rem;
-	border-block-start: 1px solid var(--grey-200);
-	background: var(--grey-50);
+	gap: .5rem;
+	padding: .5rem .75rem;
+	border-block-start: 1px solid rgba(107, 100, 87, .6);
 
 	.bottom-sheet & {
 		flex-direction: column;
 		align-items: stretch;
 		gap: .5rem;
 		padding-block-end: 1rem;
-		background: var(--white);
 	}
 }
 
@@ -131,14 +129,13 @@ function confirm() {
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	font-size: .85rem;
-	font-weight: 600;
-	color: var(--grey-700);
+	font-size: .9rem;
+	@include wow-text-highlight;
 	font-variant-numeric: tabular-nums;
 }
 
 .datepicker-popup__summary-icon {
-	color: var(--primary);
+	color: var(--wow-gold);
 }
 
 .datepicker__close-button {

@@ -202,3 +202,64 @@ defineExpose({
 	focusFilterInput,
 })
 </script>
+
+<style lang="scss" scoped>
+// With a title the card is a Classic dialog: the title sits on the stone header plate
+// across the top edge and the close box is the red X in the top corner.
+.filters :deep(.card-header) {
+	position: relative;
+	justify-content: center;
+	min-block-size: wow-px(14);
+	border-block-end: 0;
+}
+
+.filters :deep(.card-header-title) {
+	position: absolute;
+	inset-block-start: wow-px(-27);
+	inset-inline-start: 50%;
+	transform: translateX(-50%);
+	justify-content: center;
+	inline-size: wow-px(160);
+	block-size: wow-px(41);
+	padding: wow-px(10) 0 0;
+	align-items: flex-start;
+	background: url('#{$wow-textures}/ui/dialog-header.png') center / 100% 100% no-repeat;
+	font-size: var(--wow-font-size);
+	white-space: nowrap;
+
+	[dir="rtl"] & {
+		transform: translateX(50%);
+	}
+}
+
+// Repeats the classes to outrank Modal.vue, which hides card close icons on wide screens.
+.filters.has-overflow :deep(.card-header .card-header-icon.close) {
+	display: block;
+	position: absolute;
+	inset-block-start: wow-px(-8);
+	inset-inline-end: wow-px(-8);
+	inline-size: wow-px(24);
+	block-size: wow-px(23);
+	padding: 0;
+	background: url('#{$wow-textures}/ui/close-up.png') center / 100% 100% no-repeat;
+
+	&:active {
+		background-image: url('#{$wow-textures}/ui/close-down.png');
+	}
+
+	.icon {
+		display: none;
+	}
+}
+
+.filters :deep(.card-content) {
+	padding-block-start: .5rem;
+}
+
+.filters :deep(code) {
+	padding: 0 .25rem;
+	background: rgba(0, 0, 0, .5);
+	color: var(--wow-white);
+	font-family: $wow-font-chat;
+}
+</style>

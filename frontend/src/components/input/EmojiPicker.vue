@@ -309,18 +309,18 @@ onMounted(async () => {
 </template>
 
 <style scoped lang="scss">
+// The picker floats in a Classic tooltip box: a search edit box, the category tabs,
+// a gold heading and the emoji grid.
 .emoji-picker {
 	display: flex;
 	flex-direction: column;
 	inline-size: min(344px, calc(100vw - 16px));
 	block-size: 400px;
 	max-block-size: calc(100dvh - 88px);
-	border: 1px solid var(--grey-200);
-	border-radius: $radius;
-	background: var(--scheme-main);
-	color: var(--grey-900);
-	box-shadow: var(--shadow-md);
-	overflow: hidden;
+	@include wow-tooltip;
+	background: rgba(10, 10, 22, .97) padding-box;
+	color: var(--wow-white);
+	font-family: $wow-font;
 }
 
 .emoji-toolbar {
@@ -338,28 +338,32 @@ onMounted(async () => {
 .emoji-tone {
 	inline-size: 3rem;
 	flex-shrink: 0;
-	border: 1px solid var(--grey-300);
-	border-radius: $radius;
-	background: var(--scheme-main);
-	color: var(--grey-900);
+	border: 1px solid var(--wow-metal);
+	border-radius: 0;
+	background: rgba(0, 0, 0, .6);
+	color: var(--wow-white);
 	font-size: 1rem;
+
+	option {
+		background: var(--wow-surface);
+	}
 }
 
 .emoji-categories {
 	display: flex;
 	padding: 0 .25rem;
-	border-block-end: 1px solid var(--grey-200);
+	border-block-end: 1px solid rgba(107, 100, 87, .7);
 
 	button {
 		flex: 1;
 		min-inline-size: 0;
 		block-size: 36px;
-		border-radius: $radius $radius 0 0;
+		border-radius: 0;
 		font-size: 1rem;
 
 		&[aria-pressed="true"] {
-			box-shadow: inset 0 -2px var(--primary);
-			background: var(--grey-100);
+			box-shadow: inset 0 -2px var(--wow-gold);
+			background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
 		}
 	}
 }
@@ -368,9 +372,10 @@ onMounted(async () => {
 .emoji-picker .emoji-heading {
 	margin: 0;
 	padding: .75rem .75rem .5rem;
-	font-size: .875rem;
-	// Overrides the global `h3 {font-weight: 400 !important}` in theme.scss
-	font-weight: 600 !important;
+	font-family: $wow-font;
+	font-size: .9rem;
+	font-weight: 400 !important;
+	@include wow-text-gold;
 }
 
 .emoji-results {
@@ -393,18 +398,18 @@ onMounted(async () => {
 	cursor: pointer;
 
 	&:hover {
-		background: var(--grey-100);
+		background: rgba(255, 209, 0, .2);
 	}
 
 	&:focus-visible {
-		outline: 2px solid var(--primary);
+		outline: 2px solid var(--wow-gold);
 		outline-offset: -2px;
 	}
 }
 
 .emoji-button {
 	block-size: 38px;
-	border-radius: $radius;
+	border-radius: 0;
 	font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
 	font-size: 22px;
 	line-height: 22px;
@@ -413,7 +418,7 @@ onMounted(async () => {
 .emoji-status {
 	grid-column: 1 / -1;
 	padding: 1rem .25rem;
-	color: var(--grey-600);
+	color: var(--wow-header);
 	font-size: .875rem;
 }
 </style>

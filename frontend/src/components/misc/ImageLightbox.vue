@@ -15,7 +15,7 @@
 				v-if="!loaded && !failed"
 				class="image-lightbox__loader"
 			>
-				<Loading />
+				<Loading variant="small" />
 			</div>
 			<p
 				v-if="failed"
@@ -378,6 +378,7 @@ function onPointerUp(event: PointerEvent) {
 }
 
 .image-lightbox__loader {
+	inline-size: 6rem;
 	position: absolute;
 	inset-block-start: 50%;
 	inset-inline-start: 50%;
@@ -385,7 +386,7 @@ function onPointerUp(event: PointerEvent) {
 }
 
 .image-lightbox__error {
-	color: #ffffff;
+	@include wow-text-highlight;
 }
 
 .image-lightbox__image {
@@ -402,7 +403,7 @@ function onPointerUp(event: PointerEvent) {
 	will-change: transform;
 
 	&:focus-visible {
-		outline: 2px solid #ffffff;
+		outline: 2px solid var(--wow-gold);
 		outline-offset: 2px;
 	}
 
@@ -420,6 +421,7 @@ function onPointerUp(event: PointerEvent) {
 	}
 }
 
+// The zoom controls: small red panel buttons with gold icons in a tooltip box.
 .image-lightbox__toolbar {
 	position: absolute;
 	inset-block-end: 1.5rem;
@@ -428,11 +430,9 @@ function onPointerUp(event: PointerEvent) {
 	display: flex;
 	align-items: center;
 	gap: .25rem;
-	padding: .35rem;
-	border-radius: 999px;
-	// literal colors: the scrim never flips with the theme
-	background: rgba(0, 0, 0, .72);
-	box-shadow: 0 10px 20px rgba(0, 0, 0, .3);
+	padding: .25rem;
+	@include wow-tooltip;
+	background: rgba(10, 10, 22, .97) padding-box;
 }
 
 .image-lightbox__button {
@@ -441,21 +441,27 @@ function onPointerUp(event: PointerEvent) {
 	justify-content: center;
 	min-inline-size: 2.25rem;
 	block-size: 2.25rem;
-	padding: 0 .5rem;
-	border-radius: 999px;
-	color: #ffffff;
+	padding: 0 .25rem;
+	border-style: solid;
+	border-color: transparent;
+	border-width: 5px 6px 6px;
+	@include wow-button-texture('up');
+	color: var(--wow-gold);
 	cursor: pointer;
-	transition: background-color $transition;
 
 	&:hover {
-		background: rgba(255, 255, 255, .18);
+		color: var(--wow-white);
+	}
+
+	&:active {
+		@include wow-button-texture('down');
 	}
 }
 
 .image-lightbox__level {
 	min-inline-size: 3rem;
 	text-align: center;
-	color: #ffffff;
+	@include wow-text-highlight;
 	font-size: .85rem;
 	font-variant-numeric: tabular-nums;
 	user-select: none;

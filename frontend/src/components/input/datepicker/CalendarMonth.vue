@@ -92,6 +92,7 @@
 						:aria-label="formatDate(cell.date, 'LL')"
 						:disabled="isDisabled(cell.date) || undefined"
 						:data-date="dateKey(cell.date)"
+						data-sound="click"
 						@click.stop="pick(cell.date)"
 						@focus="focusedDate = cell.date"
 					>
@@ -300,12 +301,15 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <style lang="scss" scoped>
+// The calendar always sits on a dark tooltip box or dialog, so it prints in the Classic
+// font colours directly: gold month title and weekdays, white days, grey days of other
+// months, and the quest log's highlight bars for the hovered and the picked day.
 .calendar-month {
 	--calendar-day-size: 2.125rem;
-	// Translucent so the span reads on both light and dark backgrounds (--primary-light is near-white in dark mode).
-	--calendar-range-bg: hsla(var(--primary-hsl), .15);
+	--calendar-range-bg: rgba(255, 209, 0, .14);
 	inline-size: 100%;
 	user-select: none;
+	font-family: $wow-font;
 
 	&.is-large {
 		--calendar-day-size: 2.625rem;
@@ -319,17 +323,43 @@ function onKeydown(event: KeyboardEvent) {
 	margin-block-end: .5rem;
 }
 
+// The round gold page buttons of the spellbook.
 .calendar-month__nav-button {
-	inline-size: 2rem;
-	block-size: 2rem;
-	display: grid;
-	place-items: center;
-	border-radius: $radius;
-	color: var(--grey-600);
-	transition: background-color $transition;
+	inline-size: wow-px(28);
+	block-size: wow-px(28);
+	background: url('#{$wow-textures}/buttons/ui-spellbookicon-prevpage-up.png') center / 100% 100% no-repeat;
+
+	&:active {
+		background-image: url('#{$wow-textures}/buttons/ui-spellbookicon-prevpage-down.png');
+	}
+
+	&:last-child {
+		background-image: url('#{$wow-textures}/buttons/ui-spellbookicon-nextpage-up.png');
+
+		&:active {
+			background-image: url('#{$wow-textures}/buttons/ui-spellbookicon-nextpage-down.png');
+		}
+	}
 
 	&:hover {
-		background: var(--grey-100);
+		filter: brightness(1.25);
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+	}
+
+	:deep(svg) {
+		display: none;
+	}
+
+	@at-root .no-wow-assets & :deep(svg) {
+		display: inline;
+		color: var(--wow-gold);
+	}
+
+	[dir="rtl"] & {
+		transform: scaleX(-1);
 	}
 }
 
@@ -339,28 +369,31 @@ function onKeydown(event: KeyboardEvent) {
 	gap: .25rem;
 }
 
-// Both read as the plain "September 2026" heading; the native controls only show on interaction.
+// Both read as the plain gold "December 2026" title; the native controls only show on interaction.
 .calendar-month__month-select,
 .calendar-month__year-input {
 	appearance: none;
 	border: 0;
 	background: transparent;
 	padding: .125rem .25rem;
-	border-radius: $radius;
-	font-family: $vikunja-font;
-	font-weight: 700;
-	font-size: 1.05rem;
-	color: var(--grey-900);
+	border-radius: 0;
+	font-family: $wow-font;
+	font-weight: 400;
+	font-size: 1.1rem;
+	@include wow-text-gold;
 	cursor: pointer;
-	transition: background-color $transition;
 
 	&:hover {
-		background: var(--grey-100);
+		color: var(--wow-white);
 	}
 
 	&:focus-visible {
-		outline: none;
-		@include focus-ring;
+		outline: 1px solid var(--wow-gold);
+	}
+
+	option {
+		background: var(--wow-surface);
+		color: var(--wow-white);
 	}
 }
 
@@ -375,12 +408,6 @@ function onKeydown(event: KeyboardEvent) {
 	inline-size: 3.25em;
 	min-inline-size: 3.25em;
 	field-sizing: content;
-	color: var(--grey-600);
-	font-weight: 500;
-
-	&:focus {
-		color: var(--grey-900);
-	}
 }
 
 .calendar-month__grid {
@@ -395,18 +422,15 @@ function onKeydown(event: KeyboardEvent) {
 
 .calendar-month__weekday {
 	text-align: center;
-	font-size: .7rem;
-	font-weight: 700;
-	letter-spacing: .03em;
-	text-transform: uppercase;
-	color: var(--grey-600);
+	font-size: .75rem;
+	@include wow-text-gold;
 	padding-block-end: .25rem;
 }
 
 .calendar-month__cell {
 	display: grid;
 	place-items: center;
-	block-size: calc(var(--calendar-day-size) + .375rem);
+	block-size: calc(var(--calendar-day-size) + .25rem);
 
 	&.is-in-range {
 		background: var(--calendar-range-bg);
@@ -426,55 +450,51 @@ function onKeydown(event: KeyboardEvent) {
 	block-size: var(--calendar-day-size);
 	display: grid;
 	place-items: center;
-	border: 1.5px solid transparent;
-	border-radius: $radius;
+	border: 1px solid transparent;
+	border-radius: 0;
 	background: transparent;
 	font-family: inherit;
-	font-size: .9rem;
-	font-weight: 500;
+	font-size: .95rem;
 	font-variant-numeric: tabular-nums;
-	color: var(--grey-800);
+	@include wow-text-highlight;
 	cursor: pointer;
-	transition: background-color $transition, color $transition;
 
 	.is-large & {
-		font-size: 1rem;
+		font-size: 1.05rem;
 	}
 
 	.is-outside & {
-		color: var(--grey-500);
+		color: var(--wow-gray);
 	}
 
 	&.is-today {
-		border-color: var(--primary);
-		color: var(--primary);
-		font-weight: 700;
+		border-color: rgba(255, 209, 0, .7);
+		color: var(--wow-gold);
 	}
 
 	&:hover:not(:disabled) {
-		background: var(--grey-100);
+		// The game tints this grey texture with the row's colour; multiply does the same here.
+		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat var(--wow-gold);
+		background-blend-mode: multiply;
 	}
 
 	&:focus-visible {
-		outline: none;
-		@include focus-ring;
+		outline: 1px solid var(--wow-gold);
 	}
 
-	.is-selected & {
-		background: var(--primary);
-		border-color: var(--primary);
-		color: var(--primary-invert);
-		font-weight: 700;
-		box-shadow: var(--shadow-sm);
-
-		&:hover {
-			background: var(--primary);
-		}
+	.is-selected &,
+	.is-selected &:hover {
+		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
+		color: var(--wow-white);
 	}
 
 	&:disabled {
-		color: var(--grey-300);
+		color: #4d4d4d;
 		cursor: not-allowed;
+	}
+
+	@at-root .no-wow-assets .is-selected & {
+		background: rgba(255, 209, 0, .35);
 	}
 }
 </style>

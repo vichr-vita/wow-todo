@@ -169,37 +169,46 @@ onBeforeUnmount(() => {
 	overflow: visible;
 }
 
-// Matches Message.vue instead of the library's solid fills.
+// A toast is a Classic tooltip box: gold title, white text. Errors print in the red
+// of UIErrorsFrame. The type classes repeat in the selector to outrank the library's fills.
 .vue-notification {
 	z-index: 9999;
 	// On the toast, not the group: a padded group stays visible when empty.
 	margin: 0 .75rem .75rem;
-	border: 1px solid;
-	border-radius: $radius;
-	color: var(--text);
-	font-size: .875rem;
-	box-shadow: var(--shadow-md);
+	padding: wow-px(6) wow-px(10) wow-px(8);
+	font-family: $wow-font;
+	font-size: .9rem;
+	line-height: 1.3;
+	@include wow-text-highlight;
 
-	.notification-title {
-		color: var(--text-strong);
+	&.success,
+	&.error,
+	&.warn {
+		@include wow-tooltip;
+		// Nearly opaque, so the page behind a toast does not show through its text.
+		background: rgba(10, 10, 22, .97) padding-box;
 	}
 
-	&.success {
-		border-color: var(--success);
-		background: linear-gradient(hsla(var(--success-h), var(--success-s), var(--success-l), .08), hsla(var(--success-h), var(--success-s), var(--success-l), .08)), var(--white);
+	.notification-title {
+		@include wow-text-gold;
+		font-size: var(--wow-font-size);
+		margin-block-end: wow-px(2);
+	}
 
-		.notification-icon {
-			color: var(--success-text);
-		}
+	// Classic feedback text carries no icons; the colour says what happened.
+	.notification-icon {
+		display: none;
 	}
 
 	&.error {
-		border-color: var(--danger);
-		background: linear-gradient(hsla(var(--danger-h), var(--danger-s), var(--danger-l), .08), hsla(var(--danger-h), var(--danger-s), var(--danger-l), .08)), var(--white);
-
-		.notification-icon {
-			color: var(--danger-text);
+		.notification-title,
+		.notification-content {
+			color: var(--wow-red);
 		}
+	}
+
+	:deep(.button) {
+		min-inline-size: wow-px(70);
 	}
 }
 </style>

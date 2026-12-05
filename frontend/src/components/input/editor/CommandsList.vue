@@ -108,15 +108,17 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+// The slash menu is a Classic dropdown list: a tooltip box with white rows, gold icons
+// and the highlight bar on the selected row.
 .items {
 	padding: 0.2rem;
 	position: relative;
-	border-radius: 0.5rem;
-	background: var(--white);
-	color: var(--grey-900);
-	overflow: hidden;
+	@include wow-tooltip;
+	background: rgba(10, 10, 22, .97) padding-box;
+	color: var(--wow-white);
+	font-family: $wow-font;
+	text-shadow: 1px 1px 0 #000000;
 	font-size: 0.9rem;
-	box-shadow: var(--shadow-md);
 }
 
 .item {
@@ -126,25 +128,31 @@ export default {
 	inline-size: 100%;
 	text-align: start;
 	background: transparent;
-	border-radius: $radius;
+	border-radius: 0;
 	border: 0;
 	padding: 0.2rem 0.4rem;
-	transition: background-color $transition;
+	color: inherit;
+	cursor: pointer;
 
-	&.is-selected, &:hover {
-		background: var(--grey-100);
-		cursor: pointer;
+	&.is-selected {
+		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
 	}
-	
+
+	&:hover:not(.is-selected, .no-results) {
+		// The game tints this grey texture with the row's colour; multiply does the same here.
+		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat var(--wow-gold);
+		background-blend-mode: multiply;
+	}
+
 	> svg {
 		box-sizing: border-box;
 		inline-size: 2rem;
 		block-size: 2rem;
-		border: 1px solid var(--grey-300);
+		border: 1px solid var(--wow-metal);
+		background: rgba(0, 0, 0, .5);
 		padding: .5rem;
 		margin-inline-end: .5rem;
-		border-radius: $radius;
-		color: var(--grey-700);
+		color: var(--wow-gold);
 	}
 }
 
@@ -152,11 +160,11 @@ export default {
 	display: flex;
 	flex-direction: column;
 	font-size: .9rem;
-	color: var(--grey-800);
-	
+	color: var(--wow-white);
+
 	p:last-child {
 		font-size: .75rem;
-		color: var(--grey-500);
+		color: var(--wow-header);
 	}
 }
 </style>

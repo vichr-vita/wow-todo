@@ -86,15 +86,16 @@ defineExpose({onKeyDown})
 </script>
 
 <style lang="scss" scoped>
+// A Classic dropdown list: tooltip box, white rows, the highlight bar on the selected row.
 .emoji-items {
 	padding: 0.2rem;
 	position: relative;
-	border-radius: 0.5rem;
-	background: var(--white);
-	color: var(--grey-900);
-	overflow: hidden;
+	@include wow-tooltip;
+	background: rgba(10, 10, 22, .97) padding-box;
+	color: var(--wow-white);
+	font-family: $wow-font;
+	text-shadow: 1px 1px 0 #000000;
 	font-size: 0.9rem;
-	box-shadow: var(--shadow-md);
 	min-inline-size: 240px;
 	max-block-size: 300px;
 	overflow-y: auto;
@@ -107,18 +108,24 @@ defineExpose({onKeyDown})
 	inline-size: 100%;
 	text-align: start;
 	background: transparent;
-	border-radius: $radius;
+	border-radius: 0;
 	border: 0;
 	padding: 0.4rem 0.6rem;
-	transition: background-color $transition;
+	color: inherit;
+	cursor: pointer;
 
-	&.is-selected, &:hover {
-		background: var(--grey-100);
-		cursor: pointer;
+	&.is-selected {
+		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
+	}
+
+	&:hover:not(.is-selected, .no-results) {
+		// The game tints this grey texture with the row's colour; multiply does the same here.
+		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat var(--wow-gold);
+		background-blend-mode: multiply;
 	}
 
 	&.no-results {
-		color: var(--grey-500);
+		color: var(--wow-gray);
 		cursor: default;
 	}
 }
@@ -144,13 +151,12 @@ defineExpose({onKeyDown})
 }
 
 .emoji-shortcode {
-	font-family: monospace;
-	font-weight: 500;
-	color: var(--grey-800);
+	font-family: $wow-font-chat;
+	color: var(--wow-white);
 }
 
 .emoji-annotation {
 	font-size: 0.75rem;
-	color: var(--grey-500);
+	color: var(--wow-header);
 }
 </style>
