@@ -123,9 +123,9 @@
 					</div>
 				</nav>
 				<section class="view">
-					<div class="view-scroll">
+					<WowScrollArea class="view-scroll">
 						<RouterView />
-					</div>
+					</WowScrollArea>
 				</section>
 			</div>
 			<div
@@ -150,6 +150,7 @@ import {useRoute, useRouter} from 'vue-router'
 import {useEventListener} from '@vueuse/core'
 
 import BaseButton from '@/components/base/BaseButton.vue'
+import WowScrollArea from '@/components/quest-log/WowScrollArea.vue'
 
 export interface SideNavItem {
 	title: string
@@ -390,11 +391,12 @@ function openCategory(event: Event) {
 	font-size: .7em;
 }
 
-// The option panel: its own bordered box, sections titled in gold. It scrolls inside the frame.
+// The option panel: its own bordered box, sections titled in gold. It scrolls inside the frame
+// behind the Classic scroll bar.
 .view-scroll {
+	--bar-gap: #{wow-px(6)};
 	min-block-size: 0;
-	overflow-y: auto;
-	padding: wow-px(12) wow-px(14);
+	padding: wow-px(12) wow-px(6) wow-px(12) wow-px(14);
 }
 
 .view {
@@ -433,19 +435,8 @@ function openCategory(event: Event) {
 	// A search box keeps one rim around its tags and input together.
 	:deep(.input:not(.multiselect .input, textarea)),
 	:deep(.multiselect .input-wrapper) {
-		border-width: wow-px(5) wow-px(6);
-		border-image: url('#{$wow-textures}/ui/glue-editbox.png') 6 7 fill stretch;
-		background: none;
-		box-shadow: none;
-		min-block-size: wow-px(26);
-		block-size: auto;
+		@include wow-edit-box(26);
 		padding-block: 0;
-
-		&:focus,
-		&:focus-within {
-			box-shadow: none;
-			filter: brightness(1.35);
-		}
 	}
 
 	// Classic edit boxes start empty: the gold label above says what goes in.

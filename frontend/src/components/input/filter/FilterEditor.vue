@@ -237,18 +237,7 @@ defineExpose({focus})
 
 	:deep(.input:not(.multiselect .input, textarea)),
 	:deep(.multiselect .input-wrapper) {
-		border-width: wow-px(5) wow-px(6);
-		border-image: url('#{$wow-textures}/ui/glue-editbox.png') 6 7 fill stretch;
-		background: none;
-		box-shadow: none;
-		min-block-size: wow-px(30);
-		block-size: auto;
-
-		&:focus,
-		&:focus-within {
-			box-shadow: none;
-			filter: brightness(1.35);
-		}
+		@include wow-edit-box;
 	}
 
 	:deep(.multiselect .input-wrapper .input) {

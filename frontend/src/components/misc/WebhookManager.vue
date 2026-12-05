@@ -418,7 +418,7 @@ function doDelete() {
 
 .webhook-events-list {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 16rem));
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
 	gap: wow-px(4) wow-px(10);
 	padding-inline-start: wow-px(28);
 	margin-block-start: wow-px(4);

@@ -86,6 +86,28 @@ $wow-font-chat: 'Arial Narrow WoW', 'Arial Narrow', 'Liberation Sans Narrow', Ar
 	}
 }
 
+/// The glue edit box: a black well in the grey stone rim, as on the login screen and in Options.
+/// Put it on an `.input`, or on a multiselect's `.input-wrapper` so one rim holds its tags and input.
+@mixin wow-edit-box($min-height: 30) {
+	border-width: wow-px(5) wow-px(6);
+	border-image: url('#{$wow-textures}/ui/glue-editbox.png') 6 7 fill stretch;
+	background: none;
+	box-shadow: none;
+	min-block-size: wow-px($min-height);
+	block-size: auto;
+
+	&:focus,
+	&:focus-within {
+		box-shadow: none;
+		filter: brightness(1.35);
+	}
+
+	@at-root .no-wow-assets & {
+		border: 1px solid var(--wow-metal);
+		border-image: none;
+	}
+}
+
 /// The yellow arrow button at the right end of a `wow-dropdown-box`.
 @mixin wow-dropdown-arrow {
 	inset-inline-end: wow-px(5);

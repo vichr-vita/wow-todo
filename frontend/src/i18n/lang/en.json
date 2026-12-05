@@ -265,7 +265,7 @@
         "title": "Background brightness"
       },
       "webhooks": {
-        "title": "Webhooks",
+        "title": "Add-on Messages",
         "description": "Send word to another add-on when a reminder fires or a quest runs late, in any of your zones."
       },
       "apiTokens": {
@@ -530,12 +530,12 @@
         "others": {
           "assignments": "their places in quest parties",
           "subscriptions": "their subscriptions to quests and zones",
-          "webhooks": "webhooks they created"
+          "webhooks": "add-on messages they set up"
         },
         "self": {
           "assignments": "your places in quest parties",
           "subscriptions": "your subscriptions to quests and zones",
-          "webhooks": "webhooks you created"
+          "webhooks": "add-on messages you set up"
         }
       },
       "permission": {
@@ -646,23 +646,23 @@
       }
     },
     "webhooks": {
-      "title": "Webhooks",
+      "title": "Add-on Messages",
       "description": "Send word to another add-on whenever something happens in this zone.",
-      "targetUrl": "Send to (URL)",
+      "targetUrl": "Send to",
       "targetUrlInvalid": "Enter a valid web address.",
       "events": "Send when",
       "eventsHint": "Choose the events to send.",
       "mustSelectEvents": "Choose at least one event.",
       "selectAllEvents": "All events",
-      "delete": "Delete this webhook",
-      "deleteText": "Delete this webhook? Its address gets no more messages.",
-      "deleteSuccess": "Webhook removed.",
-      "create": "Add Webhook",
+      "delete": "Remove this recipient",
+      "deleteText": "Remove this recipient? Its address gets no more messages.",
+      "deleteSuccess": "Recipient removed.",
+      "create": "Add Recipient",
       "secret": "Secret",
       "basicauthuser": "Login name",
       "basicauthpassword": "Password",
-      "basicauthlink": "Require a login (Basic Auth)",
-      "secretHint": "If set, each message is signed with it (HMAC) so the receiver knows it came from you.",
+      "basicauthlink": "Require a password",
+      "secretHint": "Each message carries a seal made from this secret, so the receiver knows it came from you.",
       "secretDocs": "How signing works",
       "eventGroups": {
         "project": "Zones",

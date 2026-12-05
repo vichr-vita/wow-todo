@@ -1,9 +1,9 @@
 <!--
 	The create and edit dialog behind the new zone, tag, guild and saved filter pages:
 	a Classic options dialog with the title on the header plaque and Okay / Cancel style
-	buttons along the bottom. With `scrollBody` the dialog keeps a fixed height on wide
-	screens and its body scrolls inside the frame, like the mail and options frames, for
-	content taller than the window.
+	buttons along the bottom. With `scrollBody` the dialog stops at the window's height on
+	wide screens and its body scrolls inside the frame behind the Classic scroll bar, like
+	the mail and options frames, for content taller than the window.
 -->
 <template>
 	<Modal
@@ -14,7 +14,7 @@
 	>
 		<div
 			class="options-dialog has-text-start"
-			:class="{'is-wide': wide, 'scrolls-body': scrollBody}"
+			:class="{'is-wide': wide}"
 		>
 			<h2 class="options-dialog__header">
 				{{ title }}
@@ -23,7 +23,13 @@
 				class="options-dialog__body loader-container"
 				:class="{'is-loading': showLoading}"
 			>
-				<slot />
+				<WowScrollArea
+					v-if="scrollsInFrame"
+					class="options-dialog__scroll"
+				>
+					<slot />
+				</WowScrollArea>
+				<slot v-else />
 			</div>
 
 			<footer class="options-dialog__footer">
@@ -64,6 +70,8 @@ import type {IconProp} from '@fortawesome/fontawesome-svg-core'
 import {computed, ref, toRef, watch, type PropType} from 'vue'
 
 import {useGoBack} from '@/composables/useGoBack'
+import {useIsMobile} from '@/composables/useIsMobile'
+import WowScrollArea from '@/components/quest-log/WowScrollArea.vue'
 import {playSound} from '@/helpers/wowSound'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 
@@ -87,6 +95,10 @@ const emit = defineEmits<{
 }>()
 
 const goBack = useGoBack()
+
+// On a phone the dialog grows with its content and the page scrolls instead.
+const isMobile = useIsMobile()
+const scrollsInFrame = computed(() => props.scrollBody && !isMobile.value)
 
 // The close box, Escape and Cancel leave the dialog with the game's window close sound.
 function closeWindow() {
@@ -142,6 +154,19 @@ function primary(event: MouseEvent) {
 	:deep(.label) {
 		@include wow-text-gold;
 	}
+
+	// Edit boxes are glue edit boxes; a search box keeps one rim around its tags and input.
+	:deep(.input:not(.multiselect .input, textarea)),
+	:deep(.multiselect .input-wrapper) {
+		@include wow-edit-box;
+	}
+
+	:deep(.multiselect .input-wrapper .input) {
+		border: 0;
+		border-image: none;
+		background: none;
+		box-shadow: none;
+	}
 }
 
 .options-dialog__header {
@@ -181,10 +206,11 @@ function primary(event: MouseEvent) {
 
 // The header plaque sticks out above the dialog, so the dialog itself cannot scroll;
 // its body does, between the plaque and the button row.
-@media screen and (min-width: $tablet) {
-	.scrolls-body .options-dialog__body {
-		max-block-size: calc(100dvh - 10rem);
-		overflow-y: auto;
+.options-dialog__scroll {
+	--bar-gap: #{wow-px(6)};
+	max-block-size: calc(100dvh - 10rem);
+
+	:deep(.wow-scroll__viewport) {
 		overscroll-behavior: contain;
 	}
 }

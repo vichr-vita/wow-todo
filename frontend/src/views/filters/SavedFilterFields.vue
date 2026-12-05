@@ -89,23 +89,8 @@ const filter = defineModel<SavedFilterDraft>({required: true})
 	}
 }
 
-// Glue edit boxes: a black well in the grey stone rim, as on the login screen and in Options.
 .saved-filter-identity :deep(.input) {
-	border-width: wow-px(5) wow-px(6);
-	border-image: url('#{$wow-textures}/ui/glue-editbox.png') 6 7 fill stretch;
-	background: none;
-	box-shadow: none;
-	min-block-size: wow-px(30);
-
-	&:focus {
-		box-shadow: none;
-		filter: brightness(1.35);
-	}
-
-	@at-root .no-wow-assets & {
-		border: 1px solid var(--wow-metal);
-		border-image: none;
-	}
+	@include wow-edit-box;
 }
 
 // The description is a taller glue edit box. Its Edit and Format controls sit under it.
