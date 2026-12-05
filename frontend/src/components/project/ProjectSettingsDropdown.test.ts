@@ -9,6 +9,12 @@ const subscriptionMutation = vi.hoisted(() => ({
 vi.mock('@/client/queries/projects', async importOriginal => ({
 	...await importOriginal<typeof import('@/client/queries/projects')>(),
 	useSetProjectSubscriptionMutation: () => subscriptionMutation,
+	usePatchProjectFavoriteMutation: () => ({mutateAsync: vi.fn()}),
+}))
+
+vi.mock('@/client/queries/savedFilters', async importOriginal => ({
+	...await importOriginal<typeof import('@/client/queries/savedFilters')>(),
+	usePatchSavedFilterFavoriteMutation: () => ({mutateAsync: vi.fn()}),
 }))
 
 vi.mock('@/stores/auth', () => ({

@@ -20,14 +20,11 @@ vi.mock('vue-i18n', async importOriginal => ({
 	useI18n: () => ({t: (key: string) => key}),
 }))
 
-vi.mock('@/composables/useTitle', () => ({useTitle: () => {}}))
-
-import ProjectWrapper from './ProjectWrapper.vue'
+import ProjectViewTabs from './ProjectViewTabs.vue'
 
 function mountWrapper(projectId: number) {
-	return shallowMount(ProjectWrapper, {
+	return shallowMount(ProjectViewTabs, {
 		props: {
-			isLoadingProject: false,
 			projectId,
 			viewId: 10,
 		},
@@ -41,7 +38,7 @@ function mountWrapper(projectId: number) {
 	})
 }
 
-describe('ProjectWrapper', () => {
+describe('ProjectViewTabs', () => {
 	// The task detail modal renders a project view as its backdrop, where the project id can
 	// resolve to NaN – the query then has no project to hand out.
 	it('renders when the project is not loaded', () => {

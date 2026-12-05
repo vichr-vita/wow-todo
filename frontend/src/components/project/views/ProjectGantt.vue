@@ -6,60 +6,48 @@
 		:view-id
 	>
 		<template #default>
-			<Card :has-content="false">
-				<div class="gantt-options">
-					<FormField
-						id="range"
-						:label="$t('misc.dateRange')"
-					>
-						<template #default="{ id }">
+			<QuestLogFrame
+				class="quest-timeline"
+				:title="$t('project.gantt.frameTitle')"
+				portrait="/wow/textures/icons/inv_misc_pocketwatch_02.png"
+			>
+				<template #controls>
+					<div class="gantt-options">
+						<span class="gantt-options__range">
+							<label
+								class="gantt-options__label"
+								:for="rangeId"
+							>{{ $t('misc.dateRange') }}</label>
 							<DateRangeInput
-								:id="id"
+								:id="rangeId"
 								v-model="dateRange"
 								:placeholder="$t('misc.dateRange')"
 							/>
-						</template>
-					</FormField>
-					<div
-						v-if="!hasDefaultFilters"
-						class="field"
-					>
-						<span
-							class="label"
-							aria-hidden="true"
-						>Reset</span>
-						<div class="control">
-							<XButton @click="setDefaultFilters">
-								Reset
-							</XButton>
-						</div>
+						</span>
+						<XButton
+							v-if="!hasDefaultFilters"
+							variant="secondary"
+							@click="setDefaultFilters"
+						>
+							{{ $t('project.gantt.reset') }}
+						</XButton>
+						<FancyCheckbox v-model="filters.showTasksWithoutDates">
+							{{ $t('task.show.noDates') }}
+						</FancyCheckbox>
+						<FancyCheckbox
+							v-if="filters.projectId > 0"
+							v-model="includeSubprojects"
+							v-tooltip="includeSubprojectsFromView
+								? $t('project.views.includeSubprojectsFromView')
+								: $t('project.views.includeSubprojectsHint')"
+							:disabled="includeSubprojectsFromView"
+						>
+							{{ $t('project.views.includeSubprojects') }}
+						</FancyCheckbox>
 					</div>
-					<FancyCheckbox
-						v-model="filters.showTasksWithoutDates"
-						is-block
-					>
-						{{ $t('task.show.noDates') }}
-					</FancyCheckbox>
-					<FancyCheckbox
-						v-if="filters.projectId > 0"
-						v-model="includeSubprojects"
-						v-tooltip="includeSubprojectsFromView
-							? $t('project.views.includeSubprojectsFromView')
-							: $t('project.views.includeSubprojectsHint')"
-						:disabled="includeSubprojectsFromView"
-						is-block
-					>
-						{{ $t('project.views.includeSubprojects') }}
-					</FancyCheckbox>
-				</div>
-			</Card>
+				</template>
 
-			<div class="gantt-chart-container">
-				<Card
-					:has-content="false"
-					:padding="false"
-					class="has-overflow"
-				>
+				<div class="gantt-chart-container">
 					<GanttChart
 						:filters="filters"
 						:include-subprojects="includeSubprojects"
@@ -69,18 +57,21 @@
 						:default-task-end-date="defaultTaskEndDate"
 						@update:task="updateTask"
 					/>
-					<TaskForm
-						v-if="canWrite"
-						@createTask="addGanttTask"
-					/>
-				</Card>
-			</div>
+				</div>
+
+				<template
+					v-if="canWrite"
+					#footer
+				>
+					<TaskForm @createTask="addGanttTask" />
+				</template>
+			</QuestLogFrame>
 		</template>
 	</ProjectWrapper>
 </template>
 
 <script setup lang="ts">
-import {computed, toRefs} from 'vue'
+import {computed, toRefs, useId} from 'vue'
 import type {RouteLocationNormalized} from 'vue-router'
 
 import {useCurrentProject} from '@/composables/useCurrentProject'
@@ -89,7 +80,7 @@ import DateRangeInput from '@/components/input/DateRangeInput.vue'
 import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
 import FancyCheckbox from '@/components/input/FancyCheckbox.vue'
 import TaskForm from '@/components/tasks/TaskForm.vue'
-import FormField from '@/components/input/FormField.vue'
+import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 
 import GanttChart from '@/components/gantt/GanttChart.vue'
 import {useGanttFilters} from '../../../views/project/helpers/useGanttFilters'
@@ -126,6 +117,8 @@ const {
 	includeSubprojectsFromView,
 } = useGanttFilters(route, projectId, viewId, () => props.view)
 
+const rangeId = useId()
+
 const DEFAULT_DATE_RANGE_DAYS = 7
 
 const today = new Date()
@@ -157,68 +150,50 @@ const dateRange = computed({
 </script>
 
 <style lang="scss" scoped>
-.gantt-chart-container {
-	padding-block-end: 1rem;
-	position: relative;
-	z-index: 0;
+// The chart sits in a Classic frame: title bar, a band of gold labelled controls under it
+// (date range, Reset, the two check buttons) and Accept in the bottom button row. The
+// timeline scrolls sideways inside the frame when the range is wider than the frame.
+.loader-container > .quest-timeline {
+	margin-block-end: 0;
 }
 
 .gantt-options {
 	display: flex;
-	justify-content: space-between;
+	flex-wrap: wrap;
 	align-items: center;
-	margin-block-end: 1rem;
+	gap: wow-px(4) wow-px(16);
+	inline-size: 100%;
 
-	@media screen and (max-width: $tablet) {
-		flex-direction: column;
+	:deep(.fancy-checkbox) {
+		margin: 0;
 	}
 }
 
-:global(.link-share-view:not(.has-background)) .gantt-options {
-	border: none;
-	box-shadow: none;
-
-	.card-content {
-		padding: .5rem;
-	}
+.gantt-options__range {
+	display: inline-flex;
+	align-items: center;
+	gap: wow-px(8);
+	min-inline-size: 0;
 }
 
-.field {
-	margin-block-end: 0;
-	inline-size: 33%;
+.gantt-options__label {
+	@include wow-text-gold;
+	white-space: nowrap;
+}
 
-	&:not(:last-child) {
-		padding-inline-end: .5rem;
-	}
+.gantt-chart-container {
+	position: relative;
+	z-index: 0;
+}
 
-	@media screen and (max-width: $tablet) {
-		inline-size: 100%;
-		max-inline-size: 100%;
-		margin-block-start: .5rem;
-		padding-inline-end: 0 !important;
-	}
+// On phones the date range takes its own line and the check buttons share the next.
+@media screen and (max-width: $tablet) {
+	.gantt-options__range {
+		flex: 1 1 100%;
 
-	&, .input {
-		font-size: .8rem;
-	}
-
-	.select,
-	.select select {
-		block-size: auto;
-		inline-size: 100%;
-		font-size: .8rem;
-	}
-
-	.label {
-		font-size: .9rem;
-	}
-
-	// The Reset button's label only lines the button up with the labelled field beside it.
-	.label[aria-hidden='true'] {
-		visibility: hidden;
-
-		@media screen and (max-width: $tablet) {
-			display: none;
+		:deep(.date-range-input) {
+			flex: 1 1 auto;
+			min-inline-size: 0;
 		}
 	}
 }

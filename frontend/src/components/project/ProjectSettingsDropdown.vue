@@ -1,24 +1,28 @@
 <template>
-	<Dropdown>
+	<Dropdown :title="getProjectTitle({id: project.id, title: project.title ?? ''})">
 		<template #trigger="triggerProps">
 			<slot
 				name="trigger"
 				v-bind="triggerProps"
 			>
 				<BaseButton
-					class="dropdown-trigger"
+					class="dropdown-trigger wow-menu-button"
 					:aria-expanded="triggerProps.open"
+					:data-sound="triggerProps.open ? 'menu-close' : 'menu-open'"
 					@click="triggerProps.toggleOpen"
 				>
 					<span class="is-sr-only">{{ $t('project.openSettingsMenu') }}</span>
-					<Icon
-						icon="ellipsis-h"
-						class="icon"
-					/>
 				</BaseButton>
 			</slot>
 		</template>
 
+		<DropdownItem
+			v-if="canToggleFavorite"
+			class="favorite-item"
+			@click="toggleFavorite"
+		>
+			{{ project.is_favorite ? $t('project.unfavorite') : $t('project.favorite') }}
+		</DropdownItem>
 		<template v-if="isSavedFilterProject(project)">
 			<DropdownItem
 				:to="{ name: 'filter.settings.edit', params: { projectId: project.id } }"
@@ -134,7 +138,15 @@ import DropdownItem from '@/components/misc/DropdownItem.vue'
 import Subscription from '@/components/misc/Subscription.vue'
 import type {Project} from '@/client/generated'
 
-import {isSavedFilterProject, useSetProjectSubscriptionMutation} from '@/client/queries/projects'
+import {
+	getSavedFilterIdFromProjectId,
+	isFavoritesPseudoProject,
+	isSavedFilterProject,
+	usePatchProjectFavoriteMutation,
+	useSetProjectSubscriptionMutation,
+} from '@/client/queries/projects'
+import {usePatchSavedFilterFavoriteMutation} from '@/client/queries/savedFilters'
+import {getProjectTitle} from '@/helpers/getProjectTitle'
 import {useConfigStore} from '@/stores/config'
 import {useAuthStore} from '@/stores/auth'
 import {PERMISSIONS} from '@/constants/permissions'
@@ -153,4 +165,32 @@ const backgroundsEnabled = computed(() => configStore.enabled_background_provide
 
 const authStore = useAuthStore()
 const isDefaultProject = computed(() => props.project?.id === authStore.settings.default_project_id)
+
+const projectFavoriteMutation = usePatchProjectFavoriteMutation()
+const savedFilterFavoriteMutation = usePatchSavedFilterFavoriteMutation()
+
+// Zones the user may write to and their own saved filters can be tracked.
+const canToggleFavorite = computed(() => {
+	const project = props.project
+	if (isFavoritesPseudoProject(project) || project.is_archived) {
+		return false
+	}
+	if (project.id > 0) {
+		return typeof project.max_permission === 'number' && project.max_permission > PERMISSIONS.READ
+	}
+	return isSavedFilterProject(project)
+})
+
+async function toggleFavorite() {
+	const project = props.project
+	const isFavorite = !project.is_favorite
+	if (isSavedFilterProject(project)) {
+		await savedFilterFavoriteMutation.mutateAsync({
+			id: getSavedFilterIdFromProjectId(project.id),
+			isFavorite,
+		})
+		return
+	}
+	await projectFavoriteMutation.mutateAsync({id: project.id, isFavorite})
+}
 </script>

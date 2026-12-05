@@ -230,26 +230,15 @@
 				@pointerdown="startResize(bar, 'end', $event)"
 			/>
 
-			<!-- Task label with clipping -->
-			<defs>
-				<clipPath :id="`clip-${bar.id}`">
-					<rect
-						:x="getBarX(bar) + 2"
-						:y="BAR_Y"
-						:width="Math.max(0, getBarWidth(bar) - 4)"
-						:height="BAR_HEIGHT"
-						:rx="3"
-					/>
-				</clipPath>
-			</defs>
+			<!-- The quest name: inside the bar when it fits, otherwise beside it, never cut. -->
 			<text
-				:x="getBarTextX(bar)"
+				:x="getBarLabel(bar).x"
 				:y="BAR_Y + BAR_HEIGHT / 2 + 5"
-				:text-anchor="bar.meta?.dateType === 'endOnly' ? 'end' : 'start'"
+				:text-anchor="getBarLabel(bar).anchor"
 				class="gantt-bar-text"
+				:class="{'is-outside': !getBarLabel(bar).inside}"
 				:fill="getBarTextColor(bar)"
 				:text-decoration="bar.meta?.isDone ? 'line-through' : 'none'"
-				:clip-path="`url(#clip-${bar.id})`"
 				aria-hidden="true"
 			>
 				{{ bar.meta?.label || bar.id }}<tspan
@@ -344,6 +333,9 @@ const BAR_HEIGHT = 22
 // The blue of the skill bars, for quests without a difficulty or colour.
 const SKILL_BAR_BLUE = '#2533b4'
 const LABEL_PADDING = 8
+// The collapse arrow drawn left of a parent bar.
+const COLLAPSE_TOGGLE_WIDTH = 16
+const DIAMOND_SIZE = 5
 
 let measureCtx: CanvasRenderingContext2D | null | undefined
 function measureLabel(text: string): number {
@@ -358,13 +350,9 @@ function measureLabel(text: string): number {
 	return measureCtx ? measureCtx.measureText(text).width : text.length * 8
 }
 
-// Tooltip only for bars too narrow to show their full label
-function getBarTooltip(bar: GanttBarModel): string | undefined {
-	const label = bar.meta?.label || bar.id
-	if (measureLabel(label) + LABEL_PADDING * 2 <= getBarWidth.value(bar)) {
-		return undefined
-	}
-	return label
+// Every bar shows its quest name in a tooltip on hover, like a GameTooltip over a status bar.
+function getBarTooltip(bar: GanttBarModel): string {
+	return bar.meta?.label || bar.id
 }
 
 function addDays(dateOrValue: Date | string | number, days: number): Date {
@@ -423,17 +411,40 @@ const getBarWidth = computed(() => (bar: GanttBarModel) => {
 	return computeBarWidth(bar)
 })
 
-const getBarTextX = computed(() => (bar: GanttBarModel) => {
-	if (bar.meta?.dateType === 'endOnly') {
-		return getBarX.value(bar) + getBarWidth.value(bar) - 8
+// Where the quest name goes. It sits inside the visible part of the bar when it fits;
+// otherwise it is printed beside the bar, to the right if the chart has room there and to
+// the left if not, the way a cast bar's text is never cut off. Parent bars keep clear of
+// their diamonds and of the collapse arrow on their left.
+const getBarLabel = computed(() => (bar: GanttBarModel): {x: number, anchor: 'start' | 'end', inside: boolean} => {
+	const label = [bar.meta?.label || bar.id, bar.meta?.projectTitle].filter(Boolean).join('  ')
+	const labelWidth = measureLabel(label)
+	const barStart = getBarX.value(bar)
+	const barEnd = barStart + getBarWidth.value(bar)
+	const visibleStart = Math.max(barStart, 0)
+	const visibleEnd = Math.min(barEnd, props.totalWidth)
+
+	if (labelWidth + LABEL_PADDING * 2 <= visibleEnd - visibleStart) {
+		return bar.meta?.dateType === 'endOnly'
+			? {x: visibleEnd - LABEL_PADDING, anchor: 'end', inside: true}
+			: {x: visibleStart + LABEL_PADDING, anchor: 'start', inside: true}
 	}
-	// When the bar starts before the visible range, clamp text to the left edge
-	// so the title remains visible within the visible portion of the bar.
-	return Math.max(getBarX.value(bar) + 8, 8)
+
+	const outsideGap = LABEL_PADDING + (bar.meta?.isParent ? DIAMOND_SIZE * 2 : 0)
+	const afterX = barEnd + outsideGap
+	const beforeX = barStart - outsideGap - (props.isParent ? COLLAPSE_TOGGLE_WIDTH : 0)
+	const roomAfter = props.totalWidth - afterX
+	if (roomAfter >= labelWidth) {
+		return {x: afterX, anchor: 'start', inside: false}
+	}
+	if (beforeX >= labelWidth) {
+		return {x: beforeX, anchor: 'end', inside: false}
+	}
+	// Neither side has room (a narrow chart on a phone): the name slides left until it
+	// ends inside the chart and runs over the bar in white, as it does inside a bar.
+	return {x: Math.max(LABEL_PADDING / 2, props.totalWidth - labelWidth - LABEL_PADDING / 2), anchor: 'start', inside: true}
 })
 
 // Diamond endpoint helpers for parent summary bars
-const DIAMOND_SIZE = 5
 
 function getLeftDiamondPoints(bar: GanttBarModel): string {
 	const x = getBarX.value(bar) - DIAMOND_SIZE
@@ -596,6 +607,11 @@ function startResize(bar: GanttBarModel, edge: 'start' | 'end', event: PointerEv
 	paint-order: stroke;
 	pointer-events: none;
 	user-select: none;
+}
+
+// A name printed beside its bar reads as a status bar caption: gold, like a label.
+.gantt-bar-text.is-outside {
+	fill: var(--wow-gold);
 }
 
 .gantt-bar-project {

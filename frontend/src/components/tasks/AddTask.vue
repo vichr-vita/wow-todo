@@ -11,9 +11,6 @@
 				>
 					{{ $t('project.list.addPlaceholder') }}
 				</label>
-				<span class="icon is-small task-icon">
-					<Icon icon="tasks" />
-				</span>
 				<textarea
 					:id="textareaId"
 					ref="newTaskInput"
@@ -35,14 +32,11 @@
 				<XButton
 					class="add-task-button"
 					:disabled="newTaskTitle === '' || showLoading || undefined"
-					icon="plus"
 					:loading="loading"
 					:aria-label="$t('project.list.add')"
 					@click="addTask()"
 				>
-					<span class="button-text">
-						{{ $t('project.list.add') }}
-					</span>
+					{{ $t('project.list.add') }}
 				</XButton>
 			</p>
 		</div>
@@ -306,41 +300,36 @@ defineExpose({
 		block-size: auto;
 		min-block-size: var(--wow-button-height);
 		padding-block: wow-px(2);
-		padding-inline: 2em;
+		padding-inline: .6em 2em;
 		line-height: 1.3;
 	}
 
-	.icon {
-		color: var(--wow-header);
-	}
-
-	.task-icon,
-	:deep(.quick-add-magic-trigger-btn) {
+	// The help button is a plain gold question mark in the game font.
+	:deep(.quick-add-magic-trigger-btn),
+	:deep(.show-helper-text) {
 		position: absolute;
 		inset-block-start: 50%;
-		transform: translateY(-50%);
-		block-size: 1em;
-		inline-size: 1em;
-		font-size: .9em;
-	}
-
-	:deep(.quick-add-magic-trigger-btn) {
 		inset-inline-end: .6em;
-	}
+		transform: translateY(-50%);
+		inline-size: 1em;
+		block-size: 1.2em;
+		color: var(--wow-gold);
+		font-family: $wow-font;
+		line-height: 1.2;
+		text-align: center;
+		text-shadow: 1px 1px 0 #000000;
 
-	.task-icon {
-		inset-inline-start: .6em;
-	}
-}
-
-.add-task-button {
-	@media screen and (max-width: $tablet) {
-		.button-text {
-			display: none;
+		&::before {
+			content: '?';
 		}
 
-		:deep(.icon) {
-			margin: 0 !important;
+		&:hover,
+		&:focus-visible {
+			color: var(--wow-white);
+		}
+
+		svg {
+			display: none;
 		}
 	}
 }

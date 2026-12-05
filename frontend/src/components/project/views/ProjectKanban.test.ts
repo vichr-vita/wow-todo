@@ -106,6 +106,7 @@ async function mountKanban(stubs: Record<string, unknown> = {}, projectId = 1) {
 			directives: {focus: () => {}, tooltip: () => {}, cy: () => {}},
 			stubs: {
 				ProjectWrapper: {template: '<div><slot name="default"/></div>'},
+				QuestLogFrame: {template: '<div><slot name="controls"/><slot name="default"/></div>'},
 				...stubs,
 			},
 		},

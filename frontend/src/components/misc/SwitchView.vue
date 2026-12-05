@@ -2,6 +2,7 @@
 	<component
 		:is="is"
 		class="switch-view"
+		:class="`is-${placement}`"
 	>
 		<slot />
 	</component>
@@ -12,16 +13,24 @@ import type {Component} from 'vue'
 
 withDefaults(defineProps<{
 	is?: string | Component,
+	// `top` tabs sit on top of a frame, `bottom` tabs hang from its bottom edge.
+	placement?: 'top' | 'bottom',
 }>(), {
 	is: 'div',
+	placement: 'top',
 })
 </script>
 
 <style lang="scss" scoped>
-// View tabs are the character frame's tabs, turned upside down so they sit on top of a frame.
+// View tabs are the character frame's tabs. They hang from the bottom edge of a frame, or
+// are turned upside down to sit on top of one.
 .switch-view {
 	display: inline-flex;
 	align-items: flex-end;
+
+	&.is-bottom {
+		align-items: flex-start;
+	}
 	font-family: $wow-font;
 	font-size: calc(var(--wow-font-size) - 2px);
 }
@@ -71,6 +80,18 @@ withDefaults(defineProps<{
 		border-image: none;
 		transform: none;
 		background: var(--wow-surface);
+	}
+}
+
+.is-bottom ::v-slotted(.switch-view-button) {
+	padding: 0 wow-px(16) wow-px(5);
+
+	&::before {
+		transform: none;
+	}
+
+	&.is-active {
+		padding-block-end: wow-px(9);
 	}
 }
 </style>

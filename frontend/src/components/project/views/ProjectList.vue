@@ -4,21 +4,8 @@
 		:is-loading-project="isLoadingProject"
 		:project-id="projectId"
 		:view-id
+		own-tabs
 	>
-		<template #header>
-			<div class="filter-container">
-				<SortPopup
-					v-model="sortByParam"
-				/>
-				<FilterPopup
-					v-if="!isSavedFilterProject(project)"
-					v-model="params"
-					:view
-					@update:modelValue="loadTasks()"
-				/>
-			</div>
-		</template>
-
 		<template #default>
 			<div class="quest-log-stage">
 				<div
@@ -59,6 +46,17 @@
 								{{ $t('project.list.questCount') }}
 								<span>{{ openQuestCount }}</span>
 							</p>
+							<div class="filter-container d-print-none">
+								<SortPopup
+									v-model="sortByParam"
+								/>
+								<FilterPopup
+									v-if="!isSavedFilterProject(project)"
+									v-model="params"
+									:view
+									@update:modelValue="loadTasks()"
+								/>
+							</div>
 							<AddTask
 								v-if="!project?.is_archived && canWrite"
 								ref="addTaskRef"
@@ -68,34 +66,37 @@
 						</div>
 
 						<WowScrollArea class="quest-log__quests">
-							<button
-								type="button"
-								class="quest-log__zone"
-								:aria-expanded="!collapsed"
-								data-sound="click"
-								@click="collapsed = !collapsed"
-							>
-								<span
-									class="quest-log__zone-toggle"
-									:class="{'is-collapsed': collapsed}"
-								/>
-								{{ zoneTitle }}
-							</button>
+							<Nothing v-if="ctaVisible && tasks.length === 0 && !loading">
+								{{ $t('project.list.empty') }}
+								<ButtonLink
+									v-if="(project?.id ?? 0) > 0 && canWrite"
+									@click="focusNewTaskInput()"
+								>
+									{{ $t('project.list.newTaskCta') }}
+								</ButtonLink>
+							</Nothing>
 
-							<template v-if="!collapsed">
-								<Nothing v-if="ctaVisible && tasks.length === 0 && !loading">
-									{{ $t('project.list.empty') }}
-									<ButtonLink
-										v-if="(project?.id ?? 0) > 0 && canWrite"
-										@click="focusNewTaskInput()"
-									>
-										{{ $t('project.list.newTaskCta') }}
-									</ButtonLink>
-								</Nothing>
+							<template
+								v-for="zone in zones"
+								:key="zone.id"
+							>
+								<button
+									type="button"
+									class="quest-log__zone"
+									:aria-expanded="!collapsedZones.has(zone.id)"
+									data-sound="click"
+									@click="toggleZone(zone.id)"
+								>
+									<span
+										class="quest-log__zone-toggle"
+										:class="{'is-collapsed': collapsedZones.has(zone.id)}"
+									/>
+									{{ zone.title }}
+								</button>
 
 								<draggable
-									v-if="tasks && tasks.length > 0"
-									v-model="tasks"
+									v-if="!collapsedZones.has(zone.id) && zone.tasks.length > 0"
+									:model-value="zone.tasks"
 									:group="taskDragGroup"
 									:disabled="!canDragTasks || !isPositionSorting"
 									item-key="id"
@@ -108,40 +109,33 @@
 										type: 'transition-group'
 									}"
 									:animation="100"
-									:handle="dragHandle"
-									:delay-on-touch-only="!isTouchDevice"
-									:delay="isTouchDevice ? 0 : 1000"
+									:delay="400"
+									delay-on-touch-only
 									ghost-class="task-ghost"
+									@update:modelValue="(reordered: TaskResponse[]) => reorderZone(zone.id, reordered)"
 									@start="handleDragStart"
 									@end="saveTaskPosition"
 								>
 									<template #item="{element: quest, index}">
 										<SingleTaskInProject
-											:ref="(el) => setTaskRef(el as InstanceType<typeof SingleTaskInProject> | null, index)"
-											:show-list-color="false"
+											:ref="(el) => setTaskRef(el as InstanceType<typeof SingleTaskInProject> | null, zone.offset + index)"
 											:can-mark-as-done="canWrite || isPseudoProject"
 											:the-task="quest"
 											:all-tasks="allTasks"
 											selectable
+											hide-zone
 											:selected-task-id="selectedTask?.id"
 											@select="selectQuest"
 											@taskUpdated="updateTasks"
-										>
-											<span
-												v-if="canDragTasks && isPositionSorting"
-												class="icon handle"
-											>
-												<Icon icon="grip-lines" />
-											</span>
-										</SingleTaskInProject>
+										/>
 									</template>
 								</draggable>
-
-								<Pagination
-									:total-pages="totalPages"
-									:current-page="currentPage"
-								/>
 							</template>
+
+							<Pagination
+								:total-pages="totalPages"
+								:current-page="currentPage"
+							/>
 						</WowScrollArea>
 
 						<div class="quest-log__actions">
@@ -170,6 +164,12 @@
 							</XButton>
 						</div>
 					</section>
+
+					<ProjectViewTabs
+						class="quest-log__tabs"
+						:project-id="projectId"
+						:view-id
+					/>
 
 					<section
 						ref="detailPage"
@@ -242,6 +242,7 @@ import {useElementBounding, useElementSize, useWindowScroll, useWindowSize} from
 import {draggableFor} from '@/components/base/Draggable'
 
 import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
+import ProjectViewTabs from '@/components/project/ProjectViewTabs.vue'
 import ButtonLink from '@/components/misc/ButtonLink.vue'
 import AddTask from '@/components/tasks/AddTask.vue'
 import SingleTaskInProject from '@/components/tasks/partials/SingleTaskInProject.vue'
@@ -256,6 +257,7 @@ import AbandonQuestPopup from '@/components/quest-log/AbandonQuestPopup.vue'
 import {useTaskList} from '@/composables/useTaskList'
 import {useTaskDragToProject} from '@/composables/useTaskDragToProject'
 import {useCurrentProject} from '@/composables/useCurrentProject'
+import {useProjects} from '@/composables/useProjects'
 import {shouldShowTaskInListView} from '@/composables/useTaskListFiltering'
 import {PERMISSIONS as Permissions} from '@/constants/permissions'
 import {eventToShortcutString} from '@/helpers/shortcut'
@@ -342,11 +344,6 @@ onMounted(async () => {
 
 const canDragTasks = computed(() => canWrite.value || isSavedFilterProject(project.value))
 
-const isTouchDevice = ref(false)
-if (typeof window !== 'undefined') {
-	isTouchDevice.value = !window.matchMedia('(hover: hover) and (pointer: fine)').matches
-}
-const dragHandle = computed(() => isTouchDevice.value ? '.handle' : undefined)
 
 const addTaskRef = ref<typeof AddTask | null>(null)
 
@@ -392,13 +389,52 @@ const scale = computed(() => {
 	return Math.max(1, Math.min(stageWidth.value / FRAME_WIDTH, availableHeight / FRAME_HEIGHT, MAX_SCALE))
 })
 
-const collapsed = ref(false)
-const zoneTitle = computed(() => project.value?.title ?? '')
+// The game's quest log groups quests under the zone they belong to. A zone's own log has
+// one header; a saved filter, the tracked list and a zone shown with its subzones have one
+// per zone, in the order their first quest appears.
+const projectList = useProjects()
+const zones = computed(() => {
+	const byZone = new Map<number, TaskResponse[]>()
+	for (const task of tasks.value) {
+		const zoneId = task.project_id ?? 0
+		byZone.set(zoneId, [...(byZone.get(zoneId) ?? []), task])
+	}
+	if (byZone.size === 0 && project.value) {
+		byZone.set(project.value.id, [])
+	}
+
+	let offset = 0
+	return [...byZone].map(([id, zoneTasks]) => {
+		const zone = {
+			id,
+			title: (id === project.value?.id ? project.value.title : projectList.projects[id]?.title) ?? '',
+			tasks: zoneTasks,
+			// Index of the zone's first quest among all lines, for keyboard navigation.
+			offset,
+		}
+		offset += zoneTasks.length
+		return zone
+	})
+})
+// The lines in the order they are drawn, zone by zone.
+const orderedTasks = computed(() => zones.value.flatMap(zone => zone.tasks))
+
+const collapsedZones = ref(new Set<number>())
+function toggleZone(zoneId: number) {
+	if (!collapsedZones.value.delete(zoneId)) {
+		collapsedZones.value.add(zoneId)
+	}
+}
+
+// A drag reorders the quests of one zone; the other zones keep their order.
+function reorderZone(zoneId: number, reordered: TaskResponse[]) {
+	tasks.value = zones.value.flatMap(zone => zone.id === zoneId ? reordered : zone.tasks)
+}
 const openQuestCount = computed(() => allTasks.value.filter(task => !task.done).length)
 
 // The quest shown on the parchment: the clicked one, else the first in the list.
 const selectedTaskId = ref<number | undefined>()
-const selectedTask = computed(() => allTasks.value.find(task => task.id === selectedTaskId.value) ?? tasks.value[0] ?? null)
+const selectedTask = computed(() => allTasks.value.find(task => task.id === selectedTaskId.value) ?? orderedTasks.value[0] ?? null)
 const canEditSelected = computed(() => selectedTask.value !== null && canWrite.value)
 watch([projectId, () => props.viewId], () => { selectedTaskId.value = undefined })
 
@@ -506,8 +542,11 @@ async function saveTaskPosition(e: { originalEvent?: MouseEvent, to: HTMLElement
 			return
 		}
 
-		const taskBefore = tasks.value[newIndex - 1] ?? null
-		const taskAfter = tasks.value[newIndex + 1] ?? null
+		// Neighbours in another zone say nothing about where the quest sits in its own.
+		const movedTask = tasks.value[newIndex]
+		const sameZone = (task?: TaskResponse) => task && task.project_id === movedTask?.project_id ? task : null
+		const taskBefore = sameZone(tasks.value[newIndex - 1])
+		const taskAfter = sameZone(tasks.value[newIndex + 1])
 
 		const position = calculateItemPosition(
 			taskBefore !== null ? taskBefore.position : null,
@@ -604,10 +643,20 @@ onBeforeUnmount(() => {
 // Positions are art pixels measured on the stitched frames: the two-page book is
 // questlog-list.png (347 wide) beside questlog-detail.png (337 wide), 442 tall.
 // Stacked, each page is its own 354x442 frame (panel.png, parchment.png) cut into nine slices.
+// Sort and Filters, the small buttons at the end of the band above the quest list.
 .filter-container {
+	order: 3;
 	display: flex;
 	align-items: center;
-	gap: .5rem;
+	gap: wow-px(4);
+	margin-inline-start: auto;
+
+	:deep(.button) {
+		min-block-size: wow-px(22);
+		min-inline-size: 0;
+		padding-inline: wow-px(10);
+		font-size: calc(var(--wow-font-size) * .9);
+	}
 
 	:deep(.popup) {
 		max-inline-size: 300px;
@@ -615,7 +664,17 @@ onBeforeUnmount(() => {
 }
 
 .quest-log-stage {
-	padding-block-end: 1rem;
+	// Room for the tabs that hang below the frame.
+	padding-block-end: 3.5rem;
+}
+
+// The view tabs hang from the bottom edge of the book, like the character frame's.
+.quest-log__tabs {
+	position: absolute;
+	inset-block-start: calc(100% - #{wow-px(7)});
+	// stylelint-disable-next-line csstools/use-logical -- the frame art is not mirrored
+	left: wow-px(16);
+	inline-size: calc(100% - #{wow-px(32)});
 }
 
 .quest-log-ruler {
@@ -858,18 +917,6 @@ onBeforeUnmount(() => {
 	}
 }
 
-:deep(.single-task .handle) {
-	cursor: grab;
-	margin-inline-end: .25rem;
-	color: var(--wow-header);
-}
-
-@media (hover: hover) and (pointer: fine) {
-	:deep(.single-task .handle) {
-		display: none;
-	}
-}
-
 :deep(.tasks:not(.dragging-disabled) .single-task) {
 	-webkit-touch-callout: none;
 	user-select: none;
@@ -891,6 +938,15 @@ onBeforeUnmount(() => {
 	max-inline-size: 32rem;
 	block-size: auto;
 	font-size: 14px;
+
+	// Stacked, the tabs hang from the list page; the parchment page follows below them.
+	.quest-log__tabs {
+		position: relative;
+		inset: auto;
+		inline-size: auto;
+		margin-block-start: calc(-1rem - #{wow-px(9)});
+		padding-inline-start: wow-px(14);
+	}
 
 	.quest-log__page {
 		position: relative;
@@ -959,6 +1015,7 @@ onBeforeUnmount(() => {
 	}
 
 	.quest-log__add {
+		order: 4;
 		flex: 1 1 100%;
 		margin-inline-start: wow-px(-56);
 		padding-block-end: wow-px(4);
