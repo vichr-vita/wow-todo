@@ -5,7 +5,8 @@
 	#controls and red panel buttons in #footer. Without a footer the frame is the plain
 	character frame, which has no button row and no scroll bar channel. The close box
 	in the top right corner leaves for `closeTo`, and Escape presses it; with null the frame stays on the page
-	and the corner button rolls it up to its title bar instead.
+	and the corner button rolls it up to its title bar instead. With `emitClose` the close box (and Escape)
+	emits `close` instead, for a frame the page opens and closes itself.
 -->
 <template>
 	<section
@@ -25,8 +26,17 @@
 		>
 			{{ title }}
 		</component>
+		<button
+			v-if="emitClose"
+			type="button"
+			class="close-box"
+			:aria-label="$t('misc.close')"
+			data-sound="window-close"
+			data-escape-close
+			@click="$emit('close')"
+		/>
 		<RouterLink
-			v-if="closeTo"
+			v-else-if="closeTo"
 			class="close-box"
 			:to="closeTo"
 			:aria-label="$t('misc.close')"
@@ -76,11 +86,17 @@ withDefaults(defineProps<{
 	portrait?: string
 	headingLevel?: 'h1' | 'h2'
 	closeTo?: RouteLocationRaw | null
+	emitClose?: boolean
 }>(), {
 	portrait: '/wow/textures/questframe/ui-questlog-bookicon.png',
 	headingLevel: 'h2',
 	closeTo: () => ({name: 'home'}),
+	emitClose: false,
 })
+
+defineEmits<{
+	close: []
+}>()
 
 const titleId = useId()
 const bodyId = useId()

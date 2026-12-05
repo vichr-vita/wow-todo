@@ -35,7 +35,7 @@
 						<td>
 							<RouterLink
 								:to="{name: 'home', query: {labels: label.id}}"
-								:style="{color: getLabelColor(label) || undefined}"
+								:style="{color: getLabelColor(label) ? readableOnDark(getLabelColor(label)) : undefined}"
 								class="tag-name"
 							>
 								{{ label.title }}
@@ -74,14 +74,18 @@
 			</template>
 		</QuestLogFrame>
 
-		<Card
+		<QuestLogFrame
 			v-if="isLabelEdit"
 			class="tag-edit-panel"
 			:title="$t('label.edit.header')"
-			:show-close="true"
+			portrait="/wow/textures/icons/inv_misc_ribbon_01.png"
+			emit-close
 			@close="() => isLabelEdit = false"
 		>
-			<form @submit.prevent="editLabelSubmit()">
+			<form
+				class="tag-edit-form"
+				@submit.prevent="editLabelSubmit()"
+			>
 				<FormField
 					v-model="labelEditLabel.title"
 					:label="$t('label.attributes.title')"
@@ -97,22 +101,24 @@
 				<FormField :label="$t('label.attributes.color')">
 					<ColorPicker v-model="labelEditLabel.hex_color" />
 				</FormField>
-				<div class="form-buttons">
-					<XButton
-						:aria-label="$t('task.label.delete.header')"
-						@click="showDeleteDialoge(labelEditLabel)"
-					>
-						{{ $t('misc.delete') }}
-					</XButton>
-					<XButton
-						:loading="loading"
-						type="submit"
-					>
-						{{ $t('misc.save') }}
-					</XButton>
-				</div>
 			</form>
-		</Card>
+
+			<template #footer>
+				<XButton
+					:aria-label="$t('task.label.delete.header')"
+					@click="showDeleteDialoge(labelEditLabel)"
+				>
+					{{ $t('misc.delete') }}
+				</XButton>
+				<XButton
+					:loading="loading"
+					class="tag-edit-save"
+					@click="editLabelSubmit()"
+				>
+					{{ $t('misc.save') }}
+				</XButton>
+			</template>
+		</QuestLogFrame>
 
 		<Modal
 			:enabled="showDeleteModal"
@@ -148,6 +154,7 @@ import {getDisplayName} from '@/helpers/user'
 
 import { useTitle } from '@/composables/useTitle'
 import {getLabelColor} from '@/composables/useLabelStyles'
+import {readableOnDark} from '@/helpers/color/readableOnDark'
 import {useLabels} from '@/composables/useLabels'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import {
@@ -244,7 +251,7 @@ function showDeleteDialoge(label: Label) {
 	text-shadow: 1px 1px 0 #000000;
 }
 
-// Tag names keep their own colour, like class colours in the guild roster.
+// Tag names keep their own colour, lifted to read on the dark frame, like class colours in the guild roster.
 .roster {
 	.is-selected {
 		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
@@ -252,6 +259,7 @@ function showDeleteDialoge(label: Label) {
 
 	.tag-name {
 		overflow-wrap: anywhere;
+		text-shadow: 1px 1px 0 #000000;
 
 		&:hover,
 		&:focus-visible {
@@ -279,10 +287,12 @@ function showDeleteDialoge(label: Label) {
 	}
 }
 
-.form-buttons {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-	gap: .5rem;
+.tag-edit-form {
+	padding-inline: wow-px(4);
+}
+
+// Delete at the left end of the button row, Save at the right, as in the guild frame.
+.tag-edit-save {
+	margin-inline-start: auto;
 }
 </style>
