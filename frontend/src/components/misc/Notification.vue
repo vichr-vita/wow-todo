@@ -86,6 +86,7 @@ let observer: MutationObserver | null = null
 function syncTeleportTarget() {
 	const dialogs = document.querySelectorAll<HTMLDialogElement>('dialog.modal-dialog[open]')
 	teleportTarget.value = dialogs.item(dialogs.length - 1) ?? 'body'
+	schedulePlaceLine()
 }
 
 const actionTimers = new Map<NotificationItem['id'], ReturnType<typeof pausableTimeout>>()
@@ -130,17 +131,63 @@ function stopActionTimer(item: NotificationItem) {
 // grows over a frame's title bar.
 const shownIds = new Set<NotificationItem['id']>()
 
-function placeBelowHeader() {
-	const header = document.querySelector('.navbar')
-	if (header) {
-		document.documentElement.style.setProperty('--wow-system-text-top', `${header.getBoundingClientRect().bottom}px`)
-	} else {
-		document.documentElement.style.removeProperty('--wow-system-text-top')
+// About one line of system text, and how far a popup's title plate sticks out above its frame.
+const LINE_HEIGHT = 28
+const TITLE_PLATE_OVERHANG = 18
+
+// The frame of the open popup the line must not cover: a dialog or sheet, or Mail.
+function openPopupFrame() {
+	const dialogs = document.querySelectorAll<HTMLDialogElement>('dialog.modal-dialog[open]')
+	const dialog = dialogs.item(dialogs.length - 1)
+	const frame = dialog?.querySelector<HTMLElement>('.bottom-sheet__panel, .modal-content > *')
+		?? [...document.querySelectorAll<HTMLElement>('[data-escape-popup]')].filter(popup => popup.checkVisibility()).at(-1)
+	return frame?.getBoundingClientRect()
+}
+
+// The line prints under the header. With a popup open it moves above the popup's title
+// plate or below its frame, and where neither has room it turns invisible but is still
+// announced, so it never covers a popup's title or controls.
+function placeLine() {
+	const root = document.documentElement.style
+	const headerBottom = document.querySelector('.navbar')?.getBoundingClientRect().bottom
+	let top = headerBottom ?? null
+	let visible = true
+	const frame = openPopupFrame()
+	if (frame && frame.height > 0) {
+		const frameTop = frame.top - TITLE_PLATE_OVERHANG
+		const lineTop = top ?? 0
+		const overlaps = lineTop + LINE_HEIGHT > frameTop && lineTop < frame.bottom
+		if (overlaps && frameTop >= LINE_HEIGHT) {
+			top = frameTop - LINE_HEIGHT
+		} else if (overlaps && frame.bottom + LINE_HEIGHT <= window.innerHeight) {
+			top = frame.bottom + 4
+		} else if (overlaps) {
+			visible = false
+		}
 	}
+	if (top === null) {
+		root.removeProperty('--wow-system-text-top')
+	} else {
+		root.setProperty('--wow-system-text-top', `${top}px`)
+	}
+	root.setProperty('--wow-system-text-opacity', visible ? '1' : '0')
+	// An invisible line must not catch the taps meant for the popup under it.
+	root.setProperty('--wow-system-text-pointer-events', visible ? 'auto' : 'none')
+}
+
+let placeLineFrame = 0
+function schedulePlaceLine() {
+	if (shownIds.size === 0 || placeLineFrame) {
+		return
+	}
+	placeLineFrame = requestAnimationFrame(() => {
+		placeLineFrame = 0
+		placeLine()
+	})
 }
 
 function showLine(item: NotificationItem) {
-	placeBelowHeader()
+	placeLine()
 	for (const id of shownIds) {
 		document.querySelector(`.vue-notification-wrapper[data-id="${id}"]`)?.classList.add('is-replaced')
 		notify.close(id)
@@ -184,6 +231,7 @@ onBeforeUnmount(() => {
 // background between the header and the frames (see placeBelowHeader).
 .global-notification {
 	inset-block-start: var(--wow-system-text-top, 4.75rem) !important;
+	opacity: var(--wow-system-text-opacity, 1);
 	pointer-events: none;
 }
 
@@ -219,7 +267,7 @@ onBeforeUnmount(() => {
 	font-size: 1.05rem;
 	line-height: 1.3;
 	text-align: center;
-	pointer-events: auto;
+	pointer-events: var(--wow-system-text-pointer-events, auto);
 	cursor: default;
 
 	&.success,

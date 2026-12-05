@@ -4,11 +4,14 @@
 		:title="$t('project.background.title')"
 		:loading="backgroundMutationLoading || project.isPending.value"
 		class="project-background-setting"
-		:wide="true"
+		:wide="unsplashBackgroundEnabled"
 	>
 		<ErrorMessage v-if="project.isError.value" />
 
 		<template v-if="canWrite">
+			<p class="mbe-4">
+				{{ $t('project.background.intro') }}
+			</p>
 			<div
 				v-if="uploadBackgroundEnabled"
 				class="mbe-4"

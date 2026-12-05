@@ -44,6 +44,7 @@ $vikunja-nav-selected-width: 0.4rem;
 
 $close-button-min-space: 84px;
 
+// Keyboard focus as a soft gold glow, like a highlighted control in the game, rather than a box.
 @mixin focus-ring {
-  box-shadow: 0 0 0 1px #000, 0 0 0 3px hsla(var(--primary-hsl), 0.7);
+  box-shadow: 0 0 4px 1px rgba(255, 209, 0, .7);
 }

@@ -245,6 +245,12 @@ watch(dialogRef, (dialog) => {
 	if (!props.enabled) return
 	delete dialog.dataset.closing
 	dialog.showModal()
+	// showModal() focuses the first button. Like the game's default button, it shows no
+	// focus mark until the keyboard moves focus.
+	const focused = document.activeElement
+	if (focused instanceof HTMLElement && dialog.contains(focused) && focused.matches('button, a')) {
+		focused.focus({focusVisible: false})
+	}
 })
 
 // A <dialog> opened with showModal() lives in the browser's top layer, which

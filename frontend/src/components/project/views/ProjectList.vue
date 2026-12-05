@@ -67,16 +67,6 @@
 						</div>
 
 						<WowScrollArea class="quest-log__quests">
-							<Nothing v-if="ctaVisible && tasks.length === 0 && !loading">
-								{{ $t('project.list.empty') }}
-								<ButtonLink
-									v-if="(project?.id ?? 0) > 0 && canWrite"
-									@click="focusNewTaskInput()"
-								>
-									{{ $t('project.list.newTaskCta') }}
-								</ButtonLink>
-							</Nothing>
-
 							<template
 								v-for="zone in zones"
 								:key="zone.id"
@@ -132,6 +122,20 @@
 									</template>
 								</draggable>
 							</template>
+
+							<!-- Under the zone header, where the quests would be. -->
+							<p
+								v-if="ctaVisible && tasks.length === 0 && !loading"
+								class="quest-log__empty"
+							>
+								{{ $t('project.list.empty') }}
+								<ButtonLink
+									v-if="(project?.id ?? 0) > 0 && canWrite"
+									@click="focusNewTaskInput()"
+								>
+									{{ $t('project.list.newTaskCta') }}
+								</ButtonLink>
+							</p>
 
 							<Pagination
 								:total-pages="totalPages"
@@ -249,7 +253,6 @@ import ButtonLink from '@/components/misc/ButtonLink.vue'
 import AddTask from '@/components/tasks/AddTask.vue'
 import SingleTaskInProject from '@/components/tasks/partials/SingleTaskInProject.vue'
 import FilterPopup from '@/components/project/partials/FilterPopup.vue'
-import Nothing from '@/components/misc/Nothing.vue'
 import Pagination from '@/components/misc/Pagination.vue'
 import SortPopup from '@/components/project/partials/SortPopup.vue'
 import WowScrollArea from '@/components/quest-log/WowScrollArea.vue'
@@ -842,6 +845,14 @@ onBeforeUnmount(() => {
 
 .quest-log__nothing {
 	color: var(--wow-ink);
+	text-align: center;
+}
+
+// Indented like a quest row under its zone header.
+.quest-log__empty {
+	padding: .15em .2em .15em 1.6em;
+	color: var(--wow-gray);
+	text-shadow: 1px 1px 0 #000000;
 }
 
 .quest-log__actions {

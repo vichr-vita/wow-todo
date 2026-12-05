@@ -97,7 +97,8 @@ const showLoading = useDelayedLoading(() => props.loading)
 		flex-direction: row-reverse;
 	}
 
-	// The additive red glow the game lays over a hovered button.
+	// The additive red glow the game lays over a hovered button. It also marks keyboard focus,
+	// so a focused button looks hovered rather than boxed in.
 	&::before {
 		content: '';
 		position: absolute;
@@ -115,11 +116,6 @@ const showLoading = useDelayedLoading(() => props.loading)
 		&::before {
 			opacity: 1;
 		}
-	}
-
-	&:focus-visible {
-		outline: 1px solid var(--wow-gold);
-		outline-offset: 1px;
 	}
 
 	&.is-active,
