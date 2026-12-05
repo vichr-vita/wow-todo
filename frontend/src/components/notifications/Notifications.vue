@@ -37,7 +37,10 @@
 					@close="showNotifications = false"
 				>
 					<template #controls>
-						<span class="unread-count">
+						<span
+							v-if="!inbox.isPending.value"
+							class="unread-count"
+						>
 							{{ $t('notification.unreadCount', {count: unreadNotifications}) }}
 						</span>
 						<BaseButton
