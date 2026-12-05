@@ -109,7 +109,7 @@
 
 		<!-- A red Edit button under the text, the same as Save once editing. -->
 		<div
-			v-if="bottomActions.length === 0 && !isEditing && isEditEnabled"
+			v-if="showEditButton && bottomActions.length === 0 && !isEditing && isEditEnabled"
 			class="tiptap__edit-bar d-print-none"
 		>
 			<XButton
@@ -214,6 +214,8 @@ const props = withDefaults(defineProps<{
 	bottomActions?: BottomAction[],
 	// False keeps a single click on the text for the parent, such as a chat line's menu.
 	editOnClick?: boolean,
+	// False hides the Edit button under the text when the parent offers Edit elsewhere, such as a chat line's menu.
+	showEditButton?: boolean,
 	showSave?: boolean,
 	placeholder?: string,
 	editShortcut?: string,
@@ -227,6 +229,7 @@ const props = withDefaults(defineProps<{
 	isEditEnabled: true,
 	bottomActions: () => [],
 	editOnClick: true,
+	showEditButton: true,
 	showSave: false,
 	placeholder: '',
 	editShortcut: '',

@@ -117,6 +117,7 @@
 						:upload-callback="attachmentUpload"
 						:upload-enabled="true"
 						:bottom-actions="isTouch ? [] : actions[c.id]"
+						:show-edit-button="!isTouch"
 						:edit-on-click="false"
 						:show-save="true"
 						:save-on-escape="true"
