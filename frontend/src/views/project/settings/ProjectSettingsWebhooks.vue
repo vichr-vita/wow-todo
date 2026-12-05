@@ -25,7 +25,7 @@ watchEffect(() => {
 	<CreateEdit
 		:title="$t('project.webhooks.title')"
 		:has-primary-action="false"
-		:wide="true"
+		scroll-body
 	>
 		<p class="mbe-4">
 			{{ $t('project.webhooks.description') }}

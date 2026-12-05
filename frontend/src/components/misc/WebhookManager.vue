@@ -251,8 +251,7 @@ function doDelete() {
 							class="available-events-check"
 							@update:modelValue="validateSelectedEvents"
 						>
-							<span class="event-name">{{ readable('eventNames', event) }}</span>
-							<span class="event-raw">{{ event }}</span>
+							{{ readable('eventNames', event) }}
 						</FancyCheckbox>
 					</div>
 				</div>
@@ -423,23 +422,6 @@ function doDelete() {
 	gap: wow-px(4) wow-px(10);
 	padding-inline-start: wow-px(28);
 	margin-block-start: wow-px(4);
-}
-
-// The event in words, its technical name small and grey beneath for whoever wires the add-on.
-.available-events-check {
-	align-items: flex-start;
-
-	:deep(.fancy-checkbox__content) {
-		display: flex;
-		flex-direction: column;
-		min-inline-size: 0;
-	}
-}
-
-.event-raw {
-	color: var(--wow-gray);
-	font-size: .75em;
-	overflow-wrap: anywhere;
 }
 
 .webhook-form-buttons,

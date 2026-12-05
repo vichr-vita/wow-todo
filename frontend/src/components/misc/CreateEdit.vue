@@ -1,7 +1,9 @@
 <!--
 	The create and edit dialog behind the new zone, tag, guild and saved filter pages:
 	a Classic options dialog with the title on the header plaque and Okay / Cancel style
-	buttons along the bottom.
+	buttons along the bottom. With `scrollBody` the dialog keeps a fixed height on wide
+	screens and its body scrolls inside the frame, like the mail and options frames, for
+	content taller than the window.
 -->
 <template>
 	<Modal
@@ -12,7 +14,7 @@
 	>
 		<div
 			class="options-dialog has-text-start"
-			:class="{'is-wide': wide}"
+			:class="{'is-wide': wide, 'scrolls-body': scrollBody}"
 		>
 			<h2 class="options-dialog__header">
 				{{ title }}
@@ -72,6 +74,7 @@ const props = defineProps({
 	hasPrimaryAction: {type: Boolean, default: true},
 	tertiary: {type: String, default: ''},
 	wide: {type: Boolean, default: false},
+	scrollBody: {type: Boolean, default: false},
 	loading: {type: Boolean, default: undefined},
 })
 
@@ -167,6 +170,16 @@ function primary(event: MouseEvent) {
 
 .options-dialog__body {
 	padding: wow-px(4) wow-px(6);
+}
+
+// The header plaque sticks out above the dialog, so the dialog itself cannot scroll;
+// its body does, between the plaque and the button row.
+@media screen and (min-width: $tablet) {
+	.scrolls-body .options-dialog__body {
+		max-block-size: calc(100dvh - 10rem);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
 }
 
 // Okay and Cancel in the bottom right, an extra action at the left like Defaults.
