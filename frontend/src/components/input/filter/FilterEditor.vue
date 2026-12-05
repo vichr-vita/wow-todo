@@ -117,6 +117,7 @@ defineExpose({focus})
 		ref="root"
 		class="filter-editor"
 	>
+		<slot name="hint" />
 		<div class="mode-bar is-flex is-justify-content-space-between">
 			<div
 				class="is-flex mode-tablist"
@@ -154,28 +155,31 @@ defineExpose({focus})
 				{{ t('filters.modes.clear') }}
 			</XButton>
 		</div>
-		<slot name="hint" />
 		<div
 			:id="`${id}-panel`"
 			class="options-panel"
 			role="tabpanel"
 			:aria-labelledby="`${id}-${mode}`"
 		>
-			<template v-if="mode === 'simple'">
-				<FormField
+			<SimpleFilterForm
+				v-if="mode === 'simple'"
+				:model-value="simple"
+				:project-id="realProjectId"
+				@update:modelValue="changeSimple"
+			>
+				<template
 					v-if="search !== undefined"
-					v-model="searchText"
-					type="search"
-					:label="t('filters.simple.search')"
-					@blur="emit('update:search', searchText)"
-					@keydown.enter="emit('update:search', searchText)"
-				/>
-				<SimpleFilterForm
-					:model-value="simple"
-					:project-id="realProjectId"
-					@update:modelValue="changeSimple"
-				/>
-			</template>
+					#search
+				>
+					<FormField
+						v-model="searchText"
+						type="search"
+						:label="t('filters.simple.search')"
+						@blur="emit('update:search', searchText)"
+						@keydown.enter="emit('update:search', searchText)"
+					/>
+				</template>
+			</SimpleFilterForm>
 			<template v-else>
 				<FilterInput
 					ref="advancedInput"
@@ -206,6 +210,7 @@ defineExpose({focus})
 // drawn like the settings frame's boxes.
 .options-panel {
 	position: relative;
+	container: filter-options / inline-size;
 	padding: wow-px(12) wow-px(14) wow-px(10);
 	background: rgba(0, 0, 0, .35);
 
@@ -220,6 +225,83 @@ defineExpose({focus})
 	}
 
 	@at-root .no-wow-assets &::before {
+		border: 1px solid var(--wow-metal);
+		border-image: none;
+	}
+
+	// Controls in the panel are the game's: glue edit boxes (one rim around a search box's
+	// tags and its input) and UIDropDownMenu boxes with the round gold arrow.
+	:deep(.label) {
+		@include wow-text-gold;
+	}
+
+	:deep(.input:not(.multiselect .input, textarea)),
+	:deep(.multiselect .input-wrapper) {
+		border-width: wow-px(5) wow-px(6);
+		border-image: url('#{$wow-textures}/ui/glue-editbox.png') 6 7 fill stretch;
+		background: none;
+		box-shadow: none;
+		min-block-size: wow-px(30);
+		block-size: auto;
+
+		&:focus,
+		&:focus-within {
+			box-shadow: none;
+			filter: brightness(1.35);
+		}
+	}
+
+	:deep(.multiselect .input-wrapper .input) {
+		border: 0;
+		border-image: none;
+		background: none;
+		box-shadow: none;
+	}
+
+	:deep(.select) {
+		max-inline-size: 100%;
+	}
+
+	// Repeats .select to outrank FormSelect's flat variant, which hides the box and arrow.
+	:deep(.select.select select),
+	:deep(.select.select select:not(:disabled):hover),
+	:deep(.select.select select:not(:disabled):focus) {
+		border-width: wow-px(9) wow-px(10);
+		border-style: solid;
+		border-color: transparent;
+		border-image: url('#{$wow-textures}/ui/dropdown.png') 12 fill stretch;
+		background: none;
+		box-shadow: none;
+		block-size: auto;
+		min-block-size: wow-px(32);
+		padding-block: 0;
+		padding-inline: wow-px(4) wow-px(26);
+		line-height: 1.4;
+
+		&:focus {
+			box-shadow: none;
+			filter: brightness(1.3);
+		}
+	}
+
+	:deep(.select.select:not(.is-multiple, .is-loading)::after) {
+		opacity: 1;
+		inset-inline-end: wow-px(5);
+		inline-size: wow-px(24);
+		block-size: wow-px(24);
+		margin-block-start: wow-px(-12);
+		border: 0;
+		transform: none;
+		background: url('#{$wow-textures}/chatframe/ui-chaticon-scrolldown-up.png') center / contain no-repeat;
+	}
+
+	:deep(.select:active::after) {
+		background-image: url('#{$wow-textures}/chatframe/ui-chaticon-scrolldown-down.png');
+	}
+
+	@at-root .no-wow-assets & :deep(.input),
+	.no-wow-assets & :deep(.multiselect .input-wrapper),
+	.no-wow-assets & :deep(.select select) {
 		border: 1px solid var(--wow-metal);
 		border-image: none;
 	}

@@ -19,11 +19,10 @@
 				v-if="filterFromView"
 				#hint
 			>
-				<div class="has-text-grey tw:text-sm mbe-3">
-					{{ $t('filters.fromView') }}
-					<code>{{ filterFromView }}</code><br>
-					{{ $t('filters.fromViewBoth') }}
-				</div>
+				<p class="view-filter-note">
+					{{ viewFilterNote }}
+					<code v-if="!isPlainViewFilter">{{ filterFromView }}</code>
+				</p>
 			</template>
 		</FilterEditor>
 
@@ -72,6 +71,7 @@
 import {computed, ref, watch, type DeepReadonly} from 'vue'
 import FancyCheckbox from '@/components/input/FancyCheckbox.vue'
 import {useRoute} from 'vue-router'
+import {useI18n} from 'vue-i18n'
 import type {EditableTaskCollection} from '@/types/EditableTaskCollection'
 import {useIncludeSubprojects} from '@/composables/useIncludeSubprojects'
 import type {ProjectView} from '@/client/generated'
@@ -102,6 +102,7 @@ const emit = defineEmits<{
 }>()
 
 const route = useRoute()
+const {t} = useI18n({useScope: 'global'})
 const projectId = computed(() => {
 	if (typeof route.name === 'string' && route.name.startsWith('project.')) {
 		return Number(route.params.projectId)
@@ -133,6 +134,15 @@ const hasActiveFilters = computed(() => params.value.filter !== ''
 	|| overridesView.value)
 
 const filterInputRef = ref()
+
+// The view's own filter, said in quest terms. Only an unusual query is also shown verbatim.
+const VIEW_FILTER_NOTES: Record<string, string> = {
+	'done = false': 'filters.viewFilter.hidesDone',
+	'done = true': 'filters.viewFilter.onlyDone',
+}
+const viewFilterKey = computed(() => VIEW_FILTER_NOTES[props.filterFromView?.trim().replace(/\s+/g, ' ') ?? ''])
+const isPlainViewFilter = computed(() => viewFilterKey.value !== undefined)
+const viewFilterNote = computed(() => t(viewFilterKey.value ?? 'filters.viewFilter.other'))
 
 watch(
 	() => props.modelValue,
@@ -261,10 +271,20 @@ defineExpose({
 	padding-inline: 0;
 }
 
-.filters :deep(code) {
-	padding: 0 .25rem;
-	background: rgba(0, 0, 0, .5);
-	color: var(--wow-white);
-	font-family: $wow-font-chat;
+// What the view itself filters, in white above the tabs. An unusual query follows on its
+// own line in the chat font.
+.view-filter-note {
+	@include wow-text-highlight;
+	margin-block-end: wow-px(10);
+	font-size: calc(var(--wow-font-size) - 1px);
+
+	code {
+		display: block;
+		padding: 0;
+		background: none;
+		color: var(--wow-gray);
+		font-family: $wow-font-chat;
+		overflow-wrap: anywhere;
+	}
 }
 </style>

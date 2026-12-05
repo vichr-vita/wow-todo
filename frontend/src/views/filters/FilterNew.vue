@@ -1,38 +1,15 @@
 <template>
-	<CreateEdit :title="$t('filters.create.title')">
-		<p class="filter-description">
-			{{ $t('filters.create.description') }}
-		</p>
-		<FormField
-			id="Title"
-			v-model="filter.title"
-			v-focus
-			:label="$t('filters.attributes.title')"
-			:class="{ 'is-danger': !titleValid }"
+	<CreateEdit
+		:title="$t('filters.create.title')"
+		wide
+	>
+		<SavedFilterFields
+			v-model="filter"
+			:intro="$t('filters.create.description')"
+			:title-valid="titleValid"
 			:disabled="showLoading"
-			type="text"
-			:error="titleValid ? null : $t('filters.create.titleRequired')"
-			@focusout="markTitleTouched"
+			@titleFocusout="markTitleTouched"
 		/>
-		<FormField :label="$t('filters.attributes.description')">
-			<Editor
-				id="description"
-				:key="filter.id"
-				v-model="filter.description"
-				:class="{ 'disabled': showLoading}"
-				:disabled="showLoading"
-			/>
-		</FormField>
-		<FormField :label="$t('filters.title')">
-			<Filters
-				v-model="filter.filters"
-				:class="{ 'disabled': showLoading}"
-				:disabled="showLoading"
-				class="has-no-shadow has-no-border"
-				:has-footer="false"
-				:change-immediately="true"
-			/>
-		</FormField>
 
 		<template #footer>
 			<XButton
@@ -55,10 +32,8 @@
 <script setup lang="ts">
 import {useRouter} from 'vue-router'
 
-import Editor from '@/components/input/AsyncEditor'
 import CreateEdit from '@/components/misc/CreateEdit.vue'
-import FormField from '@/components/input/FormField.vue'
-import Filters from '@/components/project/partials/Filters.vue'
+import SavedFilterFields from './SavedFilterFields.vue'
 
 import {getProjectIdFromSavedFilterId} from '@/client/queries/projects'
 import {useIsAlive} from '@/composables/useIsAlive'
@@ -102,9 +77,3 @@ async function create() {
 	}
 }
 </script>
-
-<style lang="scss" scoped>
-.filter-description {
-	margin-block-end: 1rem;
-}
-</style>

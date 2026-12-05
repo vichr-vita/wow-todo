@@ -133,138 +133,163 @@ const priority = computed({
 </script>
 
 <template>
+	<!-- Two columns of options, as in an Interface Options category: what to show on the
+	 left, which tags, party members, zones and difficulty on the right. They stack when
+	 the options panel is narrow. -->
 	<div class="simple-filter-form">
-		<div class="field">
-			<FancyCheckbox
-				:model-value="model.showDone"
-				@update:modelValue="update({showDone: $event})"
-			>
-				{{ t('filters.simple.showDone') }}
-			</FancyCheckbox>
-		</div>
-		<div
-			class="field"
-			role="group"
-			:aria-labelledby="`${id}-due`"
-		>
-			<div
-				:id="`${id}-due`"
-				class="label"
-			>
-				{{ t('task.attributes.dueDate') }}
-			</div>
-			<div class="due-date">
-				<DatepickerWithRange
-					:model-value="dates"
-					@update:modelValue="setDates"
+		<div class="simple-filter-form__column">
+			<slot name="search" />
+			<div class="field">
+				<FancyCheckbox
+					:model-value="model.showDone"
+					@update:modelValue="update({showDone: $event})"
 				>
-					<template #trigger="{toggle, buttonText}">
-						<BaseButton
-							class="due-dropdown"
-							data-sound="menu-open"
-							@click.prevent="toggle()"
-						>
-							<span class="due-dropdown__text">{{ untilText ?? buttonText }}</span>
-							<span
-								class="wow-menu-button"
-								aria-hidden="true"
-							/>
-						</BaseButton>
-					</template>
-				</DatepickerWithRange>
-				<BaseButton
-					v-if="dates.dateFrom || dates.dateTo"
-					v-tooltip="t('input.datepicker.clear')"
-					class="clear-due-date"
-					:aria-label="t('input.datepicker.clear')"
-					@click="setDates({dateFrom: null, dateTo: null})"
+					{{ t('filters.simple.showDone') }}
+				</FancyCheckbox>
+			</div>
+			<div
+				class="field"
+				role="group"
+				:aria-labelledby="`${id}-due`"
+			>
+				<div
+					:id="`${id}-due`"
+					class="label"
+				>
+					{{ t('task.attributes.dueDate') }}
+				</div>
+				<div class="due-date">
+					<DatepickerWithRange
+						:model-value="dates"
+						@update:modelValue="setDates"
+					>
+						<template #trigger="{toggle, buttonText}">
+							<BaseButton
+								class="due-dropdown"
+								data-sound="menu-open"
+								@click.prevent="toggle()"
+							>
+								<span class="due-dropdown__text">{{ untilText ?? buttonText }}</span>
+								<span
+									class="wow-menu-button"
+									aria-hidden="true"
+								/>
+							</BaseButton>
+						</template>
+					</DatepickerWithRange>
+					<BaseButton
+						v-if="dates.dateFrom || dates.dateTo"
+						v-tooltip="t('input.datepicker.clear')"
+						class="clear-due-date"
+						:aria-label="t('input.datepicker.clear')"
+						@click="setDates({dateFrom: null, dateTo: null})"
+					/>
+				</div>
+			</div>
+			<div class="field">
+				<FancyCheckbox
+					:model-value="model.due.kind === 'before'"
+					@update:modelValue="setOverdue"
+				>
+					{{ t('task.show.overdue') }}
+				</FancyCheckbox>
+			</div>
+		</div>
+		<div class="simple-filter-form__column">
+			<div
+				class="field"
+				role="group"
+				:aria-labelledby="`${id}-labels`"
+			>
+				<div
+					:id="`${id}-labels`"
+					class="label"
+				>
+					{{ t('task.attributes.labels') }}
+				</div>
+				<EditLabels
+					class="filter-labels"
+					:model-value="labels"
+					:creatable="false"
+					:placeholder="t('filters.simple.labelPlaceholder')"
+					:aria-label="t('task.attributes.labels')"
+					@update:modelValue="update({labelIds: $event.map(label => label.id!)})"
 				/>
 			</div>
-		</div>
-		<div class="field">
-			<FancyCheckbox
-				:model-value="model.due.kind === 'before'"
-				@update:modelValue="setOverdue"
-			>
-				{{ t('task.show.overdue') }}
-			</FancyCheckbox>
-		</div>
-		<div
-			class="field"
-			role="group"
-			:aria-labelledby="`${id}-labels`"
-		>
 			<div
-				:id="`${id}-labels`"
-				class="label"
+				class="field"
+				role="group"
+				:aria-labelledby="`${id}-assignees`"
 			>
-				{{ t('task.attributes.labels') }}
+				<div
+					:id="`${id}-assignees`"
+					class="label"
+				>
+					{{ t('task.attributes.assignees') }}
+				</div>
+				<EditAssignees
+					:model-value="assignees"
+					:project-id="props.projectId"
+					:filter="isSelectableAssignee"
+					:placeholder="t('filters.simple.assigneePlaceholder')"
+					:aria-label="t('task.attributes.assignees')"
+					@update:modelValue="update({assignees: ($event ?? []).map(user => user.username!)})"
+				/>
 			</div>
-			<EditLabels
-				class="filter-labels"
-				:model-value="labels"
-				:creatable="false"
-				:placeholder="t('filters.simple.labelPlaceholder')"
-				:aria-label="t('task.attributes.labels')"
-				@update:modelValue="update({labelIds: $event.map(label => label.id!)})"
-			/>
-		</div>
-		<div
-			class="field"
-			role="group"
-			:aria-labelledby="`${id}-assignees`"
-		>
 			<div
-				:id="`${id}-assignees`"
-				class="label"
+				v-if="!props.projectId"
+				class="field"
+				role="group"
+				:aria-labelledby="`${id}-projects`"
 			>
-				{{ t('task.attributes.assignees') }}
+				<div
+					:id="`${id}-projects`"
+					class="label"
+				>
+					{{ t('project.projects') }}
+				</div>
+				<ProjectSearch
+					multiple
+					:model-value="projects"
+					:aria-label="t('project.projects')"
+					@update:modelValue="update({projectIds: $event.map(project => project.id)})"
+				/>
 			</div>
-			<EditAssignees
-				:model-value="assignees"
-				:project-id="props.projectId"
-				:filter="isSelectableAssignee"
-				:placeholder="t('filters.simple.assigneePlaceholder')"
-				:aria-label="t('task.attributes.assignees')"
-				@update:modelValue="update({assignees: ($event ?? []).map(user => user.username!)})"
-			/>
-		</div>
-		<div
-			v-if="!props.projectId"
-			class="field"
-			role="group"
-			:aria-labelledby="`${id}-projects`"
-		>
 			<div
-				:id="`${id}-projects`"
-				class="label"
+				class="field"
+				role="group"
+				:aria-labelledby="`${id}-priority`"
 			>
-				{{ t('project.projects') }}
+				<div
+					:id="`${id}-priority`"
+					class="label"
+				>
+					{{ t('filters.simple.minPriority') }}
+				</div>
+				<PrioritySelect v-model="priority" />
 			</div>
-			<ProjectSearch
-				multiple
-				:model-value="projects"
-				:aria-label="t('project.projects')"
-				@update:modelValue="update({projectIds: $event.map(project => project.id)})"
-			/>
-		</div>
-		<div
-			class="field"
-			role="group"
-			:aria-labelledby="`${id}-priority`"
-		>
-			<div
-				:id="`${id}-priority`"
-				class="label"
-			>
-				{{ t('filters.simple.minPriority') }}
-			</div>
-			<PrioritySelect v-model="priority" />
 		</div>
 	</div>
 </template>
 
 <style lang="scss" scoped>
+.simple-filter-form__column + .simple-filter-form__column {
+	margin-block-start: .75rem;
+}
+
+// The options panel around this form is the size container (FilterEditor.vue).
+@container filter-options (min-width: 30rem) {
+	.simple-filter-form {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		column-gap: wow-px(20);
+	}
+
+	.simple-filter-form__column + .simple-filter-form__column {
+		margin-block-start: 0;
+	}
+}
+
 .due-date {
 	display: flex;
 	align-items: center;
