@@ -110,6 +110,54 @@ hr {
   }
 }
 
+// Where the browser can style the list of a select, it opens as a Classic dropdown menu:
+// a tooltip box, white entries, the gold bar under the pointer. Elsewhere the native list shows.
+@supports (appearance: base-select) {
+  .select select:not([multiple]),
+  .select select:not([multiple])::picker(select) {
+    appearance: base-select;
+  }
+
+  .select select:not([multiple]) {
+    align-items: center;
+
+    &::picker-icon {
+      display: none;
+    }
+
+    &::picker(select) {
+      @include wow-tooltip;
+      // Nearly opaque, so the form behind the list does not show through its entries.
+      background: rgba(10, 10, 22, .97) padding-box;
+      margin-block: wow-px(2);
+      padding: wow-px(3);
+      font-family: $wow-font;
+      font-size: var(--wow-font-size);
+    }
+
+    option {
+      min-block-size: 1.7em;
+      padding: .1em .7em;
+      background: transparent;
+      @include wow-text-highlight;
+
+      &::checkmark {
+        display: none;
+      }
+
+      &:checked {
+        color: var(--wow-gold);
+      }
+
+      &:hover,
+      &:focus-visible {
+        background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
+        outline: none;
+      }
+    }
+  }
+}
+
 // Check buttons and radio buttons, drawn from the option frame's textures.
 input[type='checkbox'],
 input[type='radio'] {

@@ -73,7 +73,7 @@ import QuickAddMagic from '@/components/tasks/partials/QuickAddMagic.vue'
 import {parseSubtasksViaIndention, type TaskWithParent} from '@/helpers/parseSubtasksViaIndention'
 import {getLabelsFromPrefix} from '@/modules/quickAddMagic'
 import {runWrites} from '@/helpers/runWrites'
-import {error} from '@/message'
+import {error, success} from '@/message'
 import {playSound} from '@/helpers/wowSound'
 
 import {useAuthStore} from '@/stores/auth'
@@ -229,6 +229,9 @@ async function addTask() {
 		assertClientRequestContext(context)
 		if (allCreated.length > 0) {
 			playSound('quest-accept')
+			success({message: allCreated.length === 1
+				? t('task.accepted', {title: allCreated[0].title})
+				: t('task.acceptedMany', {count: allCreated.length})})
 			emit('tasksAdded', allCreated)
 		}
 

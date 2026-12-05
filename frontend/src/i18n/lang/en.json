@@ -1179,6 +1179,8 @@
   "task": {
     "new": "Accept a quest",
     "createSuccess": "Quest accepted.",
+    "accepted": "Quest accepted: {title}",
+    "acceptedMany": "{count} quests accepted.",
     "bulkCreateUnexpectedResponse": "The server returned an unexpected number of accepted quests.",
     "addReminder": "Add a reminder…",
     "removeReminder": "Remove this reminder",

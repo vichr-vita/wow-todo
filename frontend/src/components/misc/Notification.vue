@@ -28,7 +28,7 @@
 				>
 					<div
 						v-if="item.title"
-						class="notification-title"
+						class="notification-title is-sr-only"
 					>
 						<Icon
 							:icon="item.type === 'error' ? 'exclamation-circle' : 'check'"
@@ -169,8 +169,9 @@ onBeforeUnmount(() => {
 	overflow: visible;
 }
 
-// A toast is a Classic tooltip box: gold title, white text. Errors print in the red
-// of UIErrorsFrame. The type classes repeat in the selector to outrank the library's fills.
+// A toast is a Classic tooltip box holding one line of feedback in the yellow of system
+// messages; errors print in the red of UIErrorsFrame. The generic title is for screen readers only.
+// The type classes repeat in the selector to outrank the library's fills.
 .vue-notification {
 	z-index: 9999;
 	// On the toast, not the group: a padded group stays visible when empty.
@@ -189,10 +190,8 @@ onBeforeUnmount(() => {
 		background: rgba(10, 10, 22, .97) padding-box;
 	}
 
-	.notification-title {
+	.notification-content {
 		@include wow-text-gold;
-		font-size: var(--wow-font-size);
-		margin-block-end: wow-px(2);
 	}
 
 	// Classic feedback text carries no icons; the colour says what happened.
@@ -200,11 +199,8 @@ onBeforeUnmount(() => {
 		display: none;
 	}
 
-	&.error {
-		.notification-title,
-		.notification-content {
-			color: var(--wow-red);
-		}
+	&.error .notification-content {
+		color: var(--wow-red);
 	}
 
 	:deep(.button) {

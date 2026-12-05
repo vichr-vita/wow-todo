@@ -319,8 +319,13 @@ const adminPanelEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEA
 	box-shadow: none;
 }
 
+// Like the game's own menu it opens in the middle of the screen, wherever the unit frame sits.
+// The important flags outrank the inline position the dropdown computes for itself.
 .game-menu :deep(.dropdown-menu) {
-	margin-block-start: wow-px(14);
+	position: fixed !important;
+	inset: 50% auto auto 50% !important;
+	transform: translate(-50%, -50%);
+	margin: 0;
 }
 
 .game-menu-header {
