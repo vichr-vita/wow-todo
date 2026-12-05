@@ -1,0 +1,1259 @@
+{
+	"textures": [
+		"questframe/ui-questlogdualpane-left",
+		"questframe/ui-questlogdualpane-right",
+		"questframe/ui-questlog-topleft",
+		"questframe/ui-questlog-topright",
+		"questframe/ui-questlog-botleft",
+		"questframe/ui-questlog-botright",
+		"questframe/ui-questlog-empty-topleft",
+		"questframe/ui-questlog-empty-topright",
+		"questframe/ui-questlog-empty-botleft",
+		"questframe/ui-questlog-empty-botright",
+		"questframe/ui-questlog-bookicon",
+		"questframe/ui-questlogtitlehighlight",
+		"questframe/ui-questtitlehighlight",
+		"questframe/ui-questlogsorttab-left",
+		"questframe/ui-questlogsorttab-middle",
+		"questframe/ui-questlogsorttab-right",
+		"questframe/ui-quest-topleft",
+		"questframe/ui-quest-topright",
+		"questframe/ui-quest-botleft",
+		"questframe/ui-quest-botright",
+		"questframe/ui-quest-botleftpatch",
+		"questframe/ui-quest-botrightpatch",
+		"questframe/ui-questdetails-topleft",
+		"questframe/ui-questdetails-topright",
+		"questframe/ui-questdetails-botleft",
+		"questframe/ui-questdetails-botright",
+		"questframe/ui-questgreeting-topleft",
+		"questframe/ui-questgreeting-topright",
+		"questframe/ui-questgreeting-botleft",
+		"questframe/ui-questgreeting-botright",
+		"questframe/questbg",
+		"questframe/questbookbg",
+		"questframe/ui-horizontalbreak",
+		"questframe/ui-quest-bulletpoint",
+		"questframe/ui-questitemnameframe",
+		"questframe/ui-questitemhighlight",
+		"questframe/ui-textbackground-backdrop",
+		"questframe/ui-textbackground-backdropbackground",
+		"gossipframe/availablequesticon",
+		"gossipframe/activequesticon",
+		"gossipframe/incompletequesticon",
+		"gossipframe/dailyquesticon",
+		"gossipframe/dailyactivequesticon",
+		"gossipframe/gossipgossipicon",
+		"gossipframe/trainergossipicon",
+		"gossipframe/vendorgossipicon",
+		"gossipframe/bankergossipicon",
+		"gossipframe/taxigossipicon",
+		"gossipframe/bindergossipicon",
+		"gossipframe/healergossipicon",
+		"gossipframe/petitiongossipicon",
+		"gossipframe/tabardgossipicon",
+		"gossipframe/battlemastergossipicon",
+		"dialogframe/ui-dialogbox-border",
+		"dialogframe/ui-dialogbox-background",
+		"dialogframe/ui-dialogbox-background-dark",
+		"dialogframe/ui-dialogbox-header",
+		"dialogframe/ui-dialogbox-corner",
+		"dialogframe/ui-dialogbox-divider",
+		"dialogframe/ui-dialogbox-gold-border",
+		"dialogframe/ui-dialogbox-gold-background",
+		"dialogframe/ui-dialogbox-gold-header",
+		"dialogframe/ui-dialogbox-gold-corner",
+		"dialogframe/dialogalerticon",
+		"dialogframe/ui-dialog-icon-alertnew",
+		"dialogframe/ui-dialog-icon-alertother",
+		"tooltips/ui-tooltip-border",
+		"tooltips/ui-tooltip-background",
+		"tooltips/ui-statusbar-border",
+		"tooltips/chatbubble-backdrop",
+		"tooltips/chatbubble-background",
+		"buttons/ui-panel-button-up",
+		"buttons/ui-panel-button-down",
+		"buttons/ui-panel-button-disabled",
+		"buttons/ui-panel-button-disabled-down",
+		"buttons/ui-panel-button-highlight",
+		"buttons/ui-panel-button-highlight2",
+		"buttons/ui-panel-button-glow",
+		"buttons/ui-panel-minimizebutton-up",
+		"buttons/ui-panel-minimizebutton-down",
+		"buttons/ui-panel-minimizebutton-highlight",
+		"buttons/ui-panel-minimizebutton-disabled",
+		"buttons/ui-checkbox-up",
+		"buttons/ui-checkbox-down",
+		"buttons/ui-checkbox-check",
+		"buttons/ui-checkbox-check-disabled",
+		"buttons/ui-checkbox-highlight",
+		"buttons/ui-plusbutton-up",
+		"buttons/ui-plusbutton-down",
+		"buttons/ui-plusbutton-hilight",
+		"buttons/ui-plusbutton-disabled",
+		"buttons/ui-minusbutton-up",
+		"buttons/ui-minusbutton-down",
+		"buttons/ui-minusbutton-disabled",
+		"buttons/ui-plusminus-buttons",
+		"buttons/ui-scrollbar-knob",
+		"buttons/ui-scrollbar-scrollupbutton-up",
+		"buttons/ui-scrollbar-scrollupbutton-down",
+		"buttons/ui-scrollbar-scrollupbutton-disabled",
+		"buttons/ui-scrollbar-scrollupbutton-highlight",
+		"buttons/ui-scrollbar-scrolldownbutton-up",
+		"buttons/ui-scrollbar-scrolldownbutton-down",
+		"buttons/ui-scrollbar-scrolldownbutton-disabled",
+		"buttons/ui-scrollbar-scrolldownbutton-highlight",
+		"buttons/ui-radiobutton",
+		"buttons/ui-sliderbar-background",
+		"buttons/ui-sliderbar-border",
+		"buttons/ui-sliderbar-button-horizontal",
+		"buttons/ui-sliderbar-button-vertical",
+		"buttons/ui-dialogbox-button-up",
+		"buttons/ui-dialogbox-button-down",
+		"buttons/ui-dialogbox-button-disabled",
+		"buttons/ui-dialogbox-button-highlight",
+		"buttons/ui-listbox-highlight",
+		"buttons/ui-listbox-highlight2",
+		"buttons/buttonhilight-square",
+		"buttons/buttonhilight-round",
+		"buttons/checkbuttonhilight",
+		"buttons/ui-microbutton-quest-up",
+		"buttons/ui-microbutton-quest-down",
+		"buttons/ui-microbutton-quest-disabled",
+		"buttons/ui-microbutton-abilities-up",
+		"buttons/ui-microbutton-abilities-down",
+		"buttons/ui-microbutton-talents-up",
+		"buttons/ui-microbutton-talents-down",
+		"buttons/ui-microbutton-socials-up",
+		"buttons/ui-microbutton-socials-down",
+		"buttons/ui-microbutton-world-up",
+		"buttons/ui-microbutton-world-down",
+		"buttons/ui-microbutton-mainmenu-up",
+		"buttons/ui-microbutton-mainmenu-down",
+		"buttons/ui-microbutton-help-up",
+		"buttons/ui-microbutton-help-down",
+		"buttons/ui-microbutton-lfg-up",
+		"buttons/ui-microbutton-lfg-down",
+		"buttons/ui-microbutton-bug-up",
+		"buttons/ui-microbutton-bug-down",
+		"buttons/ui-microbutton-hilight",
+		"buttons/ui-microbuttoncharacter-up",
+		"buttons/ui-microbuttoncharacter-down",
+		"buttons/ui-spellbookicon-nextpage-up",
+		"buttons/ui-spellbookicon-nextpage-down",
+		"buttons/ui-spellbookicon-nextpage-disabled",
+		"buttons/ui-spellbookicon-prevpage-up",
+		"buttons/ui-spellbookicon-prevpage-down",
+		"buttons/ui-spellbookicon-prevpage-disabled",
+		"buttons/ui-panel-collapsebutton-up",
+		"buttons/ui-panel-collapsebutton-down",
+		"buttons/ui-panel-expandbutton-up",
+		"buttons/ui-panel-expandbutton-down",
+		"buttons/ui-panel-hidebutton-up",
+		"buttons/ui-panel-hidebutton-down",
+		"buttons/ui-pagebutton-background",
+		"buttons/ui-quickslot",
+		"buttons/ui-quickslot2",
+		"buttons/cancelbutton-up",
+		"buttons/cancelbutton-down",
+		"buttons/cancelbutton-highlight",
+		"buttons/ui-attributebutton-encourage-up",
+		"buttons/ui-attributebutton-encourage-down",
+		"buttons/ui-attributebutton-encourage-hilight",
+		"buttons/ui-silver-button-up",
+		"buttons/ui-silver-button-down",
+		"buttons/ui-silver-button-highlight",
+		"buttons/ui-grouploot-pass-up",
+		"buttons/ui-grouploot-pass-down",
+		"buttons/ui-grouploot-pass-highlight",
+		"buttons/ui-guildbutton-publicnote-up",
+		"buttons/ui-guildbutton-motd-up",
+		"buttons/arrow-up-up",
+		"buttons/arrow-up-down",
+		"buttons/arrow-up-disabled",
+		"buttons/arrow-down-up",
+		"buttons/arrow-down-down",
+		"buttons/arrow-down-disabled",
+		"glues/login/glues-accountloginframe",
+		"glues/login/glues-checkbox-background",
+		"glues/login/glues-checkbox-check",
+		"glues/login/glues-checkbox-depressed",
+		"glues/login/glues-checkbox-highlight",
+		"glues/login/login-bg-corner",
+		"glues/login/glues-loginprogressframe",
+		"glues/login/glues-realmselect",
+		"glues/common/glue-panel-button-up",
+		"glues/common/glue-panel-button-down",
+		"glues/common/glue-panel-button-disabled",
+		"glues/common/glue-panel-button-highlight",
+		"glues/common/glue-panel-button-glow",
+		"glues/common/glues-bigbutton-up",
+		"glues/common/glues-bigbutton-down",
+		"glues/common/glues-bigbutton-highlight",
+		"glues/common/glues-bigbutton-glow",
+		"glues/common/glues-wow-logo",
+		"glues/common/glues-wow-classiclogo",
+		"glues/common/glues-wow-foreverlogo",
+		"glues/common/glues-wow-foreverlogo-infinity",
+		"glues/common/glues-editbox-background",
+		"glues/common/textpanel-border",
+		"glues/common/glue-tooltip-background",
+		"glues/common/glue-tooltip-border",
+		"glues/common/glues-text-gradient",
+		"glues/common/glues-logo",
+		"glues/characterselect/glues-infopanel-topleft",
+		"glues/characterselect/glues-infopanel-topright",
+		"glues/characterselect/glues-infopanel-botleft",
+		"glues/characterselect/glues-infopanel-botright",
+		"glues/characterselect/glues-characterselect-highlight",
+		"glues/characterselect/glue-characterselect-highlight",
+		"glues/charactercreate/charactercreate-labelframe",
+		"glues/loadingscreens/camelot160/logo/logo_camelot",
+		"optionsframe/ui-optionsframe-activetab",
+		"optionsframe/ui-optionsframe-inactivetab",
+		"optionsframe/uioptionsframe-topleft",
+		"optionsframe/uioptionsframe-topright",
+		"optionsframe/uioptionsframe-bottomleft",
+		"optionsframe/uioptionsframe-bottomright",
+		"optionsframe/optionsframetab-active",
+		"optionsframe/ui-optionsframe-spacer",
+		"paperdollinfoframe/ui-character-activetab",
+		"paperdollinfoframe/ui-character-inactivetab",
+		"paperdollinfoframe/ui-character-tab-highlight",
+		"paperdollinfoframe/ui-character-tab-realhighlight",
+		"paperdollinfoframe/ui-character-skills-bar",
+		"paperdollinfoframe/ui-character-skills-barborder",
+		"paperdollinfoframe/ui-character-skills-barborderhighlight",
+		"paperdollinfoframe/ui-character-statbackground",
+		"paperdollinfoframe/ui-character-scrollbar",
+		"paperdollinfoframe/ui-character-reputationbar",
+		"paperdollinfoframe/ui-character-reputation-detailbackground",
+		"paperdollinfoframe/skillframe-botleft",
+		"paperdollinfoframe/skillframe-botright",
+		"paperdollinfoframe/ui-character-general-topleft",
+		"paperdollinfoframe/ui-character-general-topright",
+		"paperdollinfoframe/ui-character-general-bottomleft",
+		"paperdollinfoframe/ui-character-general-bottomright",
+		"characterframe/temporaryportrait-male-human",
+		"characterframe/temporaryportrait-female-human",
+		"characterframe/temporaryportrait-male-orc",
+		"characterframe/temporaryportrait-female-nightelf",
+		"characterframe/temporaryportrait-male-dwarf",
+		"characterframe/temporaryportrait-female-troll",
+		"characterframe/temporaryportrait-male-tauren",
+		"characterframe/temporaryportrait-female-gnome",
+		"characterframe/temporaryportrait",
+		"characterframe/ui-player-portrait",
+		"characterframe/ui-player-status",
+		"characterframe/ui-party-background",
+		"characterframe/ui-party-border",
+		"characterframe/ui-stateicon",
+		"characterframe/tempportraitalphamask",
+		"characterframe/barfill",
+		"characterframe/ui-barfill-simple",
+		"targetingframe/ui-targetingframe",
+		"targetingframe/ui-targetingframe-nomana",
+		"targetingframe/ui-statusbar",
+		"targetingframe/ui-targetingframe-levelbackground",
+		"targetingframe/ui-partyframe",
+		"targetingframe/ui-smalltargetingframe",
+		"targetingframe/ui-targetingframe-elite",
+		"targetingframe/ui-targetingframe-rare",
+		"targetingframe/ui-targetingframe-skull",
+		"friendsframe/whoframe-columntabs",
+		"friendsframe/ui-friendsframe-highlightbar",
+		"friendsframe/ui-friendsframe-topleft",
+		"friendsframe/ui-friendsframe-topright",
+		"friendsframe/ui-friendsframe-botleft",
+		"friendsframe/ui-friendsframe-botright",
+		"friendsframe/whoframe-botleft",
+		"friendsframe/whoframe-botright",
+		"friendsframe/guildframe-botleft",
+		"friendsframe/guildframe-botright",
+		"friendsframe/ui-friendsframetab",
+		"friendsframe/ui-friendsframetab-inactivetab",
+		"friendsframe/friendsframescrollicon",
+		"friendsframe/statusicon-online",
+		"friendsframe/statusicon-away",
+		"friendsframe/statusicon-dnd",
+		"friendsframe/statusicon-offline",
+		"friendsframe/ui-toast-border",
+		"friendsframe/ui-toast-background",
+		"friendsframe/ui-toast-closebutton-up",
+		"friendsframe/ui-toast-closebutton-down",
+		"friendsframe/ui-toast-closebutton-highlight",
+		"friendsframe/ui-searchboxbg-left",
+		"friendsframe/ui-searchboxbg-mid",
+		"friendsframe/ui-searchboxbg-right",
+		"friendsframe/ui-friendsframe-note",
+		"friendsframe/informationicon",
+		"auctionframe/ui-auctionframe-browse-topleft",
+		"auctionframe/ui-auctionframe-browse-top",
+		"auctionframe/ui-auctionframe-browse-topright",
+		"auctionframe/ui-auctionframe-browse-botleft",
+		"auctionframe/ui-auctionframe-browse-bot",
+		"auctionframe/ui-auctionframe-browse-botright",
+		"auctionframe/ui-auctionframe-filterbg",
+		"auctionframe/ui-auctionitemnameframe",
+		"auctionframe/ui-auctionframe-itemslot",
+		"auctionframe/buyouticon",
+		"helpframe/tileable-parchment",
+		"helpframe/tileable-parchmentedge-top",
+		"helpframe/tileable-parchmentedge-bottom",
+		"helpframe/tileable-parchmentedge-left",
+		"helpframe/tileable-parchmentedge-right",
+		"helpframe/darksandstone-tile",
+		"helpframe/helpframe-topleft",
+		"helpframe/helpframe-top",
+		"helpframe/helpframe-topright",
+		"helpframe/helpframe-botleft",
+		"helpframe/helpframe-bottom",
+		"helpframe/helpframe-botright",
+		"helpframe/helpframetab-active",
+		"helpframe/helpframetab-inactive",
+		"helpframe/helpframedivider",
+		"helpframe/helpframebutton-highlight",
+		"framegeneral/ui-background-rock",
+		"framegeneral/ui-background-marble",
+		"common/common-input-border",
+		"common/common-input-border-tl",
+		"common/common-input-border-t",
+		"common/common-input-border-tr",
+		"common/common-input-border-l",
+		"common/common-input-border-m",
+		"common/common-input-border-r",
+		"common/common-input-border-bl",
+		"common/common-input-border-b",
+		"common/common-input-border-br",
+		"common/common-checkbox-background",
+		"common/ui-searchbox-icon",
+		"common/ui-tooltipdivider",
+		"common/ui-tooltipdivider-transparent",
+		"common/ui-goldborder",
+		"common/ui-dropdownradiochecks",
+		"common/goldring",
+		"common/icon-shadow",
+		"common/favoritesicon",
+		"common/reputationstar",
+		"common/mini-hourglass",
+		"common/indicator-green",
+		"common/indicator-red",
+		"common/indicator-yellow",
+		"common/indicator-gray",
+		"common/help-i",
+		"common/greyborder64-left",
+		"common/greyborder64-mid",
+		"common/greyborder64-right",
+		"common/dark-goldframe-button",
+		"common/dark-goldframe-button-pressed",
+		"common/portrait-ring-withbg",
+		"common/ringborder",
+		"common/whiteiconframe",
+		"common/thinborder-top",
+		"common/thinborder-bottom",
+		"common/thinborder-left",
+		"common/thinborder-right",
+		"common/thinborder-topleft",
+		"common/thinborder-topright",
+		"common/thinborder-bottomleft",
+		"chatframe/chatframebackground",
+		"chatframe/chatframeborder",
+		"chatframe/chatframetab",
+		"chatframe/chatframetab-bgleft",
+		"chatframe/chatframetab-bgmid",
+		"chatframe/chatframetab-bgright",
+		"chatframe/chatframetab-selectedleft",
+		"chatframe/chatframetab-selectedmid",
+		"chatframe/chatframetab-selectedright",
+		"chatframe/chatframetab-highlightleft",
+		"chatframe/chatframetab-highlightmid",
+		"chatframe/chatframetab-highlightright",
+		"chatframe/ui-chatinputborder",
+		"chatframe/ui-chatinputborder-left",
+		"chatframe/ui-chatinputborder-right",
+		"chatframe/ui-chatinputborder-mid",
+		"chatframe/ui-chatinputborder-left2",
+		"chatframe/ui-chatinputborder-right2",
+		"chatframe/ui-chatinputborder-mid2",
+		"chatframe/ui-chaticon-scrolldown-up",
+		"chatframe/ui-chaticon-scrolldown-down",
+		"chatframe/ui-chaticon-scrolldown-disabled",
+		"chatframe/ui-chaticon-scrollup-up",
+		"chatframe/ui-chaticon-scrollup-down",
+		"chatframe/ui-chaticon-scrollup-disabled",
+		"chatframe/ui-chaticon-scrollend-up",
+		"chatframe/ui-chaticon-scrollend-down",
+		"chatframe/ui-chaticon-chat-up",
+		"chatframe/ui-chaticon-chat-down",
+		"mainmenubar/ui-mainmenubar-human",
+		"mainmenubar/ui-mainmenubar-dwarf",
+		"mainmenubar/ui-mainmenubar-nightelf",
+		"mainmenubar/ui-mainmenubar-endcap-human",
+		"mainmenubar/ui-mainmenubar-endcap-dwarf",
+		"mainmenubar/ui-xp-bar",
+		"mainmenubar/ui-xp-mid",
+		"mainmenubar/ui-mainmenubar-maxlevel",
+		"mainmenubar/ui-mainmenu-scrollupbutton-up",
+		"mainmenubar/ui-mainmenu-scrollupbutton-down",
+		"mainmenubar/ui-mainmenu-scrolldownbutton-up",
+		"mainmenubar/ui-mainmenu-scrolldownbutton-down",
+		"mainmenubar/ui-mainmenubar-keyring",
+		"minimap/ui-minimap-border",
+		"minimap/ui-minimap-background",
+		"minimap/minimap-trackingborder",
+		"minimap/ui-minimap-zoominbutton-up",
+		"minimap/ui-minimap-zoominbutton-down",
+		"minimap/ui-minimap-zoomoutbutton-up",
+		"minimap/ui-minimap-zoomoutbutton-down",
+		"moneyframe/ui-goldicon",
+		"moneyframe/ui-silvericon",
+		"moneyframe/ui-coppericon",
+		"moneyframe/ui-moneyicons",
+		"classtrainerframe/ui-classtrainer-topleft",
+		"classtrainerframe/ui-classtrainer-topright",
+		"classtrainerframe/ui-classtrainer-botleft",
+		"classtrainerframe/ui-classtrainer-botright",
+		"classtrainerframe/ui-classtrainer-detailheaderleft",
+		"classtrainerframe/ui-classtrainer-detailheaderright",
+		"classtrainerframe/ui-classtrainer-horizontalbar",
+		"classtrainerframe/ui-classtrainer-expandtab-left",
+		"classtrainerframe/ui-classtrainer-filterborder",
+		"itemtextframe/ui-itemtext-topleft",
+		"itemtextframe/ui-itemtext-botleft",
+		"stationery/stationerytest1",
+		"stationery/stationerytest2",
+		"stationery/stationery_ill1",
+		"stationery/stationery_ill2",
+		"stationery/auctionstationery1",
+		"stationery/auctionstationery2",
+		"mailframe/ui-mailframebg",
+		"mailframe/mailpopup-top",
+		"mailframe/mailpopup-bottom",
+		"mailframe/mailpopup-divider",
+		"mailframe/ui-openmail-botleft",
+		"timemanager/clockbackground",
+		"timemanager/clockborder",
+		"timemanager/globeicon",
+		"cursor/point",
+		"cursor/quest",
+		"cursor/questturnin",
+		"cursor/unablepoint",
+		"cursor/interact",
+		"cursor/speak",
+		"cursor/pickup",
+		"cursor/item",
+		"cursor/mail",
+		"cursor/buy",
+		"cursor/cast",
+		"cursor/inspect",
+		"cursor/ui-cursor-move",
+		"cursor/openhand",
+		"icons/inv_misc_questionmark",
+		"icons/inv_misc_book_09",
+		"icons/inv_misc_note_01",
+		"icons/inv_misc_map_01",
+		"icons/inv_misc_bag_08",
+		"icons/inv_misc_pocketwatch_01",
+		"icons/inv_misc_pocketwatch_02",
+		"icons/inv_misc_bell_01",
+		"icons/inv_misc_gear_01",
+		"icons/inv_misc_note_02",
+		"icons/inv_misc_note_05",
+		"icons/inv_scroll_03",
+		"icons/inv_scroll_05",
+		"icons/inv_letter_15",
+		"icons/inv_misc_grouplooking",
+		"icons/inv_misc_groupneedmore",
+		"icons/inv_misc_key_03",
+		"icons/inv_misc_head_human_01",
+		"icons/inv_banner_02",
+		"icons/inv_misc_rune_01",
+		"icons/inv_misc_book_05",
+		"icons/inv_misc_coin_01",
+		"icons/inv_misc_coin_03",
+		"icons/inv_misc_coin_05",
+		"icons/ability_spy",
+		"icons/inv_misc_spyglass_02",
+		"icons/ability_warrior_challange",
+		"icons/ability_dualwield",
+		"icons/inv_box_01",
+		"icons/inv_crate_01",
+		"icons/inv_misc_wrench_01",
+		"icons/inv_misc_ribbon_01",
+		"icons/inv_jewelry_talisman_01",
+		"icons/inv_feather_01",
+		"icons/inv_misc_stonetablet_05",
+		"icons/inv_hammer_20",
+		"icons/ability_rogue_sprint",
+		"icons/inv_misc_bag_07",
+		"icons/inv_misc_orb_01",
+		"icons/inv_misc_gem_variety_01",
+		"icons/inv_misc_tabardpvp_01",
+		"icons/inv_misc_ear_human_02",
+		"icons/inv_misc_herb_01",
+		"icons/inv_misc_comb_02",
+		"icons/inv_chest_cloth_17"
+	],
+	"fonts": {
+		"fonts/frizqt.ttf": "fonts/frizqt__.ttf",
+		"fonts/frizqt-cyr.ttf": "fonts/frizqt___cyr.ttf",
+		"fonts/morpheus.ttf": "fonts/morpheus.ttf",
+		"fonts/morpheus-cyr.ttf": "fonts/morpheus_cyr.ttf",
+		"fonts/skurri.ttf": "fonts/skurri.ttf",
+		"fonts/arialn.ttf": "fonts/arialn.ttf"
+	},
+	"sounds": {
+		"sounds/quest-log-open.ogg": "sound/interface/iquestlogopena.ogg",
+		"sounds/quest-log-close.ogg": "sound/interface/iquestlogclosea.ogg",
+		"sounds/quest-accept.ogg": "sound/interface/iquestactivate.ogg",
+		"sounds/quest-complete.ogg": "sound/interface/iquestcomplete.ogg",
+		"sounds/quest-abandon.ogg": "sound/interface/igquestfailed.ogg",
+		"sounds/quest-update.ogg": "sound/interface/iquestupdate.ogg",
+		"sounds/quest-text.ogg": "sound/interface/writequesta.ogg",
+		"sounds/menu-open.ogg": "sound/interface/uescapescreenopen.ogg",
+		"sounds/menu-close.ogg": "sound/interface/uescapescreenclose.ogg",
+		"sounds/click.ogg": "sound/interface/uchatscrollbutton.ogg",
+		"sounds/button.ogg": "sound/interface/iuiinterfacebuttona.ogg",
+		"sounds/tab.ogg": "sound/interface/ucharactersheettab.ogg",
+		"sounds/window-open.ogg": "sound/interface/ucharactersheetopen.ogg",
+		"sounds/window-close.ogg": "sound/interface/ucharactersheetclose.ogg",
+		"sounds/page-turn.ogg": "sound/interface/iabilitiesturnpagea.ogg",
+		"sounds/pickup.ogg": "sound/interface/uspelliconpickup.ogg",
+		"sounds/drop.ogg": "sound/interface/uspellicondrop.ogg",
+		"sounds/bag-open.ogg": "sound/interface/iequipmentcontaineropena.ogg",
+		"sounds/bag-close.ogg": "sound/interface/iequipmentcontainerclosea.ogg",
+		"sounds/error.ogg": "sound/interface/error.ogg",
+		"sounds/level-up.ogg": "sound/interface/levelup.ogg",
+		"sounds/tell.ogg": "sound/interface/itellmessage.ogg",
+		"sounds/alarm.ogg": "sound/interface/alarmclockwarning2.ogg",
+		"sounds/coin.ogg": "sound/interface/lootcoinsmall.ogg",
+		"sounds/login.ogg": "soundkit:800",
+		"sounds/enter-world.ogg": "soundkit:809"
+	},
+	"frames": {
+		"textures/frames/questlog-list.png": {
+			"tiles": [
+				[
+					"questframe/ui-questlogdualpane-left",
+					"questframe/ui-questlogdualpane-right"
+				]
+			],
+			"crop": [
+				0,
+				0,
+				347,
+				442
+			]
+		},
+		"textures/frames/questlog-detail.png": {
+			"tiles": [
+				[
+					"questframe/ui-questlogdualpane-left",
+					"questframe/ui-questlogdualpane-right"
+				]
+			],
+			"crop": [
+				347,
+				0,
+				337,
+				442
+			]
+		},
+		"textures/frames/panel.png": {
+			"tiles": [
+				[
+					"questframe/ui-questlog-topleft",
+					"questframe/ui-questlog-topright"
+				],
+				[
+					"questframe/ui-questlog-botleft",
+					"questframe/ui-questlog-botright"
+				]
+			],
+			"crop": [
+				0,
+				0,
+				354,
+				442
+			]
+		},
+		"textures/frames/parchment.png": {
+			"tiles": [
+				[
+					"questframe/ui-questdetails-topleft",
+					"questframe/ui-questdetails-topright"
+				],
+				[
+					"questframe/ui-questdetails-botleft",
+					"questframe/ui-questdetails-botright"
+				]
+			],
+			"crop": [
+				0,
+				0,
+				354,
+				442
+			]
+		},
+		"textures/frames/greeting.png": {
+			"tiles": [
+				[
+					"questframe/ui-questgreeting-topleft",
+					"questframe/ui-questgreeting-topright"
+				],
+				[
+					"questframe/ui-questgreeting-botleft",
+					"questframe/ui-questgreeting-botright"
+				]
+			],
+			"crop": [
+				0,
+				0,
+				354,
+				442
+			]
+		},
+		"textures/ui/button-up.png": {
+			"tiles": [
+				[
+					"buttons/ui-panel-button-up"
+				]
+			],
+			"crop": [
+				0,
+				0,
+				80,
+				22
+			]
+		},
+		"textures/ui/button-down.png": {
+			"tiles": [
+				[
+					"buttons/ui-panel-button-down"
+				]
+			],
+			"crop": [
+				0,
+				0,
+				80,
+				22
+			]
+		},
+		"textures/ui/button-disabled.png": {
+			"tiles": [
+				[
+					"buttons/ui-panel-button-disabled"
+				]
+			],
+			"crop": [
+				0,
+				0,
+				80,
+				22
+			]
+		},
+		"textures/ui/button-highlight.png": {
+			"tiles": [
+				[
+					"buttons/ui-panel-button-highlight"
+				]
+			],
+			"crop": [
+				0,
+				0,
+				80,
+				22
+			]
+		},
+		"textures/ui/glue-button-up.png": {
+			"tiles": [
+				[
+					"glues/common/glue-panel-button-up"
+				]
+			],
+			"crop": [
+				2,
+				0,
+				144,
+				46
+			]
+		},
+		"textures/ui/glue-button-down.png": {
+			"tiles": [
+				[
+					"glues/common/glue-panel-button-down"
+				]
+			],
+			"crop": [
+				2,
+				0,
+				144,
+				46
+			]
+		},
+		"textures/ui/glue-button-disabled.png": {
+			"tiles": [
+				[
+					"glues/common/glue-panel-button-disabled"
+				]
+			],
+			"crop": [
+				2,
+				0,
+				144,
+				46
+			]
+		},
+		"textures/ui/glue-button-highlight.png": {
+			"tiles": [
+				[
+					"glues/common/glue-panel-button-highlight"
+				]
+			],
+			"crop": [
+				2,
+				0,
+				144,
+				46
+			]
+		},
+		"textures/ui/tab-active.png": {
+			"tiles": [
+				[
+					"paperdollinfoframe/ui-character-activetab"
+				]
+			],
+			"crop": [
+				5,
+				0,
+				118,
+				38
+			]
+		},
+		"textures/ui/tab-inactive.png": {
+			"tiles": [
+				[
+					"paperdollinfoframe/ui-character-inactivetab"
+				]
+			],
+			"crop": [
+				7,
+				0,
+				113,
+				30
+			]
+		},
+		"textures/ui/top-tab-active.png": {
+			"tiles": [
+				[
+					"optionsframe/ui-optionsframe-activetab"
+				]
+			],
+			"crop": [
+				7,
+				0,
+				114,
+				31
+			]
+		},
+		"textures/ui/top-tab-inactive.png": {
+			"tiles": [
+				[
+					"optionsframe/ui-optionsframe-inactivetab"
+				]
+			],
+			"crop": [
+				9,
+				7,
+				111,
+				25
+			]
+		},
+		"textures/ui/dialog-header.png": {
+			"tiles": [
+				[
+					"dialogframe/ui-dialogbox-header"
+				]
+			],
+			"crop": [
+				118,
+				0,
+				276,
+				82
+			]
+		},
+		"textures/ui/dropdown.png": {
+			"tiles": [
+				[
+					"glues/charactercreate/charactercreate-labelframe"
+				]
+			],
+			"crop": [
+				10,
+				13,
+				107,
+				38
+			]
+		},
+		"textures/ui/input-border.png": {
+			"tiles": [
+				[
+					"common/common-input-border"
+				]
+			],
+			"crop": [
+				0,
+				0,
+				128,
+				20
+			]
+		},
+		"textures/ui/column-tab.png": {
+			"tiles": [
+				[
+					"friendsframe/whoframe-columntabs"
+				]
+			],
+			"crop": [
+				0,
+				0,
+				64,
+				24
+			]
+		},
+		"textures/ui/player-frame.png": {
+			"tiles": [
+				[
+					"targetingframe/ui-targetingframe"
+				]
+			],
+			"crop": [
+				24,
+				8,
+				195,
+				76
+			]
+		},
+		"textures/ui/login-frame.png": {
+			"tiles": [
+				[
+					"glues/login/glues-accountloginframe"
+				]
+			],
+			"crop": [
+				5,
+				0,
+				399,
+				327
+			]
+		},
+		"textures/ui/logo.png": {
+			"tiles": [
+				[
+					"glues/common/glues-wow-foreverlogo"
+				]
+			],
+			"crop": [
+				102,
+				0,
+				310,
+				256
+			]
+		},
+		"textures/ui/quest-parchment.png": {
+			"tiles": [
+				[
+					"questframe/questbg"
+				]
+			],
+			"crop": [
+				0,
+				0,
+				300,
+				336
+			]
+		},
+		"textures/ui/glue-editbox.png": {
+			"tiles": [
+				[
+					"glues/common/glues-editbox-background"
+				]
+			],
+			"crop": [
+				50,
+				14,
+				156,
+				36
+			]
+		},
+		"textures/ui/item-name-frame.png": {
+			"tiles": [
+				[
+					"questframe/ui-questitemnameframe"
+				]
+			],
+			"crop": [
+				11,
+				11,
+				106,
+				42
+			]
+		},
+		"textures/ui/scroll-up-up.png": {
+			"tiles": [
+				[
+					"buttons/ui-scrollbar-scrollupbutton-up"
+				]
+			],
+			"crop": [
+				6,
+				7,
+				19,
+				17
+			]
+		},
+		"textures/ui/scroll-down-up.png": {
+			"tiles": [
+				[
+					"buttons/ui-scrollbar-scrolldownbutton-up"
+				]
+			],
+			"crop": [
+				6,
+				7,
+				19,
+				17
+			]
+		},
+		"textures/ui/scroll-up-down.png": {
+			"tiles": [
+				[
+					"buttons/ui-scrollbar-scrollupbutton-down"
+				]
+			],
+			"crop": [
+				6,
+				7,
+				19,
+				17
+			]
+		},
+		"textures/ui/scroll-down-down.png": {
+			"tiles": [
+				[
+					"buttons/ui-scrollbar-scrolldownbutton-down"
+				]
+			],
+			"crop": [
+				6,
+				7,
+				19,
+				17
+			]
+		},
+		"textures/ui/scroll-up-disabled.png": {
+			"tiles": [
+				[
+					"buttons/ui-scrollbar-scrollupbutton-disabled"
+				]
+			],
+			"crop": [
+				6,
+				7,
+				19,
+				17
+			]
+		},
+		"textures/ui/scroll-down-disabled.png": {
+			"tiles": [
+				[
+					"buttons/ui-scrollbar-scrolldownbutton-disabled"
+				]
+			],
+			"crop": [
+				6,
+				7,
+				19,
+				17
+			]
+		},
+		"textures/ui/scroll-knob.png": {
+			"tiles": [
+				[
+					"buttons/ui-scrollbar-knob"
+				]
+			],
+			"crop": [
+				5,
+				6,
+				21,
+				19
+			]
+		},
+		"textures/ui/checkbox.png": {
+			"tiles": [
+				[
+					"buttons/ui-checkbox-up"
+				]
+			],
+			"crop": [
+				4,
+				5,
+				24,
+				21
+			]
+		},
+		"textures/ui/checkbox-check.png": {
+			"tiles": [
+				[
+					"buttons/ui-checkbox-check"
+				]
+			],
+			"crop": [
+				4,
+				5,
+				24,
+				21
+			]
+		},
+		"textures/ui/checkbox-check-disabled.png": {
+			"tiles": [
+				[
+					"buttons/ui-checkbox-check-disabled"
+				]
+			],
+			"crop": [
+				4,
+				5,
+				24,
+				21
+			]
+		},
+		"textures/ui/close-up.png": {
+			"tiles": [
+				[
+					"buttons/ui-panel-minimizebutton-up"
+				]
+			],
+			"crop": [
+				6,
+				7,
+				19,
+				18
+			]
+		},
+		"textures/ui/close-down.png": {
+			"tiles": [
+				[
+					"buttons/ui-panel-minimizebutton-down"
+				]
+			],
+			"crop": [
+				6,
+				7,
+				19,
+				18
+			]
+		},
+		"textures/ui/skill-bar-border.png": {
+			"tiles": [
+				[
+					"paperdollinfoframe/ui-character-skills-barborder"
+				]
+			],
+			"crop": [
+				2,
+				6,
+				253,
+				19
+			]
+		},
+		"textures/ui/micro-quest-up.png": {
+			"tiles": [
+				[
+					"buttons/ui-microbutton-quest-up"
+				]
+			],
+			"crop": [
+				0,
+				23,
+				32,
+				41
+			]
+		},
+		"textures/ui/micro-quest-down.png": {
+			"tiles": [
+				[
+					"buttons/ui-microbutton-quest-down"
+				]
+			],
+			"crop": [
+				0,
+				23,
+				32,
+				41
+			]
+		},
+		"textures/ui/micro-socials-up.png": {
+			"tiles": [
+				[
+					"buttons/ui-microbutton-socials-up"
+				]
+			],
+			"crop": [
+				0,
+				23,
+				32,
+				41
+			]
+		},
+		"textures/ui/micro-socials-down.png": {
+			"tiles": [
+				[
+					"buttons/ui-microbutton-socials-down"
+				]
+			],
+			"crop": [
+				0,
+				23,
+				32,
+				41
+			]
+		},
+		"textures/ui/micro-mainmenu-up.png": {
+			"tiles": [
+				[
+					"buttons/ui-microbutton-mainmenu-up"
+				]
+			],
+			"crop": [
+				0,
+				23,
+				32,
+				41
+			]
+		},
+		"textures/ui/micro-mainmenu-down.png": {
+			"tiles": [
+				[
+					"buttons/ui-microbutton-mainmenu-down"
+				]
+			],
+			"crop": [
+				0,
+				23,
+				32,
+				41
+			]
+		},
+		"textures/ui/micro-help-up.png": {
+			"tiles": [
+				[
+					"buttons/ui-microbutton-help-up"
+				]
+			],
+			"crop": [
+				0,
+				23,
+				32,
+				41
+			]
+		},
+		"textures/ui/micro-help-down.png": {
+			"tiles": [
+				[
+					"buttons/ui-microbutton-help-down"
+				]
+			],
+			"crop": [
+				0,
+				23,
+				32,
+				41
+			]
+		},
+		"textures/ui/micro-talents-up.png": {
+			"tiles": [
+				[
+					"buttons/ui-microbutton-talents-up"
+				]
+			],
+			"crop": [
+				0,
+				23,
+				32,
+				41
+			]
+		},
+		"textures/ui/micro-talents-down.png": {
+			"tiles": [
+				[
+					"buttons/ui-microbutton-talents-down"
+				]
+			],
+			"crop": [
+				0,
+				23,
+				32,
+				41
+			]
+		},
+		"textures/ui/micro-world-up.png": {
+			"tiles": [
+				[
+					"buttons/ui-microbutton-world-up"
+				]
+			],
+			"crop": [
+				0,
+				23,
+				32,
+				41
+			]
+		},
+		"textures/ui/micro-world-down.png": {
+			"tiles": [
+				[
+					"buttons/ui-microbutton-world-down"
+				]
+			],
+			"crop": [
+				0,
+				23,
+				32,
+				41
+			]
+		},
+		"textures/ui/micro-highlight.png": {
+			"tiles": [
+				[
+					"buttons/ui-microbutton-hilight"
+				]
+			],
+			"crop": [
+				0,
+				23,
+				32,
+				41
+			]
+		}
+	},
+	"borders": {
+		"textures/frames/dialog-border.png": "dialogframe/ui-dialogbox-border",
+		"textures/frames/dialog-gold-border.png": "dialogframe/ui-dialogbox-gold-border",
+		"textures/frames/tooltip-border.png": "tooltips/ui-tooltip-border",
+		"textures/frames/glue-tooltip-border.png": "glues/common/glue-tooltip-border",
+		"textures/frames/textpanel-border.png": "glues/common/textpanel-border",
+		"textures/frames/toast-border.png": "friendsframe/ui-toast-border"
+	},
+	"backgrounds": {
+		"backgrounds/dalaran.jpg": "interface/glues/loadingscreens/camelot160/main/loadscreen_camelot_dalaran.blp",
+		"backgrounds/easternkingdom.jpg": "interface/glues/loadingscreens/camelot160/main/loadscreen_camelot_easternkingdom.blp",
+		"backgrounds/excavation.jpg": "interface/glues/loadingscreens/camelot160/main/loadscreen_camelot_excavation.blp",
+		"backgrounds/kalimdor.jpg": "interface/glues/loadingscreens/camelot160/main/loadscreen_camelot_kalimdor.blp",
+		"backgrounds/oldironforge.jpg": "interface/glues/loadingscreens/camelot160/main/loadscreen_camelot_oldironforge.blp",
+		"backgrounds/ruinsoflordaeron.jpg": "interface/glues/loadingscreens/camelot160/main/loadscreen_camelot_ruinsoflordaeron.blp",
+		"backgrounds/zephrasisle.jpg": "interface/glues/loadingscreens/camelot160/main/loadscreen_camelot_zephrasisle.blp"
+	}
+}
