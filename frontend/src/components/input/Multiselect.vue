@@ -790,9 +790,8 @@ function focus() {
 
 .search-result {
 	display: block;
-	white-space: nowrap;
-	text-overflow: ellipsis;
-	overflow: hidden;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
 }
 
 

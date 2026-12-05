@@ -570,7 +570,7 @@ defineExpose({
 }
 
 // The quest log line: one row, tags at the right edge. A title too long for the line wraps
-// on a phone, where the frame is narrow, and is cut with an ellipsis in the fixed desktop book.
+// onto a second one; it is never cut off.
 .task.is-quest-line {
 	flex-wrap: nowrap;
 	gap: 0 .4em;
@@ -597,9 +597,7 @@ defineExpose({
 		flex: 0 1 auto;
 		min-inline-size: 0;
 		margin-inline-end: auto;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere;
 	}
 
 	.quest-tag {
@@ -626,12 +624,6 @@ defineExpose({
 
 .quest-log.is-stacked .task.is-quest-line {
 	padding-block: .2em;
-
-	:deep(.task-glance-trigger) {
-		overflow: visible;
-		white-space: normal;
-		overflow-wrap: anywhere;
-	}
 }
 
 // On a phone the line stacks: the title with its tags, then the zone and the deadline in a

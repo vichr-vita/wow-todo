@@ -137,8 +137,6 @@ defineExpose({onKeyDown})
 
 .emoji-shortcode {
 	min-inline-size: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 }
 </style>

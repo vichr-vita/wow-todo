@@ -942,9 +942,7 @@ onBeforeUnmount(() => {
 .prefill-description-title {
 	flex: 1;
 	min-inline-size: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 }
 
 .prefill-description-remove {

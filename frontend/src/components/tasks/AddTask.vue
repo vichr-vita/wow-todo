@@ -341,7 +341,6 @@ defineExpose({
 // Adding this class when the textarea has no text prevents the textarea from wrapping the placeholder.
 .textarea-empty {
 	white-space: nowrap;
-	text-overflow: ellipsis;
 }
 
 .control .icon {

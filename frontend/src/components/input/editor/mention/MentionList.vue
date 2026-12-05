@@ -159,9 +159,7 @@ export default {
 
 .mention-name {
 	min-inline-size: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 }
 
 .mention-username {

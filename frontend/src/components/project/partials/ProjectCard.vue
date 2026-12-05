@@ -224,13 +224,13 @@ function openMenu(event: MouseEvent) {
 		}
 	}
 
+	// A long subtitle wraps under the name, like a two-line spell name in the spellbook.
 	.project-subtitle {
 		display: block;
 		max-inline-size: 100%;
-		overflow: hidden;
 		font-size: .8em;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		line-height: 1.15;
+		overflow-wrap: anywhere;
 	}
 }
 
@@ -279,20 +279,12 @@ function openMenu(event: MouseEvent) {
 	text-align: center;
 	text-wrap: balance;
 	pointer-events: none;
-	// Not text-shadow on the clamped text: the clamp would clip it.
 	filter: drop-shadow(0 0 2px #000000) drop-shadow(1px 1px 1px #000000);
 }
 
+// A long name wraps over as many lines as it needs; it is never cut off.
 .project-title-text {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	overflow-wrap: break-word;
-	padding-block-end: .25rem;
-	margin-block-end: -.25rem;
-
-	display: -webkit-box;
-	-webkit-line-clamp: 2;
-	-webkit-box-orient: vertical;
+	overflow-wrap: anywhere;
 }
 
 .list-icon {

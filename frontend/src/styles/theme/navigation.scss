@@ -146,9 +146,7 @@
         padding: .3rem .5rem .3rem .25rem;
 
         border-radius: 0;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        overflow: hidden;
+        overflow-wrap: anywhere;
         width: 100%;
 
         &:hover,

@@ -242,9 +242,10 @@ const childProjects = computed(() => {
 	}
 }
 
+// A long zone name wraps onto a second line instead of being cut off.
 .project-menu-title {
-	overflow: hidden;
-	text-overflow: ellipsis;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
 }
 
 @media (pointer: coarse) {

@@ -181,8 +181,9 @@
 							:src="'/wow/textures/questframe/ui-questlog-bookicon.png'"
 							alt=""
 						>
+						<!-- The quest's own name is the parchment heading; the bar names the frame. -->
 						<p class="quest-log__title is-detail">
-							{{ selectedTask?.title ?? $t('task.detail.title') }}
+							{{ $t('task.detail.title') }}
 						</p>
 						<button
 							v-if="stacked"

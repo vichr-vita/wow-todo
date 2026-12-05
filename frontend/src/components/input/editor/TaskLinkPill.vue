@@ -134,9 +134,7 @@ function onClick(e: MouseEvent) {
 	}
 
 	.task-link-pill__title {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere;
 	}
 
 	.task-link-pill__done {
