@@ -11,8 +11,8 @@
 			class="global-notification"
 			role="status"
 			aria-live="polite"
-			@start="startActionTimer"
-			@destroy="stopActionTimer"
+			@start="showLine"
+			@destroy="removeLine"
 		>
 			<template #body="{ item, close }">
 				<!-- FIXME: overlay whole notification with button and add event listener on that button instead -->
@@ -125,6 +125,35 @@ function stopActionTimer(item: NotificationItem) {
 	}
 }
 
+// Like the game's error and system text, one line prints in the band between the header
+// and the frames and fades out once. A newer line replaces it at once, so a stack never
+// grows over a frame's title bar.
+const shownIds = new Set<NotificationItem['id']>()
+
+function placeBelowHeader() {
+	const header = document.querySelector('.navbar')
+	if (header) {
+		document.documentElement.style.setProperty('--wow-system-text-top', `${header.getBoundingClientRect().bottom}px`)
+	} else {
+		document.documentElement.style.removeProperty('--wow-system-text-top')
+	}
+}
+
+function showLine(item: NotificationItem) {
+	placeBelowHeader()
+	for (const id of shownIds) {
+		document.querySelector(`.vue-notification-wrapper[data-id="${id}"]`)?.classList.add('is-replaced')
+		notify.close(id)
+	}
+	shownIds.add(item.id)
+	void startActionTimer(item)
+}
+
+function removeLine(item: NotificationItem) {
+	shownIds.delete(item.id)
+	stopActionTimer(item)
+}
+
 function releaseFocusHold(item: NotificationItem, event: FocusEvent) {
 	const toast = event.currentTarget as HTMLElement
 	if (!toast.contains(event.relatedTarget as Node | null)) {
@@ -150,33 +179,39 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
-// Feedback prints the way the game prints quest progress and errors: plain lines in the
-// upper middle of the screen, yellow for system messages and red for errors, with no box.
-// Each message is its own line and a new one appears at once, so two never overlap.
+// Feedback prints the way the game prints quest progress and errors: plain outlined text
+// with no box, yellow for system messages and red for errors, in the strip of empty
+// background between the header and the frames (see placeBelowHeader).
 .global-notification {
-	inset-block-start: 4.75rem !important;
+	inset-block-start: var(--wow-system-text-top, 4.75rem) !important;
 	pointer-events: none;
-
-	// A phone has no empty band above the frames, so the lines print where the game shows
-	// zone text: over the zone name.
-	@media screen and (max-width: $tablet) {
-		inset-block-start: 3.75rem !important;
-	}
 }
 
-// Each line sits on a black strip that hides whatever is behind it: the zone name on a
-// phone, the top of a frame when several lines stack on a desktop.
+// The line's own strip is black like the header above it: at the top of the page it is
+// the empty band itself, and on a scrolled page it reads as the header's lower edge, so
+// the text never prints over a quest row.
 .global-notification :deep(.vue-notification-wrapper) {
 	overflow: visible;
-	padding-block: .1rem;
 	background: #000000;
-	box-shadow: 0 .35rem .35rem #000000;
+}
+
+// A line fades out once when its time is up; a line replaced by a newer one goes at once.
+.global-notification :deep(.wow-system-text-leave-active) {
+	transition: opacity .8s ease-in !important;
+}
+
+.global-notification :deep(.wow-system-text-leave-to) {
+	opacity: 0;
+}
+
+.global-notification :deep(.is-replaced) {
+	display: none;
 }
 
 // The type classes repeat in the selector to outrank the library's fills.
 .vue-notification {
 	z-index: 9999;
-	margin: 0 .75rem .15rem;
+	margin: 0 .75rem;
 	padding: 0;
 	border: 0;
 	background: none;
@@ -217,6 +252,11 @@ onBeforeUnmount(() => {
 
 	&.warn .notification-content {
 		color: #ff8040;
+	}
+
+	// Smaller on a phone, so a message with a quest name still fits the band in one line.
+	@media screen and (max-width: $tablet) {
+		font-size: .9rem;
 	}
 }
 
