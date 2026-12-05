@@ -56,6 +56,11 @@ const emit = defineEmits<{
 	align-content: start;
 	min-block-size: var(--slot-size);
 
+	// The slot being edited rises above its neighbours, so its menu opens over them.
+	&:focus-within {
+		z-index: 5;
+	}
+
 	// The icon in its slot.
 	&::before {
 		content: '';

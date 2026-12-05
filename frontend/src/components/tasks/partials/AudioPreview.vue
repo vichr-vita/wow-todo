@@ -227,13 +227,13 @@ defineExpose({play})
 	}
 }
 
+// Printed in the surrounding text colour: ink on the parchment page.
 .audio-time {
 	flex: 0 0 auto;
-	color: var(--wow-white);
+	color: var(--text);
 	font-family: $wow-font;
 	font-size: .8em;
 	font-variant-numeric: tabular-nums;
-	text-shadow: 1px 1px 0 #000000;
 }
 
 .audio-play {
