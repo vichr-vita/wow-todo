@@ -44,8 +44,9 @@
 						:user="task.created_by"
 						:size="60"
 					/>
+					<!-- Like the game's quest frame, the bar names who gave the quest. -->
 					<p class="quest-frame__title">
-						{{ project ? getProjectTitle(project) : $t('task.detail.title') }}
+						{{ task.created_by ? getDisplayName(task.created_by) : $t('task.detail.title') }}
 					</p>
 					<BaseButton
 						class="quest-frame__close d-print-none"
@@ -120,15 +121,6 @@
 								/>
 							</div>
 
-							<!-- Reactions -->
-							<Reactions
-								:model-value="task.reactions"
-								entity-kind="tasks"
-								:entity-id="task.id"
-								class="details d-print-none"
-								:disabled="!canWrite"
-							/>
-
 							<!-- Attachments -->
 							<div
 								v-show="activeSections.attachments || hasAttachments"
@@ -187,13 +179,6 @@
 								</div>
 							</div>
 
-							<!-- Comments -->
-							<Comments
-								:can-write="canWrite"
-								:task-id="taskId"
-								:project-id="task.project_id"
-							/>
-
 							<!-- Marker element for scroll-to-bottom button visibility -->
 							<div
 								ref="contentBottomMarker"
@@ -239,7 +224,7 @@
 						alt=""
 					>
 					<p class="quest-frame__title">
-						{{ $t('project.list.details') }}
+						{{ $t('task.detail.title') }}
 					</p>
 					<BaseButton
 						class="quest-frame__close d-print-none"
@@ -289,6 +274,13 @@
 										@toggle="toggleSubscription"
 									/>
 									<DropdownItem
+										v-for="property in addableProperties"
+										:key="property"
+										@click="setFieldActive(property)"
+									>
+										{{ $t(`task.detail.actions.${property}`) }}
+									</DropdownItem>
+									<DropdownItem
 										icon="paperclip"
 										@click="openAttachments()"
 									>
@@ -332,7 +324,7 @@
 						>
 							<TaskPropertyRow
 								name="assignees"
-								icon="users"
+								art="inv_misc_grouplooking"
 								:label="$t('task.attributes.assignees')"
 								:is-set="isSet.assignees"
 								:can-write="canWrite"
@@ -352,7 +344,7 @@
 
 							<TaskPropertyRow
 								name="labels"
-								icon="tags"
+								art="inv_misc_note_02"
 								:label="$t('task.attributes.labels')"
 								:is-set="isSet.labels"
 								:can-write="canWrite"
@@ -371,7 +363,7 @@
 							<TaskPropertyRow
 								:ref="e => setFieldRef('priority', e)"
 								name="priority"
-								icon="exclamation-circle"
+								art="ability_warrior_challange"
 								:label="$t('task.attributes.priority')"
 								:is-set="isSet.priority"
 								:can-write="canWrite"
@@ -385,7 +377,7 @@
 
 							<TaskPropertyRow
 								name="percent-done"
-								icon="percent"
+								art="inv_misc_gear_01"
 								:label="$t('task.attributes.percentDone')"
 								:is-set="isSet.percentDone"
 								:can-write="canWrite"
@@ -399,7 +391,7 @@
 
 							<TaskPropertyRow
 								name="due-date"
-								icon="calendar"
+								art="inv_misc_pocketwatch_01"
 								:label="$t('task.detail.properties.dueDate')"
 								:is-set="isSet.dueDate"
 								:can-write="canWrite"
@@ -419,8 +411,9 @@
 							</TaskPropertyRow>
 
 							<TaskPropertyRow
+								v-if="shownProperties.startDate"
 								name="start-date"
-								icon="play"
+								art="ability_rogue_sprint"
 								:label="$t('task.detail.properties.startDate')"
 								:is-set="isSet.startDate"
 								:can-write="canWrite"
@@ -428,6 +421,7 @@
 								@remove="task.start_date = ''; saveTask()"
 							>
 								<Datepicker
+									ref="startDatePicker"
 									v-model="startDateInput"
 									aria-labelledby="task-property-start-date-label"
 									:choose-date-label="$t('task.detail.chooseStartDate')"
@@ -439,8 +433,9 @@
 							</TaskPropertyRow>
 
 							<TaskPropertyRow
+								v-if="shownProperties.endDate"
 								name="end-date"
-								icon="stop"
+								art="inv_misc_pocketwatch_02"
 								:label="$t('task.detail.properties.endDate')"
 								:is-set="isSet.endDate"
 								:can-write="canWrite"
@@ -448,6 +443,7 @@
 								@remove="task.end_date = ''; saveTask()"
 							>
 								<Datepicker
+									ref="endDatePicker"
 									v-model="endDateInput"
 									aria-labelledby="task-property-end-date-label"
 									:choose-date-label="$t('task.detail.chooseEndDate')"
@@ -459,8 +455,9 @@
 							</TaskPropertyRow>
 
 							<TaskPropertyRow
+								v-if="shownProperties.reminders"
 								name="reminders"
-								:icon="['far', 'clock']"
+								art="inv_misc_bell_01"
 								:label="$t('task.attributes.reminders')"
 								:is-set="isSet.reminders"
 								:can-write="canWrite"
@@ -475,8 +472,10 @@
 							</TaskPropertyRow>
 
 							<TaskPropertyRow
+								v-if="shownProperties.repeat"
+								:ref="e => setFieldRef('repeat', e)"
 								name="repeat"
-								icon="history"
+								art="inv_misc_rune_01"
 								:label="$t('task.attributes.repeat')"
 								:is-set="isSet.repeatAfter"
 								:can-write="canWrite"
@@ -509,8 +508,9 @@
 							</TaskPropertyRow>
 
 							<TaskPropertyRow
+								v-if="shownProperties.color"
 								name="color"
-								icon="fill-drip"
+								art="inv_misc_gem_variety_01"
 								:label="$t('task.attributes.color')"
 								:is-set="isSet.color"
 								:can-write="canWrite"
@@ -530,6 +530,22 @@
 								/>
 							</TaskPropertyRow>
 						</dl>
+
+						<!-- The quest's emotes, added from the chat frame's menu button. -->
+						<Reactions
+							:model-value="task.reactions"
+							entity-kind="tasks"
+							:entity-id="task.id"
+							class="details d-print-none"
+							:disabled="!canWrite"
+						/>
+
+						<!-- Comments, printed as the party's chat log. -->
+						<Comments
+							:can-write="canWrite"
+							:task-id="taskId"
+							:project-id="task.project_id"
+						/>
 
 						<!-- Created / Updated [by] -->
 						<CreatedUpdated :task="task" />
@@ -599,6 +615,7 @@ import BucketSelect from '@/components/tasks/partials/BucketSelect.vue'
 import Reactions from '@/components/input/Reactions.vue'
 
 import {getProjectTitle} from '@/helpers/getProjectTitle'
+import {getDisplayName} from '@/helpers/user'
 import {getDefaultProjectView, getProjectViewId} from '@/helpers/projectView'
 import {scrollIntoView} from '@/helpers/scrollIntoView'
 import {TASK_REPEAT_MODES} from '@/types/IRepeatMode'
@@ -883,11 +900,14 @@ type FieldType =
 	| 'attachments'
 	| 'color'
 	| 'dueDate'
+	| 'endDate'
 	| 'labels'
 	| 'moveProject'
 	| 'priority'
 	| 'relatedTasks'
 	| 'reminders'
+	| 'repeat'
+	| 'startDate'
 	| 'timeTracking'
 
 type SectionType = 'attachments' | 'moveProject' | 'relatedTasks' | 'timeTracking'
@@ -897,6 +917,19 @@ const activeSections: Record<SectionType, boolean> = reactive({
 	moveProject: false,
 	relatedTasks: false,
 	timeTracking: false,
+})
+
+// The attributes a quest only shows once it has them. The More menu adds one, and it then
+// stays in view until another quest is opened.
+const OPTIONAL_PROPERTIES = ['startDate', 'endDate', 'reminders', 'repeat', 'color'] as const
+type OptionalProperty = typeof OPTIONAL_PROPERTIES[number]
+
+const revealedProperties: Record<OptionalProperty, boolean> = reactive({
+	startDate: false,
+	endDate: false,
+	reminders: false,
+	repeat: false,
+	color: false,
 })
 
 // Only reveals sections: a save must not hide one the user just opened.
@@ -909,6 +942,9 @@ function revealSectionsWithData() {
 function resetSections() {
 	for (const section of Object.keys(activeSections) as SectionType[]) {
 		activeSections[section] = false
+	}
+	for (const property of OPTIONAL_PROPERTIES) {
+		revealedProperties[property] = false
 	}
 	repeatEditorOpen.value = false
 	revealSectionsWithData()
@@ -928,6 +964,14 @@ const isSet = computed(() => ({
 	color: Boolean(color.value),
 }))
 const hasAnyProperty = computed(() => Object.values(isSet.value).some(Boolean))
+const shownProperties = computed(() => ({
+	startDate: isSet.value.startDate || revealedProperties.startDate,
+	endDate: isSet.value.endDate || revealedProperties.endDate,
+	reminders: isSet.value.reminders || revealedProperties.reminders,
+	repeat: isSet.value.repeatAfter || revealedProperties.repeat,
+	color: isSet.value.color || revealedProperties.color,
+}))
+const addableProperties = computed(() => OPTIONAL_PROPERTIES.filter(property => !shownProperties.value[property]))
 
 const favoriteLabel = computed(() => task.value.is_favorite
 	? t('task.detail.actions.unfavorite')
@@ -985,15 +1029,22 @@ const activeFieldElements: { [id in FieldType]: HTMLElement | null } = reactive(
 	attachments: null,
 	color: null,
 	dueDate: null,
+	endDate: null,
 	labels: null,
 	moveProject: null,
 	priority: null,
 	relatedTasks: null,
 	reminders: null,
+	repeat: null,
+	startDate: null,
 	timeTracking: null,
 })
 
-const dueDatePicker = useTemplateRef<InstanceType<typeof Datepicker>>('dueDatePicker')
+const datepickers = {
+	dueDate: useTemplateRef<InstanceType<typeof Datepicker>>('dueDatePicker'),
+	startDate: useTemplateRef<InstanceType<typeof Datepicker>>('startDatePicker'),
+	endDate: useTemplateRef<InstanceType<typeof Datepicker>>('endDatePicker'),
+}
 
 function setFieldRef(name: FieldType, e: Element | ComponentPublicInstance | null) {
 	const element = e instanceof Element ? e : e?.$el
@@ -1006,8 +1057,14 @@ function setFieldActive(fieldName: FieldType) {
 	if (fieldName in activeSections) {
 		activeSections[fieldName as SectionType] = true
 	}
+	if (fieldName in revealedProperties) {
+		revealedProperties[fieldName as OptionalProperty] = true
+	}
+	if (fieldName === 'repeat') {
+		repeatEditorOpen.value = true
+	}
 	nextTick(() => {
-		const datepicker = fieldName === 'dueDate' ? dueDatePicker.value : null
+		const datepicker = fieldName in datepickers ? datepickers[fieldName as keyof typeof datepickers].value : null
 		const el: HTMLElement | null = datepicker?.$el ?? activeFieldElements[fieldName]
 
 		if (!el) {
@@ -1351,9 +1408,7 @@ function setRelatedTasksActive() {
 	font-size: var(--wow-font-size);
 	line-height: wow-px(20);
 	text-align: center;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	overflow-wrap: anywhere;
 }
 
 .quest-frame__close {
@@ -1389,9 +1444,8 @@ function setRelatedTasksActive() {
 	min-inline-size: 0;
 	margin: 0;
 	font-size: var(--wow-font-size);
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	line-height: 1.15;
+	overflow-wrap: anywhere;
 
 	a {
 		color: var(--wow-gold);
@@ -1651,9 +1705,21 @@ function setRelatedTasksActive() {
 	}
 }
 
+// The quest's attributes are the item buttons of a reward list, two to a row where the
+// page is wide enough. The party and the tags can run long, so they take a whole row.
 .property-list {
-	margin: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+	gap: wow-px(5) wow-px(6);
+	margin: 0 0 wow-px(8);
 	font-size: var(--wow-font-size);
+}
+
+.property-assignees,
+.property-labels,
+.property-reminders,
+.property-repeat.is-expanded {
+	grid-column: 1 / -1;
 }
 
 .property-empty,
@@ -1666,24 +1732,20 @@ function setRelatedTasksActive() {
 	align-items: center;
 	gap: .375rem;
 	flex: 1;
-	min-block-size: 2rem;
-	border-radius: $radius;
+	min-block-size: 1.5rem;
 	text-align: start;
 	color: var(--text);
-	transition: background-color $transition;
 
 	&:not(:disabled):hover {
-		background: var(--scheme-main);
+		color: var(--wow-gold);
 	}
 }
 
 .property-editor {
-	grid-column: 1 / -1;
-	padding: .25rem 0 .25rem .5rem;
-	border-inline-start: 2px solid var(--grey-200);
-	margin-block-start: .25rem;
+	grid-column: 2;
+	padding: .25rem wow-px(8) .5rem;
 
-	// Bulma addons don't shrink, which pushes the unit select out of the narrow sidebar.
+	// Bulma addons don't shrink, which pushes the unit select out of the narrow slot.
 	:deep(.field.has-addons) {
 		min-inline-size: 0;
 
@@ -1703,7 +1765,6 @@ function setRelatedTasksActive() {
 			flex: 1 1 5rem;
 			min-inline-size: 5rem;
 			inline-size: auto;
-			text-overflow: ellipsis;
 		}
 
 		:deep(.tag) {
@@ -1711,9 +1772,13 @@ function setRelatedTasksActive() {
 
 			> span {
 				min-inline-size: 0;
-				overflow: hidden;
-				text-overflow: ellipsis;
+				overflow-wrap: anywhere;
 			}
+		}
+
+		:deep(.input-wrapper) {
+			min-block-size: 1.5rem;
+			padding-block: 0;
 		}
 
 		:deep(.input-wrapper:not(:focus-within)) {
@@ -1740,19 +1805,17 @@ function setRelatedTasksActive() {
 
 		:deep(.show) {
 			color: var(--text);
-			transition: background-color $transition;
-			border-radius: $radius;
 			display: block;
 			inline-size: 100%;
-			min-block-size: 2rem;
+			min-block-size: 1.5rem;
 			text-align: start;
 
 			i {
-				color: var(--grey-600);
+				color: var(--wow-header);
 			}
 
 			&:hover:not(:disabled) {
-				background: var(--scheme-main);
+				color: var(--wow-gold);
 			}
 		}
 	}
@@ -1762,11 +1825,10 @@ function setRelatedTasksActive() {
 	.reminders :deep(.simple-button:not(.option-button)),
 	.property-value-button {
 		border: 1px solid transparent;
-		padding: calc(.25rem - 1px) calc(.5rem - 1px);
+		padding: 0 calc(.25rem - 1px);
 
 		&:not(:disabled):focus-visible {
 			border-color: var(--primary);
-			background: var(--scheme-main);
 		}
 	}
 
@@ -1780,8 +1842,7 @@ function setRelatedTasksActive() {
 
 	.color-picker-container {
 		justify-content: flex-start;
-		min-block-size: 2rem;
-		margin-block: .1rem;
+		min-block-size: 1.5rem;
 		padding-inline-start: .5rem;
 
 		:deep(.picker:has(:focus-visible)) {
@@ -1791,9 +1852,9 @@ function setRelatedTasksActive() {
 	}
 
 	.color-bubble {
-		inline-size: 1.25rem;
-		block-size: 1.25rem;
-		margin: calc(.375rem + .1rem) .5rem;
+		inline-size: 1.1rem;
+		block-size: 1.1rem;
+		margin: .2rem .5rem;
 	}
 }
 
@@ -1801,7 +1862,7 @@ function setRelatedTasksActive() {
 	.edit-assignees {
 		:deep(.input-wrapper) {
 			gap: .25rem .6rem;
-			padding: .25rem .5rem;
+			padding: 0 .5rem;
 		}
 
 		:deep(input) {
@@ -1811,13 +1872,33 @@ function setRelatedTasksActive() {
 
 	// Read-only list, without the Multiselect wrapper.
 	> .assignees-list {
-		min-block-size: 2rem;
+		min-block-size: 1.5rem;
 		padding-inline: calc(.5rem + 1px);
 	}
 }
 
-// At rest a property reads as a plain value, like a line of the character sheet;
-// its edit box and prompt appear on hover and focus.
+// A select's value reads as plain text, so the dropdown's arrow and its room go.
+// The dd belongs to the row component, hence :deep from the row's root.
+.property :deep(dd .select) {
+	inline-size: 100%;
+
+	&::after {
+		display: none;
+	}
+
+	select {
+		inline-size: 100%;
+		block-size: 1.5rem;
+		min-block-size: 0;
+		padding-block: 0;
+		padding-inline: .25rem;
+		line-height: 1.5rem;
+		white-space: nowrap;
+	}
+}
+
+// At rest a value reads as plain white text on its name plate; the edit box and its
+// prompt appear on hover and focus.
 .property > dd .multiselect :deep(.input-wrapper:not(:focus-within, :hover)),
 .property > :deep(dd .select select:not(:focus, :hover)) {
 	border-image-source: none;
@@ -1836,10 +1917,18 @@ function setRelatedTasksActive() {
 	}
 }
 
+// The quest's emotes sit between its attributes and the chat.
+.quest-frame__details .reactions {
+	margin-block-end: wow-px(4);
+	padding-block-end: 0;
+}
+
+// The log's first entries, in the small grey print of a chat timestamp.
 :deep(.created) {
-	margin-block-start: 1rem;
+	margin-block: .75rem 0;
 	font-size: .8125rem;
-	color: var(--grey-500);
+	line-height: 1.3;
+	color: var(--wow-gray);
 	text-align: start;
 }
 

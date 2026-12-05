@@ -15,63 +15,51 @@
 			>
 				<div class="editor-bubble__wrapper">
 					<BaseButton
-						v-tooltip="$t('input.editor.bold')"
-						:aria-label="$t('input.editor.bold')"
-						class="editor-bubble__button"
+						class="editor-bubble__button editor-bubble__button--text"
 						:class="{ 'is-active': editor.isActive('bold') }"
 						:aria-pressed="editor.isActive('bold')"
 						@click="() => editor?.chain().focus().toggleBold().run()"
 					>
-						<Icon :icon="['fas', 'bold']" />
+						{{ $t('input.editor.bold') }}
 					</BaseButton>
 					<BaseButton
-						v-tooltip="$t('input.editor.italic')"
-						:aria-label="$t('input.editor.italic')"
-						class="editor-bubble__button"
+						class="editor-bubble__button editor-bubble__button--text"
 						:class="{ 'is-active': editor.isActive('italic') }"
 						:aria-pressed="editor.isActive('italic')"
 						@click="() => editor?.chain().focus().toggleItalic().run()"
 					>
-						<Icon :icon="['fas', 'italic']" />
+						{{ $t('input.editor.italic') }}
 					</BaseButton>
 					<BaseButton
-						v-tooltip="$t('input.editor.underline')"
-						:aria-label="$t('input.editor.underline')"
-						class="editor-bubble__button"
+						class="editor-bubble__button editor-bubble__button--text"
 						:class="{ 'is-active': editor.isActive('underline') }"
 						:aria-pressed="editor.isActive('underline')"
 						@click="() => editor?.chain().focus().toggleUnderline().run()"
 					>
-						<Icon :icon="['fas', 'underline']" />
+						{{ $t('input.editor.underline') }}
 					</BaseButton>
 					<BaseButton
-						v-tooltip="$t('input.editor.strikethrough')"
-						:aria-label="$t('input.editor.strikethrough')"
-						class="editor-bubble__button"
+						class="editor-bubble__button editor-bubble__button--text"
 						:class="{ 'is-active': editor.isActive('strike') }"
 						:aria-pressed="editor.isActive('strike')"
 						@click="() => editor?.chain().focus().toggleStrike().run()"
 					>
-						<Icon :icon="['fas', 'strikethrough']" />
+						{{ $t('input.editor.strikethrough') }}
 					</BaseButton>
 					<BaseButton
-						v-tooltip="$t('input.editor.code')"
-						:aria-label="$t('input.editor.code')"
-						class="editor-bubble__button"
+						class="editor-bubble__button editor-bubble__button--text"
 						:class="{ 'is-active': editor.isActive('code') }"
 						:aria-pressed="editor.isActive('code')"
 						@click="() => editor?.chain().focus().toggleCode().run()"
 					>
-						<Icon :icon="['fas', 'code']" />
+						{{ $t('input.editor.code') }}
 					</BaseButton>
 					<BaseButton
-						v-tooltip="$t('input.editor.link')"
-						:aria-label="$t('input.editor.link')"
-						class="editor-bubble__button"
+						class="editor-bubble__button editor-bubble__button--text"
 						:class="{ 'is-active': editor.isActive('link') }"
 						@click="setLink"
 					>
-						<Icon :icon="['fas', 'link']" />
+						{{ $t('input.editor.link') }}
 					</BaseButton>
 				</div>
 			</BubbleMenu>
@@ -1123,11 +1111,14 @@ ul[data-type='taskList'] {
 	}
 }
 
-// The selection menu floats in a Classic tooltip box with gold icons.
+// The selection menu floats in a Classic tooltip box and names each style in gold words.
+// It stays narrower than the narrowest frame page it opens in, wrapping onto a second line.
 .editor-bubble__wrapper {
 	@include wow-tooltip;
 	background: rgba(10, 10, 22, .97) padding-box;
 	display: flex;
+	flex-wrap: wrap;
+	max-inline-size: min(21rem, calc(100vw - 7.5rem));
 }
 
 .editor-bubble__button {
@@ -1135,15 +1126,6 @@ ul[data-type='taskList'] {
 	background: transparent;
 	font-family: $wow-font;
 	text-shadow: 1px 1px 0 #000000;
-
-	svg {
-		box-sizing: border-box;
-		display: block;
-		inline-size: 2rem;
-		block-size: 2rem;
-		padding: .5rem;
-		margin: 0;
-	}
 
 	&:hover,
 	&.is-active {
@@ -1155,8 +1137,8 @@ ul[data-type='taskList'] {
 	}
 
 	&--text {
-		padding: .5rem .75rem;
-		font-size: .9rem;
+		padding: .35rem .45rem;
+		font-size: .8rem;
 		white-space: nowrap;
 	}
 }

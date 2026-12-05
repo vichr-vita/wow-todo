@@ -326,8 +326,20 @@ describe('TaskDetailView property sidebar', () => {
 		expect(wrapper.find('.sidebar-toolbar').exists()).toBe(false)
 	})
 
+	it('keeps an unset optional attribute out of the frame until it is added', async () => {
+		serve({repeat_after: 0, repeat_mode: 0, hex_color: ''})
+		const wrapper = await mountDetail()
+		expect(wrapper.find('.property-repeat').exists()).toBe(false)
+		expect(wrapper.find('.property-color').exists()).toBe(false)
+
+		document.body.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyC', key: 'c', bubbles: true}))
+		await flushPromises()
+
+		expect(wrapper.find('.property-color').exists()).toBe(true)
+		expect(wrapper.find('.property-repeat').exists()).toBe(false)
+	})
+
 	it.each([
-		[{repeat_after: 0, repeat_mode: 0}, 'misc.notSet'],
 		[{repeat_after: 172800, repeat_mode: 0}, 'task.repeat.summary.days:{"count":2}'],
 		[{repeat_after: 0, repeat_mode: 1}, 'task.repeat.monthly'],
 		[{repeat_after: 604800, repeat_mode: 2}, 'task.repeat.summary.fromCurrentDate:{"interval":"task.repeat.summary.weeks:{\\"count\\":1}"}'],

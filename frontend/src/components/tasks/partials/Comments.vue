@@ -1,4 +1,5 @@
-<!-- The comment thread under a quest, printed as lines of in-game chat on the parchment, with the new comment editor below. -->
+<!-- The comment thread of a quest, printed as the party's chat log on the dark page of the
+     quest frame, with the chat edit box for a new line below. -->
 <template>
 	<div
 		v-if="enabled"
@@ -34,7 +35,7 @@
 			>
 				<div class="media-content">
 					<div class="comment-info">
-						<strong class="comment-author">{{ getDisplayName(c.author) }}</strong>
+						<strong class="comment-author">[{{ getDisplayName(c.author) }}]:</strong>
 						<span
 							v-tooltip="formatDateLong(c.created)"
 							class="comment-date"
@@ -112,7 +113,7 @@
 
 			<div
 				v-if="canWrite"
-				class="media comment d-print-none"
+				class="media comment new-comment d-print-none"
 				:class="{'new-comment-top': commentSortOrder === 'desc'}"
 			>
 				<div class="media-content">
@@ -206,6 +207,7 @@ import {clearEditorDraft} from '@/helpers/editorDraftStorage'
 import {getDisplayName} from '@/helpers/user'
 import {useConfigStore} from '@/stores/config'
 import {useAuthStore} from '@/stores/auth'
+import {playSound} from '@/helpers/wowSound'
 import Reactions from '@/components/input/Reactions.vue'
 import {useCopyToClipboard} from '@/composables/useCopyToClipboard'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
@@ -392,6 +394,7 @@ async function addComment() {
 	const taskId = props.taskId
 	const text = newCommentText.value
 	creating.value = true
+	playSound('tell')
 	try {
 		await createMutation.mutateAsync({taskId, comment: text})
 		if (props.taskId !== taskId) return
@@ -496,17 +499,74 @@ function getCommentUrl(commentId: string) {
 </script>
 
 <style lang="scss" scoped>
-// Each comment reads like a chat line on the parchment: the speaker in gold, then the time
-// in faded ink, the text in ink below, and the replies as small text links.
+// Each comment is a line of party chat: the speaker in brackets and the text in the pale
+// blue of the party channel, the time in small grey print. The links that act on a line
+// (reply, edit, copy link) stay out of sight until the line is pointed at or focused.
+.comments-container {
+	--chat-party: #aaaaff;
+
+	scroll-margin-block-start: 4rem;
+	margin-block-start: wow-px(6);
+	padding-block-end: 0;
+	font-size: var(--wow-font-size);
+}
+
+.comments-container .comments-heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	column-gap: .5rem;
+	margin: 0 0 wow-px(4);
+	padding-block-end: wow-px(2);
+	border-block-end: 1px solid rgba(107, 100, 87, .6);
+	@include wow-text-gold;
+	font-family: $wow-font;
+	font-size: 1em;
+	font-weight: 400;
+}
+
+.comment-sort-button {
+	color: var(--wow-gray);
+	font-family: $wow-font;
+	font-size: .8em;
+	font-weight: normal;
+
+	&:hover,
+	&:focus-visible {
+		color: var(--wow-white);
+	}
+}
+
+.comments {
+	display: flex;
+	flex-direction: column;
+}
+
 .media {
 	display: flex;
 	align-items: flex-start;
 	text-align: inherit;
-	padding-block: .25rem;
+	padding-block: .15rem;
+}
 
-	& + .media {
-		margin-block-start: .35rem;
-	}
+.media.comment {
+	// The editor prints its text in --text.
+	--text: var(--chat-party);
+
+	scroll-margin-block-start: 4rem;
+	transition: background-color .3s ease-out;
+}
+
+.media.comment.comment-highlight {
+	background-color: rgba(255, 209, 0, .18);
+	transition: background-color .15s ease-in;
+}
+
+.media-content {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	text-align: inherit;
 }
 
 .comment-info {
@@ -517,71 +577,84 @@ function getCommentUrl(commentId: string) {
 }
 
 .comment-author {
-	@include wow-text-gold;
-
+	color: var(--chat-party);
 	font-family: $wow-font;
 	font-weight: normal;
+	text-shadow: 1px 1px 0 #000000;
 }
 
 .comment-date,
 .comment-permalink,
 .comment-status {
-	color: var(--text-muted);
-	font-size: .75rem;
+	color: var(--wow-gray);
+	font-size: .8em;
 	line-height: 1.2;
 }
 
 .comment-permalink:hover,
 .comment-permalink:focus-visible {
-	color: var(--link);
+	color: var(--wow-white);
 }
 
-.media-content {
-	flex: 1 1 auto;
-	min-inline-size: 0;
-	text-align: inherit;
+.comment :deep(.tiptap__editor) {
+	color: var(--text);
+	text-shadow: 1px 1px 0 #000000;
 }
 
-.comments-heading {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	justify-content: space-between;
-	column-gap: .5rem;
+.comment :deep(.tiptap__editor-actions) {
+	margin-block: 0;
+	font-size: .8em;
 }
 
-.comment-sort-button {
-	color: var(--text-muted);
-	font-family: $wow-font;
-	font-size: .75rem;
-	font-weight: normal;
+@media (hover: hover) {
+	.comment-permalink,
+	.comment :deep(.tiptap__editor-actions) {
+		opacity: 0;
+		transition: opacity $transition;
+	}
 
-	&:hover,
-	&:focus-visible {
-		color: var(--link);
+	.comment:hover,
+	.comment:focus-within {
+		.comment-permalink,
+		:deep(.tiptap__editor-actions) {
+			opacity: 1;
+		}
 	}
 }
 
-.comments {
-	display: flex;
-	flex-direction: column;
+// The chat edit box: a thin rounded border around a black field, the Send button under it.
+.media.comment.new-comment {
+	--text: var(--wow-white);
+
+	margin-block-start: wow-px(6);
+
+	:deep(.tiptap__wrapper) {
+		@include wow-tooltip;
+		padding: wow-px(2) wow-px(6);
+	}
+
+	// A chat line is short; the box grows with what is typed.
+	:deep(.tiptap__editor.tiptap__editor-is-edit-enabled) {
+		min-block-size: 3.5rem;
+	}
+
+	// Send sits on the Font button's line, at the other end of the edit box.
+	.form {
+		position: relative;
+	}
+
+	.field {
+		margin-block-end: 0;
+	}
+
+	.field:last-child {
+		position: absolute;
+		inset-block-end: 0;
+		inset-inline-end: 0;
+	}
 }
 
 .new-comment-top {
 	order: -1;
-}
-
-.comments-container {
-	scroll-margin-block-start: 4rem;
-}
-
-.media.comment {
-	scroll-margin-block-start: 4rem;
-	transition: background-color .3s ease-out;
-}
-
-.media.comment.comment-highlight {
-	background-color: rgba(255, 209, 0, .18);
-	transition: background-color .15s ease-in;
 }
 </style>

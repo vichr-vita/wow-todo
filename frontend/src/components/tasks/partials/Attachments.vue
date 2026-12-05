@@ -236,6 +236,7 @@ import {useI18n} from 'vue-i18n'
 import FilePreview from '@/components/tasks/partials/FilePreview.vue'
 import ImageLightbox from '@/components/misc/ImageLightbox.vue'
 import AudioPreview from '@/components/tasks/partials/AudioPreview.vue'
+import {playSound} from '@/helpers/wowSound'
 
 type AudioPreviewInstance = InstanceType<typeof AudioPreview>
 
@@ -434,6 +435,9 @@ async function uploadFilesToTask(files: File[] | FileList) {
 	if (loading.value) {
 		return
 	}
+
+	// The item lands in the bag: called from the file picker and from a drop on the page.
+	playSound('drop')
 
 	const taskId = props.task.id!
 	const batch = Array.from(files)
