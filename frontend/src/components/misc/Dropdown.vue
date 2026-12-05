@@ -15,6 +15,7 @@
 				class="dropdown-trigger wow-menu-button"
 				:aria-label="triggerLabel"
 				:aria-expanded="open"
+				:data-sound="open ? 'menu-close' : 'menu-open'"
 				@click="toggleOpen"
 			>
 				<Icon
