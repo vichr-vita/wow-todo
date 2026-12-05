@@ -364,8 +364,8 @@ const adminPanelEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEA
 }
 
 .menu-button {
-	margin-inline-end: auto;
-	align-self: stretch;
+	margin-inline: .35rem auto;
+	align-self: center;
 	flex: 0 0 auto;
 }
 

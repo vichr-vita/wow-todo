@@ -22,6 +22,7 @@
 			<BaseButton
 				:to="{ name: 'project.index', params: { projectId: project.id} }"
 				class="list-menu-link"
+				data-sound="quest-log-open"
 				:class="{'router-link-exact-active': currentProject?.id === project.id}"
 			>
 				<span

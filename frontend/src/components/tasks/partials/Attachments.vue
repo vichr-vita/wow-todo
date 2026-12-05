@@ -1008,11 +1008,6 @@ defineExpose({openFilePicker})
 		font-size: 5rem;
 		block-size: auto;
 		text-shadow: var(--shadow-md);
-		animation: bounce 2s infinite;
-
-		@media (prefers-reduced-motion: reduce) {
-			animation: none;
-		}
 	}
 
 	.hint {
@@ -1024,32 +1019,6 @@ defineExpose({openFilePicker})
 		color: $white; // Should always be white because of the background, regardless of the theme
 		inline-size: 100%;
 		max-inline-size: 300px;
-	}
-}
-
-@keyframes bounce {
-	0%,
-	20%,
-	53%,
-	80%,
-	100% {
-		animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
-		transform: translate3d(0, 0, 0);
-	}
-
-	40%,
-	43% {
-		animation-timing-function: cubic-bezier(0.755, 0.05, 0.855, 0.06);
-		transform: translate3d(0, -30px, 0);
-	}
-
-	70% {
-		animation-timing-function: cubic-bezier(0.755, 0.05, 0.855, 0.06);
-		transform: translate3d(0, -15px, 0);
-	}
-
-	90% {
-		transform: translate3d(0, -4px, 0);
 	}
 }
 

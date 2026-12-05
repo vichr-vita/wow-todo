@@ -4,6 +4,7 @@
 			v-show="menuActive"
 			:aria-label="$t('navigation.closeSidebar')"
 			class="menu-hide-button d-print-none"
+			data-sound="quest-log-close"
 			@click="baseStore.setMenuActive(false)"
 		>
 			<Icon icon="times" />
@@ -159,27 +160,31 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
+// The red close box of a Classic frame, at the corner of the open zone list.
 .menu-hide-button {
 	position: fixed;
-	inset-block-start: 0.5rem;
-	inset-inline-end: 0.5rem;
+	inset-block-start: 0.75rem;
+	inset-inline-end: 0.75rem;
 	z-index: 31;
-	inline-size: 3rem;
-	block-size: 3rem;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	font-size: 1.5rem;
-	color: var(--wow-gold);
-	line-height: 1;
+	inline-size: wow-px(30);
+	block-size: wow-px(28);
+	background: url('#{$wow-textures}/ui/close-up.png') center / 100% 100% no-repeat;
 
-	@media screen and (min-width: $tablet) {
+	&:active {
+		background-image: url('#{$wow-textures}/ui/close-down.png');
+	}
+
+	:deep(svg) {
 		display: none;
 	}
 
-	&:hover,
-	&:focus {
-		color: var(--wow-white);
+	@at-root .no-wow-assets & :deep(svg) {
+		display: block;
+		color: var(--wow-gold);
+	}
+
+	@media screen and (min-width: $tablet) {
+		display: none;
 	}
 }
 

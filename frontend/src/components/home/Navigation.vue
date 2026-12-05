@@ -11,6 +11,7 @@
 			>
 				<RouterLink
 					:to="{name: 'home'}"
+					data-sound="tab"
 					class="logo"
 					:aria-label="$t('navigation.home')"
 				>
@@ -24,6 +25,7 @@
 						<RouterLink
 							v-shortcut="SHORTCUTS.navigation.overview"
 							:to="{ name: 'home'}"
+							data-sound="tab"
 						>
 							<span class="menu-item-icon icon">
 								<Icon icon="calendar" />
@@ -35,6 +37,7 @@
 						<RouterLink
 							v-shortcut="SHORTCUTS.navigation.upcoming"
 							:to="{ name: 'tasks.range'}"
+							data-sound="tab"
 						>
 							<span class="menu-item-icon icon">
 								<Icon :icon="['far', 'calendar-alt']" />
@@ -46,6 +49,7 @@
 						<RouterLink
 							v-shortcut="SHORTCUTS.navigation.projects"
 							:to="{ name: 'projects.index'}"
+							data-sound="tab"
 						>
 							<span class="menu-item-icon icon">
 								<Icon icon="layer-group" />
@@ -57,6 +61,7 @@
 						<RouterLink
 							v-shortcut="SHORTCUTS.navigation.labels"
 							:to="{ name: 'labels.index'}"
+							data-sound="tab"
 						>
 							<span class="menu-item-icon icon">
 								<Icon icon="tags" />
@@ -68,6 +73,7 @@
 						<RouterLink
 							v-shortcut="SHORTCUTS.navigation.teams"
 							:to="{ name: 'teams.index'}"
+							data-sound="tab"
 						>
 							<span class="menu-item-icon icon">
 								<Icon icon="users" />
@@ -76,7 +82,10 @@
 						</RouterLink>
 					</li>
 					<li v-if="timeTrackingEnabled">
-						<RouterLink :to="{ name: 'time-tracking'}">
+						<RouterLink
+							:to="{ name: 'time-tracking'}"
+							data-sound="tab"
+						>
 							<span class="menu-item-icon icon">
 								<Icon :icon="['far', 'clock']" />
 							</span>
@@ -86,6 +95,7 @@
 					<li>
 						<RouterLink
 							:to="{ name: 'trash'}"
+							data-sound="tab"
 							:class="{'router-link-exact-active': $route.name === 'trash.tasks' || $route.name === 'trash.projects'}"
 						>
 							<span class="menu-item-icon icon">

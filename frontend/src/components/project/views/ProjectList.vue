@@ -20,10 +20,11 @@
 		</template>
 
 		<template #default>
-			<div
-				ref="stage"
-				class="quest-log-stage"
-			>
+			<div class="quest-log-stage">
+				<div
+					ref="ruler"
+					class="quest-log-ruler"
+				/>
 				<div
 					class="quest-log loader-container"
 					:class="{'is-loading': showLoading, 'is-stacked': stacked}"
@@ -353,10 +354,9 @@ function focusNewTaskInput() {
 	addTaskRef.value?.focusTaskInput()
 }
 
-// A new quest: the accept sound, and the newest one opens on the parchment.
+// The newest accepted quest opens on the parchment.
 function handleTasksAdded(created: ITask[]) {
 	baseStore.setHasTasks(true)
-	playSound('quest-accept')
 	const newest = created[created.length - 1]
 	if (newest) {
 		selectedTaskId.value = newest.id
@@ -374,9 +374,10 @@ const FRAME_HEIGHT = 442
 const STACK_BELOW = 700
 const MAX_SCALE = 1.4
 
-const stage = ref<HTMLElement | null>(null)
-const {width: stageWidth} = useElementSize(stage)
-const {top: stageTop} = useElementBounding(stage)
+// Measured on an empty ruler: its size never depends on the frame it sizes.
+const ruler = ref<HTMLElement | null>(null)
+const {width: stageWidth} = useElementSize(ruler)
+const {top: stageTop} = useElementBounding(ruler)
 const {y: scrollY} = useWindowScroll()
 const {height: windowHeight} = useWindowSize()
 
@@ -613,6 +614,10 @@ onBeforeUnmount(() => {
 
 .quest-log-stage {
 	padding-block-end: 1rem;
+}
+
+.quest-log-ruler {
+	block-size: 0;
 }
 
 .quest-log {

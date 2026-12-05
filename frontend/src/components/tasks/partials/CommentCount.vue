@@ -60,7 +60,6 @@ const tooltip = computed(() => t('task.attributes.comment', props.task.comment_c
 			background-color: var(--primary);
 			border-radius: 50%;
 			margin-inline-start: 0.125rem;
-			animation: pulse 2s infinite;
 		}
 	}
 }

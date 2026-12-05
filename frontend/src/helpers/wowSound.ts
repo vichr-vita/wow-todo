@@ -57,6 +57,8 @@ export function playSound(name: WowSound) {
 }
 
 // Plays the sound named by the closest data-sound attribute of a clicked element.
+// It listens in the capture phase, so a sound bound to the element's state
+// (`open ? 'menu-close' : 'menu-open'`) is read before the click handler changes that state.
 export function setupSoundAttributes() {
 	document.addEventListener('click', event => {
 		const element = event.target instanceof Element
@@ -65,5 +67,5 @@ export function setupSoundAttributes() {
 		if (element?.dataset.sound) {
 			playSound(element.dataset.sound as WowSound)
 		}
-	})
+	}, {capture: true})
 }

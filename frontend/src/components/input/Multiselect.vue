@@ -736,11 +736,6 @@ function focus() {
 	&:focus-within {
 		box-shadow: 0 0 0 1px rgba(255, 209, 0, .55);
 	}
-
-	// doesn't seem to be used. maybe inside the slot?
-	.loader {
-		margin: 0 .5rem;
-	}
 }
 
 // The result list drops down as a tooltip box, like the game's drop-down menus.

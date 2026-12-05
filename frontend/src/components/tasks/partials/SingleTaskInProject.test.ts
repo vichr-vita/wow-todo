@@ -12,7 +12,7 @@ const sdk = vi.hoisted(() => ({
 
 vi.mock('@/client/generated', () => sdk)
 vi.mock('@/message', () => ({error: vi.fn(), success: vi.fn()}))
-vi.mock('@/helpers/playPop', () => ({playPopSound: vi.fn()}))
+vi.mock('@/helpers/wowSound', () => ({playSound: vi.fn()}))
 vi.mock('@/composables/useProjects', () => ({useProjects: () => ({projects: {}})}))
 vi.mock('@/composables/useCurrentProject', () => ({useCurrentProject: () => ({currentProject: {value: null}})}))
 vi.mock('vue-i18n', async importOriginal => ({

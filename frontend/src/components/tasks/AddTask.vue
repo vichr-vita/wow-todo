@@ -74,6 +74,7 @@ import {parseSubtasksViaIndention, type TaskWithParent} from '@/helpers/parseSub
 import {getLabelsFromPrefix} from '@/modules/quickAddMagic'
 import {runWrites} from '@/helpers/runWrites'
 import {error} from '@/message'
+import {playSound} from '@/helpers/wowSound'
 
 import {useAuthStore} from '@/stores/auth'
 import {useConfigStore} from '@/stores/config'
@@ -227,6 +228,7 @@ async function addTask() {
 
 		assertClientRequestContext(context)
 		if (allCreated.length > 0) {
+			playSound('quest-accept')
 			emit('tasksAdded', allCreated)
 		}
 

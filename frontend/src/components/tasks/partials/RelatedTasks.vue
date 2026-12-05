@@ -209,7 +209,7 @@ import {error, success} from '@/message'
 import {useQuickAddTask} from '@/composables/useQuickAddTask'
 import {useProjects} from '@/composables/useProjects'
 import {useAuthStore} from '@/stores/auth'
-import {playPopSound} from '@/helpers/playPop'
+import {playSound} from '@/helpers/wowSound'
 
 const props = withDefaults(defineProps<{
 	taskId: number,
@@ -370,12 +370,11 @@ async function createAndRelateTask(title: string) {
 }
 
 async function toggleTaskDone(task: ITask) {
-	await updateTask.mutateAsync({...task, id: task.id!})
-	
 	if (task.done) {
-		playPopSound()
+		playSound('quest-complete')
 	}
-	
+	await updateTask.mutateAsync({...task, id: task.id!})
+
 	success({message: t('task.detail.updateSuccess')})
 }
 </script>
