@@ -24,7 +24,7 @@
 			<div class="datepicker-popup__summary">
 				<span>{{ modelValue === null ? $t('input.datepicker.noDate') : formatDate(modelValue, summaryFormat) }}</span>
 			</div>
-			<!-- On mobile the sheet header carries Clear. -->
+			<!-- On a phone the popup's header carries Clear. -->
 			<XButton
 				v-if="!isMobile"
 				variant="secondary"
@@ -61,7 +61,7 @@ const props = withDefaults(defineProps<{
 	showShortcuts?: boolean,
 	minDate?: Date | null,
 	confirmDisabled?: boolean,
-	// Printed on the header plate; the mobile sheet has its own title bar instead.
+	// Printed on the header plate; the phone popup has its own plate instead.
 	title?: string,
 }>(), {
 	showShortcuts: true,
@@ -89,7 +89,7 @@ function confirm() {
 
 <style lang="scss" scoped>
 // The picker is a Classic dialog: the dark stone box of StaticPopup with its title on the
-// stone header plate. In the mobile sheet the sheet is the frame.
+// stone header plate. On a phone the popup around it is that frame.
 .datepicker-popup {
 	position: relative;
 	@include wow-dialog;
@@ -121,9 +121,7 @@ function confirm() {
 	font-size: var(--wow-font-size);
 	line-height: 1.2;
 	@include wow-text-gold;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	overflow-wrap: anywhere;
 
 	.bottom-sheet & {
 		display: none;
@@ -136,13 +134,7 @@ function confirm() {
 	gap: .5rem;
 	padding: .5rem .75rem;
 	border-block-start: 1px solid rgba(107, 100, 87, .6);
-
-	.bottom-sheet & {
-		flex-direction: column;
-		align-items: stretch;
-		gap: .5rem;
-		padding-block-end: 1rem;
-	}
+	flex-wrap: wrap;
 }
 
 .datepicker-popup__summary {
@@ -151,17 +143,9 @@ function confirm() {
 	gap: .5rem;
 	flex: 1;
 	min-inline-size: 0;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	flex-wrap: wrap;
 	font-size: .9rem;
 	@include wow-text-highlight;
 	font-variant-numeric: tabular-nums;
-}
-
-.datepicker__close-button {
-	.bottom-sheet & {
-		min-block-size: 44px;
-	}
 }
 </style>

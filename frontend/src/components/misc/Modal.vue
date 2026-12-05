@@ -21,7 +21,6 @@
 					v-if="isSheet"
 					class="bottom-sheet__panel"
 				>
-					<div class="bottom-sheet__handle" />
 					<div
 						v-if="title || $slots['header-action']"
 						class="bottom-sheet__header"
@@ -460,18 +459,21 @@ $modal-width: 1024px;
 	}
 }
 
+// The phone form of a popup: the same Classic dialog box as on a desktop, centred on the
+// screen with its title on the stone header plate. (The class names predate the skin, when
+// this was a sheet at the bottom edge.)
 // No scrim element: the dialog itself paints it, so the container's mousedown-outside is the scrim tap.
 .bottom-sheet {
-	background: hsla(0, 0%, 4%, .4);
+	background: hsla(0, 0%, 4%, .6);
 
 	.modal-container {
 		display: flex;
 		flex-direction: column;
-		justify-content: flex-end;
+		justify-content: center;
 		// html owns the page scroll, so body overflow alone does not lock it — contain the chain instead.
 		overflow: hidden;
 		overscroll-behavior: contain;
-		padding: 0;
+		padding: .5rem;
 	}
 }
 
@@ -479,38 +481,51 @@ $modal-width: 1024px;
 	display: flex;
 	flex-direction: column;
 	inline-size: 100%;
-	overflow-x: hidden;
-	max-block-size: 92dvh;
+	max-block-size: calc(100dvh - 1rem - env(safe-area-inset-bottom));
 	@include wow-dialog;
 	color: var(--text);
-	padding-block-end: env(safe-area-inset-bottom);
 }
 
-.bottom-sheet__handle {
-	inline-size: 2.5rem;
-	block-size: 5px;
-	margin: .5rem auto 0;
-	background: var(--wow-metal);
-	flex-shrink: 0;
-}
-
+// The title plate in the middle, the header button (Clear) at the right edge beside it.
 .bottom-sheet__header {
-	display: flex;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 	align-items: center;
-	justify-content: space-between;
-	padding: .5rem 1rem .75rem;
+	gap: .25rem;
+	padding: 0 .5rem .35rem;
 	flex-shrink: 0;
 
 	:deep(.bottom-sheet__header-action) {
-		color: var(--wow-gold);
+		grid-column: 3;
+		justify-self: end;
+		min-block-size: var(--wow-button-height);
+		padding: 0 .35rem;
+		border-style: solid;
+		border-color: transparent;
+		border-width: wow-px(6) wow-px(10) wow-px(7);
+		@include wow-button-texture('up');
+		@include wow-text-gold;
 		font-family: $wow-font;
+		font-size: var(--wow-font-size);
+		line-height: 1;
+
+		&:active {
+			@include wow-button-texture('down');
+		}
 	}
 }
 
 .bottom-sheet__title {
+	grid-column: 2;
+	min-inline-size: wow-px(150);
+	padding: wow-px(9) wow-px(22) wow-px(8);
+	background: url('#{$wow-textures}/ui/dialog-header.png') center / 100% 100% no-repeat;
 	@include wow-text-gold;
 	font-family: $wow-font;
-	font-size: 1.1rem;
+	font-size: var(--wow-font-size);
+	line-height: 1.2;
+	text-align: center;
+	overflow-wrap: anywhere;
 }
 
 .bottom-sheet__body {
