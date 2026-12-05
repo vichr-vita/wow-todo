@@ -88,6 +88,7 @@ import {
 	faUnlink,
 	faParagraph,
 	faTable,
+	faVolumeHigh,
 	faX, faArrowTurnDown, faListCheck, faXmark, faXmarksLines, faFont, faRulerHorizontal, faUnderline,
 	faChevronUp,
 	faUmbrellaBeach,
@@ -204,6 +205,7 @@ library.add(faTrashAlt)
 library.add(faUser)
 library.add(faUserEdit)
 library.add(faUsers)
+library.add(faVolumeHigh)
 library.add(faArrowDownShortWide)
 library.add(faArrowUpFromBracket)
 library.add(faArrowUpShortWide)
