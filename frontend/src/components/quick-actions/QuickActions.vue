@@ -135,6 +135,15 @@
 						</BaseButton>
 					</div>
 				</div>
+				<!-- Like the auction house's empty browse list. The live region above
+				     already announces it, so screen readers skip this copy. -->
+				<p
+					v-if="showNoResults"
+					class="no-results"
+					aria-hidden="true"
+				>
+					{{ $t('quickActions.noResults') }}
+				</p>
 			</div>
 		</div>
 	</Modal>
@@ -809,6 +818,7 @@ function reset() {
 }
 
 const resultCount = computed(() => results.value.reduce((total, group) => total + group.items.length, 0))
+const showNoResults = computed(() => query.value.trim() !== '' && resultCount.value === 0 && !taskQuery.isFetching.value)
 
 // Announce the result count to assistive technology, debounced so it doesn't
 // fire on every keystroke while the user is still typing.
@@ -976,6 +986,12 @@ onBeforeUnmount(() => {
 	padding: wow-px(2) wow-px(4);
 	@include wow-text-gold;
 	font-size: var(--wow-font-size);
+}
+
+.no-results {
+	margin: wow-px(10) 0 wow-px(4);
+	@include wow-text-gold;
+	text-align: center;
 }
 
 .result-items {

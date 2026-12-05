@@ -1680,6 +1680,7 @@
     "createProject": "Create a zone",
     "removePrefillDescription": "Remove the description",
     "results": "No results | {count} result | {count} results",
+    "noResults": "No quests found.",
     "resultTypes": {
       "command": "Command",
       "task": "Quest",
