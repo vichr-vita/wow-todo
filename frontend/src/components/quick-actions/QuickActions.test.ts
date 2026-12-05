@@ -99,6 +99,20 @@ describe('QuickActions', () => {
 		expect(useBaseStore().quickActionsActive).toBe(false)
 	})
 
+	it('finds no quests for a tag prefix that matches no tag', async () => {
+		const {wrapper, errors} = await mountQuickActions(null)
+		sdk.tasksList.mockClear()
+
+		const input = wrapper.get('input.input')
+		await input.setValue('*silver')
+		await input.trigger('keyup', {key: 'r'})
+		await new Promise(resolve => setTimeout(resolve, 200))
+		await flushPromises()
+
+		expect(errors).toEqual([])
+		expect(sdk.tasksList).not.toHaveBeenCalled()
+	})
+
 	it('opens the new task command with a prefill', async () => {
 		const {wrapper, errors} = await mountQuickActions(null, {title: 'Page', url: 'https://example.com', description: ''})
 

@@ -549,12 +549,12 @@ function searchTasks() {
 
 	const {text, project: projectName, labels} = parsedQuery.value
 
-	let filter = ''
+	const filters: string[] = []
 
 	if (projectName !== null) {
 		const project = projectList.findProjectByExactname(projectName)
 		if (project !== null) {
-			filter += ' project = ' + project.id
+			filters.push('project = ' + project.id)
 		}
 	}
 
@@ -562,10 +562,14 @@ function searchTasks() {
 		const labelIds = getLabelsByExactTitles(labels)
 			.map(label => label.id)
 			.filter((id): id is number => typeof id === 'number')
-		if (labelIds.length > 0) {
-			filter += 'labels in ' + labelIds.join(', ')
+		// No tag by that name means no quest carries it; an empty filter would list every quest.
+		if (labelIds.length === 0) {
+			taskSearchParams.value = null
+			return
 		}
+		filters.push('labels in ' + labelIds.join(', '))
 	}
+	const filter = filters.join(' && ')
 
 	const params: Partial<TaskFilterParams> = {
 		q: text,
