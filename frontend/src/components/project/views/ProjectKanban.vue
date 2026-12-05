@@ -185,6 +185,8 @@
 										v-bind="DRAG_OPTIONS"
 										:handle="taskDragHandle"
 										:delay="isTouchDevice ? 300 : 1000"
+										:force-fallback="isTouchDevice"
+										:scroll="!isTouchDevice"
 										:model-value="bucket.tasks"
 										:group="{name: 'tasks', put: shouldAcceptDrop(bucket) && !dragBucket}"
 										:disabled="!canWrite"
@@ -193,6 +195,8 @@
 										:item-key="(task: TaskResponse) => `bucket${bucket.id}-task${task.id}`"
 										:component-data="getTaskDraggableTaskComponentData(bucket)"
 										@update:modelValue="(tasks) => updateTasks(bucket.id, tasks)"
+										@choose="handleTaskChoose"
+										@unchoose="touchDragAutoScroll.stop()"
 										@start="handleTaskDragStart"
 										@end="updateTaskPosition"
 									>
@@ -346,6 +350,7 @@ import {PERMISSIONS as Permissions} from '@/constants/permissions'
 import {useQuickAddTask} from '@/composables/useQuickAddTask'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import {useTaskDragState} from '@/composables/useTaskDragState'
+import {useTouchDragAutoScroll} from '@/composables/useTouchDragAutoScroll'
 import {useAuthStore} from '@/stores/auth'
 
 import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
@@ -390,6 +395,7 @@ const DRAG_OPTIONS = {
 	delayOnTouchOnly: true,
 	delay: 1000,
 	// With native drag sortable leaves the board to the browser's auto-scroll: Chrome's edge zone is ~20px, Firefox has none.
+	// Touch drags use forceFallback and useTouchDragAutoScroll instead (set per list).
 	forceAutoScrollFallback: true,
 	scrollSensitivity: 100,
 } as const
@@ -880,8 +886,22 @@ function handleBucketDragStart() {
 	playSound('pickup')
 }
 
+// On a touch screen the long press lifts the card before the finger moves, so the pickup
+// sounds then and the page starts scrolling at the screen edges; with a mouse a press may
+// still turn out to be a click.
+const touchDragAutoScroll = useTouchDragAutoScroll()
+
+function handleTaskChoose() {
+	if (isTouchDevice.value) {
+		playSound('pickup')
+		touchDragAutoScroll.start()
+	}
+}
+
 function handleTaskDragStart(e: SortableEvent) {
-	playSound('pickup')
+	if (!isTouchDevice.value) {
+		playSound('pickup')
+	}
 	const taskId = Number(e.item.dataset.taskId)
 	const bucketIndex = Number(e.from.dataset.bucketIndex)
 	const bucket = buckets.value[bucketIndex]
