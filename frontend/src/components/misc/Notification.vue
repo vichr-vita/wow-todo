@@ -158,20 +158,19 @@ onBeforeUnmount(() => {
 	pointer-events: none;
 
 	// A phone has no empty band above the frames, so the lines print where the game shows
-	// zone text: over the zone name, on a black strip that hides whatever is behind them.
+	// zone text: over the zone name.
 	@media screen and (max-width: $tablet) {
 		inset-block-start: 3.75rem !important;
 	}
 }
 
+// Each line sits on a black strip that hides whatever is behind it: the zone name on a
+// phone, the top of a frame when several lines stack on a desktop.
 .global-notification :deep(.vue-notification-wrapper) {
 	overflow: visible;
-
-	@media screen and (max-width: $tablet) {
-		padding-block: .1rem;
-		background: #000000;
-		box-shadow: 0 .35rem .35rem #000000;
-	}
+	padding-block: .1rem;
+	background: #000000;
+	box-shadow: 0 .35rem .35rem #000000;
 }
 
 // The type classes repeat in the selector to outrank the library's fills.
