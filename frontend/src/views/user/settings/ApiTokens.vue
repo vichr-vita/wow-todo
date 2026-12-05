@@ -120,7 +120,6 @@ function onTokenCreated(token: IApiToken) {
 			<BaseButton :href="apiDocsUrl">
 				{{ $t('user.settings.apiTokens.apiDocs') }}
 			</BaseButton>
-			.
 		</p>
 
 		<div
@@ -215,7 +214,6 @@ function onTokenCreated(token: IApiToken) {
 
 		<XButton
 			v-else
-			icon="plus"
 			class="mbe-4"
 			:loading="isFetching || deleteMutation.isPending.value"
 			@click="() => showCreateForm = true"

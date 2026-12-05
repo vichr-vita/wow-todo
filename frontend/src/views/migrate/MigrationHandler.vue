@@ -1,6 +1,5 @@
 <template>
-	<div class="content">
-		<h1>{{ $t('migrate.titleService', {name: migrator.name}) }}</h1>
+	<Card :title="$t('migrate.titleService', {name: migrator.name})">
 		<p>{{ $t('migrate.descriptionDo') }}</p>
 
 		<template v-if="!migrationRunning && previousMigrationFinishedAt === null">
@@ -68,7 +67,7 @@
 				<div class="migration-in-progress">
 					<img
 						:alt="migrator.name"
-						:src="migrator.icon"
+						:src="MIGRATION_KIND_ICONS[migrator.kind]"
 						class="logo"
 					>
 					<span
@@ -124,7 +123,7 @@
 				{{ $t('home.goToOverview') }}
 			</XButton>
 		</div>
-	</div>
+	</Card>
 </template>
 
 <script lang="ts">
@@ -151,8 +150,9 @@ import {computed, nextTick, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
 
-import Logo from '@/assets/logo.svg?component'
+import Logo from '@/components/home/Logo.vue'
 import Message from '@/components/misc/Message.vue'
+import Card from '@/components/misc/Card.vue'
 import MigrationCredentialsForm, {type MigrationCredentials} from './MigrationCredentialsForm.vue'
 
 import {useQuery} from '@tanstack/vue-query'
@@ -163,7 +163,7 @@ import {isRequestContextAbort} from '@/client/requestContext'
 import {formatDateLong} from '@/helpers/time/formatDate'
 import {parseDateOrNull} from '@/helpers/parseDateOrNull'
 
-import {MIGRATORS, isMigratorOfKind, type Migrator} from './migrators'
+import {MIGRATORS, MIGRATION_KIND_ICONS, isMigratorOfKind, type Migrator} from './migrators'
 import {useTitle} from '@/composables/useTitle'
 import {useMigrationStore} from '@/stores/migration'
 import {getErrorText} from '@/message'

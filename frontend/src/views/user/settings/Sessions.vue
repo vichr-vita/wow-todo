@@ -33,6 +33,17 @@ const deleteMutation = useDeleteSessionMutation()
 const showDeleteModal = ref(false)
 const sessionToDelete = ref<Session | null>(null)
 
+// A browser user agent read as "Browser on System", the way a roster names a character.
+// Anything else (an API client, a script) is shown as sent.
+function deviceName(info = '') {
+	const browser = [['Edg/', 'Edge'], ['Firefox/', 'Firefox'], ['Chrome/', 'Chrome'], ['Safari/', 'Safari']]
+		.find(([token]) => info.includes(token))?.[1]
+	const system = [['Windows', 'Windows'], ['Android', 'Android'], ['iPhone', 'iOS'], ['iPad', 'iOS'], ['Mac OS X', 'macOS'], ['Linux', 'Linux']]
+		.find(([token]) => info.includes(token))?.[1]
+	if (!browser) return info
+	return system ? t('user.settings.sessions.deviceName', {browser, system}) : browser
+}
+
 function confirmDelete(session: Session) {
 	sessionToDelete.value = session
 	showDeleteModal.value = true
@@ -82,8 +93,11 @@ async function deleteSession() {
 						v-for="session in sessions"
 						:key="session.id"
 					>
-						<td :data-label="$t('user.settings.sessions.deviceInfo')">
-							{{ session.device_info }}
+						<td
+							:data-label="$t('user.settings.sessions.deviceInfo')"
+							:title="session.device_info"
+						>
+							{{ deviceName(session.device_info) }}
 							<span
 								v-if="session.id === authStore.currentSessionId"
 								class="current-session mis-2"

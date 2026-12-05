@@ -19,7 +19,10 @@
 			>
 				<slot />
 			</Message>
-			<XButton @click="emit('close')">
+			<XButton
+				data-sound="button"
+				@click="emit('close')"
+			>
 				{{ $t('misc.okay') }}
 			</XButton>
 		</div>

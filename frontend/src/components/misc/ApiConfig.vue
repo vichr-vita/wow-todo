@@ -12,7 +12,6 @@
 						v-model="apiUrl"
 						v-focus
 						class="input"
-						:placeholder="$t('apiConfig.urlPlaceholder')"
 						required
 						type="url"
 						@keyup.enter="setApiUrl"
@@ -42,12 +41,13 @@
 					class="url"
 				>{{ apiDomain }}</span>
 			</i18n-t>
-			<ButtonLink
+			<XButton
+				variant="secondary"
 				class="api-config__change-button"
 				@click="() => (configureApi = true)"
 			>
 				{{ $t('apiConfig.change') }}
-			</ButtonLink>
+			</XButton>
 		</div>
 
 		<Message
@@ -69,7 +69,6 @@ import {checkAndSetApiUrl} from '@/helpers/checkAndSetApiUrl'
 import {success} from '@/message'
 
 import Message from '@/components/misc/Message.vue'
-import ButtonLink from '@/components/misc/ButtonLink.vue'
 
 const props = withDefaults(defineProps<{
 	configureOpen?: boolean
@@ -126,27 +125,25 @@ async function setApiUrl() {
 </script>
 
 <style lang="scss" scoped>
-// Shown like the version text in the corner of the login screen: small gold print.
+// The realm in gold and white print, with a red glue button to change it below,
+// like the game's realm list button in the corner of the glue screens.
 .api-config {
 	@include wow-text-gold;
 }
 
 .api-url-info {
 	display: flex;
-	flex-wrap: wrap;
-	gap: 0 .75rem;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: wow-px(4);
+	text-shadow: 1px 1px 0 #000000;
+
+	@media screen and (max-width: $tablet - 1) {
+		align-items: center;
+	}
 }
 
 .url {
 	color: var(--wow-white);
-}
-
-.api-config__change-button {
-	color: var(--wow-gold);
-	text-decoration: underline;
-
-	&:hover {
-		color: var(--wow-white);
-	}
 }
 </style>

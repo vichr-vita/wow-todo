@@ -1,10 +1,12 @@
+<!-- A password edit box with a small Show/Hide text toggle at its right end.
+The login screens and the settings use it for every password field. -->
 <template>
 	<div class="password-field">
 		<input
 			:id="id"
 			class="input"
 			name="password"
-			:placeholder="placeholder ?? $t('user.auth.passwordPlaceholder')"
+			:placeholder="placeholder"
 			:value="password"
 			:autofocus="autofocus || undefined"
 			required
@@ -18,12 +20,12 @@
 			@input="handleInput"
 		>
 		<BaseButton
-			v-tooltip="passwordFieldType === 'password' ? $t('user.auth.showPassword') : $t('user.auth.hidePassword')"
 			class="password-field-type-toggle"
 			:aria-label="passwordFieldType === 'password' ? $t('user.auth.showPassword') : $t('user.auth.hidePassword')"
+			data-sound="click"
 			@click="togglePasswordFieldType"
 		>
-			<Icon :icon="passwordFieldType === 'password' ? 'eye' : 'eye-slash'" />
+			{{ passwordFieldType === 'password' ? $t('user.auth.passwordShow') : $t('user.auth.passwordHide') }}
 		</BaseButton>
 	</div>
 	<p
@@ -102,16 +104,28 @@ function handleSubmit(e: Event) {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .password-field {
 	position: relative;
+
+	.input {
+		padding-inline-end: 3.5rem;
+	}
 }
 
+// Small gold print inside the box's right end, white under the pointer, like a text button in the game.
 .password-field-type-toggle {
 	position: absolute;
-	color: var(--grey-400);
 	inset-block-start: 50%;
-	inset-inline-end: 1rem;
+	inset-inline-end: wow-px(10);
 	transform: translateY(-50%);
+	@include wow-text-gold;
+	font-size: .8rem;
+	text-shadow: 1px 1px 0 #000000;
+
+	&:hover,
+	&:focus-visible {
+		color: var(--wow-white);
+	}
 }
 </style>

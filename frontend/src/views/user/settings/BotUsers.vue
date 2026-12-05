@@ -153,7 +153,9 @@ async function deleteToken(token: ApiToken) {
 		class="content loader-container"
 		:class="{'is-loading': isPlaceholderData}"
 	>
-		<h2>{{ $t('user.settings.bots.title') }}</h2>
+		<h2 class="bots-title">
+			{{ $t('user.settings.bots.title') }}
+		</h2>
 		<p>{{ $t('user.settings.bots.description') }}</p>
 
 		<div
@@ -192,7 +194,6 @@ async function deleteToken(token: ApiToken) {
 		</div>
 		<XButton
 			v-else
-			icon="plus"
 			class="mbe-4"
 			@click="showCreateForm = true"
 		>
@@ -207,7 +208,6 @@ async function deleteToken(token: ApiToken) {
 			<div class="bot-header">
 				<strong>{{ bot.username }}</strong>
 				<template v-if="editingName[bot.id]">
-					<span class="bot-name-edit">—</span>
 					<input
 						v-model="nameDraft[bot.id]"
 						v-focus
@@ -237,7 +237,6 @@ async function deleteToken(token: ApiToken) {
 					>{{ $t('project.share.links.noName') }}</span>
 					<XButton
 						variant="tertiary"
-						icon="pencil-alt"
 						@click="startEditName(bot)"
 					>
 						{{ $t('menu.edit') }}
@@ -330,7 +329,6 @@ async function deleteToken(token: ApiToken) {
 				/>
 				<XButton
 					v-else
-					icon="plus"
 					class="mbe-4"
 					@click="showTokenForm[bot.id] = true"
 				>
@@ -364,11 +362,19 @@ async function deleteToken(token: ApiToken) {
 </template>
 
 <style lang="scss" scoped>
+// The panel title, sized like the other categories' section titles.
+.bots-title {
+	@include wow-text-gold;
+	font-family: $wow-font;
+	font-size: 1.15rem;
+	font-weight: 400;
+	margin-block-end: wow-px(4);
+}
+
+// Each bot is a roster entry, divided from the next by a faint rule.
 .bot-card {
-	padding: 1rem;
-	margin-block-start: 1rem;
-	border: 1px solid var(--grey-200);
-	border-radius: 4px;
+	padding-block: wow-px(8);
+	border-block-start: 1px solid rgba(107, 100, 87, .35);
 }
 
 .bot-header {
@@ -383,14 +389,13 @@ async function deleteToken(token: ApiToken) {
 }
 
 .no-name {
-	font-style: italic;
-	color: var(--grey-500);
+	color: var(--wow-gray);
 }
 
 .status {
 	margin-inline-start: auto;
 	font-size: .85rem;
-	color: var(--grey-600);
+	color: var(--wow-gray);
 }
 
 .bot-actions {
@@ -400,15 +405,18 @@ async function deleteToken(token: ApiToken) {
 }
 
 .tokens {
-	margin-block-start: 1rem;
-	padding-block-start: 1rem;
-	border-block-start: 1px solid var(--grey-200);
+	margin-block-start: wow-px(6);
 }
 
+// Name fields stacked, the Create button at the bottom right like a frame's Okay.
 .create-form {
 	display: flex;
 	flex-direction: column;
 	gap: .5rem;
 	margin-block-end: 1rem;
+
+	> .button {
+		align-self: flex-end;
+	}
 }
 </style>

@@ -10,12 +10,11 @@
 		>
 			<template #addon>
 				<XButton
-					v-tooltip="$t('misc.copy')"
 					:shadow="false"
-					icon="paste"
-					:aria-label="$t('misc.copy')"
 					@click="copy(feedUrl)"
-				/>
+				>
+					{{ $t('user.settings.copy') }}
+				</XButton>
 			</template>
 		</FormField>
 

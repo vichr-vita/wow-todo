@@ -34,7 +34,6 @@
 				id="newEmail"
 				v-model="emailUpdate.new_email"
 				:label="$t('user.settings.updateEmailNew')"
-				:placeholder="$t('user.auth.emailPlaceholder')"
 				type="email"
 				name="email"
 				autocomplete="email"

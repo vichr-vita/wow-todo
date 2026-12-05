@@ -30,7 +30,6 @@
 				v-focus
 				:label="$t('user.auth.email')"
 				name="email"
-				:placeholder="$t('user.auth.emailPlaceholder')"
 				required
 				type="email"
 				autocomplete="email"

@@ -1,6 +1,8 @@
 <template>
-	<div class="content csv-migration">
-		<h1>{{ $t('migrate.titleService', {name: 'CSV'}) }}</h1>
+	<Card
+		:title="$t('migrate.titleService', {name: 'CSV'})"
+		class="csv-migration"
+	>
 		<p>{{ $t('migrate.csv.description') }}</p>
 
 		<Message
@@ -43,7 +45,7 @@
 			</div>
 
 			<!-- Parsing Options -->
-			<div class="parsing-options card">
+			<div class="parsing-options">
 				<h3>{{ $t('migrate.csv.parsingOptions') }}</h3>
 				<div class="options-grid">
 					<div class="option-group">
@@ -97,7 +99,7 @@
 			</div>
 
 			<!-- Column Mappings -->
-			<div class="column-mappings card">
+			<div class="column-mappings">
 				<h3>{{ $t('migrate.csv.mapColumns') }}</h3>
 				<div class="mappings-grid">
 					<div
@@ -135,7 +137,7 @@
 			<!-- Preview -->
 			<div
 				v-if="previewResult"
-				class="preview-section card"
+				class="preview-section"
 			>
 				<h3>{{ $t('migrate.csv.preview') }}</h3>
 				<p>{{ $t('migrate.csv.previewDescription', {count: previewResult.total_rows}) }}</p>
@@ -200,13 +202,14 @@
 				{{ $t('home.goToOverview') }}
 			</XButton>
 		</div>
-	</div>
+	</Card>
 </template>
 
 <script setup lang="ts">
 import {computed, nextTick, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 
+import Card from '@/components/misc/Card.vue'
 import Message from '@/components/misc/Message.vue'
 import SingleTaskInProject from '@/components/tasks/partials/SingleTaskInProject.vue'
 import {createTaskDraft} from '@/helpers/task'
@@ -391,19 +394,6 @@ function resetToUpload() {
 </script>
 
 <style lang="scss" scoped>
-.csv-migration {
-	max-inline-size: 900px;
-	margin: 0 auto;
-}
-
-.card {
-	background: var(--white);
-	border-radius: var(--border-radius);
-	padding: 1.5rem;
-	margin-block-end: 1.5rem;
-	box-shadow: var(--shadow-sm);
-}
-
 .mapping-header {
 	margin-block-end: 1.5rem;
 
@@ -451,9 +441,8 @@ function resetToUpload() {
 	grid-template-columns: 1fr 1fr;
 	gap: 1rem;
 	align-items: center;
-	padding: 0.75rem;
-	background: var(--grey-100);
-	border-radius: var(--border-radius);
+	padding-block: wow-px(4);
+	border-block-end: 1px solid rgba(107, 100, 87, .35);
 
 	@media (width <= 600px) {
 		grid-template-columns: 1fr;
@@ -467,7 +456,7 @@ function resetToUpload() {
 
 	.preview-value {
 		font-size: 0.85rem;
-		color: var(--grey-500);
+		color: var(--wow-gray);
 	}
 }
 

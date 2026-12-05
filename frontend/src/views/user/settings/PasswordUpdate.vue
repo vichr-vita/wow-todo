@@ -12,7 +12,6 @@
 				>{{ $t('user.settings.newPassword') }}</label>
 				<Password
 					v-model="passwordUpdate.new_password"
-					:validate-initially="true"
 					@submit="updatePassword"
 				/>
 			</div>

@@ -40,7 +40,6 @@
 				v-focus
 				:label="$t('user.auth.totpTitle')"
 				autocomplete="one-time-code"
-				:placeholder="$t('user.auth.totpPlaceholder')"
 				required
 				type="text"
 				inputmode="numeric"

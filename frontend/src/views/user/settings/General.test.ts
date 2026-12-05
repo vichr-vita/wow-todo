@@ -129,7 +129,7 @@ describe('General user settings', () => {
 		await flushPromises()
 
 		expect((nameInput.element as HTMLInputElement).value).toBe('Newer')
-		expect(wrapper?.find('.sticky-save button').exists()).toBe(true)
+		expect(wrapper?.find('.options-save button').exists()).toBe(true)
 	})
 
 	it('sends only what changed since the last save', async () => {
@@ -155,7 +155,7 @@ describe('General user settings', () => {
 
 		expect(sdk.patchUserSettingsRead).toHaveBeenCalledOnce()
 		expect((nameInput.element as HTMLInputElement).value).toBe('Old')
-		expect(wrapper?.find('.sticky-save button').exists()).toBe(true)
+		expect(wrapper?.find('.options-save button').exists()).toBe(true)
 	})
 })
 

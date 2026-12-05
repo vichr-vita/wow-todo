@@ -98,10 +98,10 @@ async function deleteToken() {
 				<template #addon>
 					<XButton
 						:shadow="false"
-						icon="paste"
-						:aria-label="t('misc.copy')"
 						@click="copy(endpoint)"
-					/>
+					>
+						{{ t('user.settings.copy') }}
+					</XButton>
 				</template>
 			</FormField>
 			<template v-if="newToken">
@@ -192,7 +192,6 @@ async function deleteToken() {
 				/>
 				<XButton
 					v-else
-					icon="plus"
 					@click="showCreateForm = true"
 				>
 					{{ t('user.settings.apiTokens.createAToken') }}

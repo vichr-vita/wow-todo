@@ -152,7 +152,6 @@ async function unlink() {
 			<XButton
 				v-for="provider in unlinkedProviders"
 				:key="provider.key"
-				icon="link"
 				@click="redirectToProvider(provider, {linking: true})"
 			>
 				{{ $t('user.settings.linkedAccounts.link', {provider: provider.name}) }}

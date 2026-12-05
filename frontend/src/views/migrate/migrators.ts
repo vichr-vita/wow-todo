@@ -1,18 +1,16 @@
 import type {MigrationKind, MigrationProvider} from '@/client/queries/migration'
-import todoistIcon from './icons/todoist.svg?url'
-import trelloIcon from './icons/trello.svg?url'
-import microsoftTodoIcon from './icons/microsoft-todo.svg?url'
-import vikunjaFileIcon from './icons/vikunja-file.png?url'
-import tickTickIcon from './icons/ticktick.svg?url'
-import wekanIcon from './icons/wekan.png?url'
-import csvIcon from './icons/csv.svg?url'
-import kaneoIcon from './icons/kaneo.svg?url'
-import plankaIcon from './icons/planka.png?url'
 
 interface MigratorBase {
 	id: MigrationProvider
 	name: string
-	icon: string
+}
+
+// Classic item icons stand in for the services' brand logos, one per way of importing.
+export const MIGRATION_KIND_ICONS: Record<MigrationKind, string> = {
+	file: '/wow/textures/icons/inv_crate_01.png',
+	oauth: '/wow/textures/icons/inv_misc_key_03.png',
+	credentials: '/wow/textures/icons/inv_scroll_03.png',
+	csv: '/wow/textures/icons/inv_misc_note_01.png',
 }
 
 export type Migrator =
@@ -24,49 +22,41 @@ export const MIGRATORS = {
 		id: 'todoist',
 		name: 'Todoist',
 		kind: 'oauth',
-		icon: todoistIcon as string,
 	},
 	trello: {
 		id: 'trello',
 		name: 'Trello',
 		kind: 'oauth',
-		icon: trelloIcon as string,
 	},
 	'microsoft-todo': {
 		id: 'microsoft-todo',
 		name: 'Microsoft Todo',
 		kind: 'oauth',
-		icon: microsoftTodoIcon as string,
 	},
 	'vikunja-file': {
 		id: 'vikunja-file',
 		name: 'Vikunja Export',
 		kind: 'file',
-		icon: vikunjaFileIcon,
 	},
 	ticktick: {
 		id: 'ticktick',
 		name: 'TickTick',
 		kind: 'file',
-		icon: tickTickIcon as string,
 	},
 	wekan: {
 		id: 'wekan',
 		name: 'WeKan ®',
 		kind: 'file',
-		icon: wekanIcon,
 	},
 	csv: {
 		id: 'csv',
 		name: 'CSV',
 		kind: 'csv',
-		icon: csvIcon as string,
 	},
 	kaneo: {
 		id: 'kaneo',
 		name: 'Kaneo',
 		kind: 'credentials',
-		icon: kaneoIcon as string,
 		defaultUrl: 'https://cloud.kaneo.app',
 		tokenOnly: true,
 	},
@@ -74,7 +64,6 @@ export const MIGRATORS = {
 		id: 'planka',
 		name: 'Planka',
 		kind: 'credentials',
-		icon: plankaIcon,
 	},
 } as const satisfies Record<MigrationProvider, Migrator>
 

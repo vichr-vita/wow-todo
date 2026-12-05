@@ -26,9 +26,8 @@
 				id="username"
 				ref="usernameRef"
 				v-focus
-				:label="$t('user.auth.usernameEmail')"
+				:label="$t('user.auth.username')"
 				name="username"
-				:placeholder="$t('user.auth.usernamePlaceholder')"
 				required
 				type="text"
 				autocomplete="username"
@@ -40,7 +39,7 @@
 				<label
 					class="label"
 					for="password"
-				>{{ $t('user.auth.password') }}</label>
+				>{{ $t('user.auth.accountPassword') }}</label>
 				<Password
 					v-model="password"
 					:validate-initially="validatePasswordInitially"
@@ -55,7 +54,6 @@
 				v-focus
 				:label="$t('user.auth.totpTitle')"
 				autocomplete="one-time-code"
-				:placeholder="$t('user.auth.totpPlaceholder')"
 				required
 				type="text"
 				inputmode="numeric"

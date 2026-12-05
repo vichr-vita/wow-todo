@@ -281,24 +281,30 @@
 		</div>
 	</Card>
 
-	<!-- The Okay and Cancel buttons along the bottom of the options frame. -->
-	<div class="sticky-save">
-		<XButton
-			variant="secondary"
-			:disabled="!isDirty || saving"
-			@click="discardChanges"
-		>
-			{{ $t('misc.cancel') }}
-		</XButton>
-		<XButton
-			v-cy="'saveGeneralSettings'"
-			:disabled="!isDirty"
-			:loading="saving"
-			@click="updateSettings()"
-		>
-			{{ $t('misc.okay') }}
-		</XButton>
-	</div>
+	<!-- The Okay and Cancel buttons, moved into the bottom edge of the options frame. -->
+	<Teleport
+		defer
+		:to="optionsButtons"
+		:disabled="!optionsButtons"
+	>
+		<div class="options-save">
+			<XButton
+				variant="secondary"
+				:disabled="!isDirty || saving"
+				@click="discardChanges"
+			>
+				{{ $t('misc.cancel') }}
+			</XButton>
+			<XButton
+				v-cy="'saveGeneralSettings'"
+				:disabled="!isDirty"
+				:loading="saving"
+				@click="updateSettings()"
+			>
+				{{ $t('misc.okay') }}
+			</XButton>
+		</div>
+	</Teleport>
 </template>
 
 
@@ -308,7 +314,7 @@ import {
 	diffUserSettings,
 	type UserSettingsEdits,
 } from '@/client/queries/account'
-import {computed, ref, type DeepReadonly, type Ref} from 'vue'
+import {computed, inject, ref, type DeepReadonly, type Ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import isEqual from 'fast-deep-equal'
 
@@ -320,6 +326,7 @@ import FormField from '@/components/input/FormField.vue'
 import FormInput from '@/components/input/FormInput.vue'
 import FormSelect from '@/components/input/FormSelect.vue'
 import FormCheckbox from '@/components/input/FormCheckbox.vue'
+import {OPTIONS_BUTTONS_TARGET} from '@/components/misc/SideNavShell.vue'
 
 import {SUPPORTED_LOCALES} from '@/i18n'
 import {useQuery} from '@tanstack/vue-query'
@@ -355,6 +362,8 @@ const emit = defineEmits<{
 }>()
 
 defineOptions({name: 'UserSettingsGeneralForm'})
+
+const optionsButtons = inject(OPTIONS_BUTTONS_TARGET, null)
 
 const isDesktop = isDesktopApp()
 
@@ -550,15 +559,11 @@ defineExpose({
 	grid-template-columns: 1fr;
 }
 
-.sticky-save {
-	position: sticky;
-	inset-block-end: 0;
-	z-index: 2;
+.options-save {
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: flex-end;
 	gap: wow-px(6);
-	padding: wow-px(8) 0 wow-px(4);
-	background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, .9) 35%);
+	padding-block-start: wow-px(8);
 }
 </style>

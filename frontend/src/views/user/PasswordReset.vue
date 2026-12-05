@@ -28,7 +28,7 @@
 				<label
 					class="label"
 					for="password"
-				>{{ $t('user.auth.password') }}</label>
+				>{{ $t('user.settings.newPassword') }}</label>
 				<Password
 					v-model="credentials.password"
 					@submit="resetPassword"

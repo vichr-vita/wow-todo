@@ -30,13 +30,18 @@
 			</h1>
 			<slot />
 		</main>
+		<!-- Version text bottom left, copyright line centred, realm button bottom right. -->
 		<footer class="glue-footer">
+			<BaseButton
+				class="glue-version"
+				:href="`${POWERED_BY}&utm_medium=login`"
+				target="_blank"
+			>
+				{{ $t('misc.poweredBy') }}
+			</BaseButton>
+			<Legal class="glue-legal" />
 			<div class="glue-realm">
 				<ApiConfig v-if="shouldShowApiConfig" />
-			</div>
-			<div class="glue-legal">
-				{{ $t('misc.poweredBy') }}
-				<Legal />
 			</div>
 		</footer>
 	</div>
@@ -48,12 +53,14 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
 import Logo from '@/components/home/Logo.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
 import Legal from '@/components/misc/Legal.vue'
 import ApiConfig from '@/components/misc/ApiConfig.vue'
 
 import { useTitle } from '@/composables/useTitle'
 import { useConfigStore } from '@/stores/config'
 import { isDesktopApp } from '@/helpers/desktopAuth'
+import { POWERED_BY } from '@/urls'
 
 const props = withDefaults(
 	defineProps<{
@@ -126,9 +133,10 @@ $painting-aspect: 2.7;
 .backdrop-zephras { --painting: url('/wow/backgrounds/zephrasisle.jpg'); }
 .backdrop-excavation { --painting: url('/wow/backgrounds/excavation.jpg'); }
 
-// The logo art carries wide transparent margins, so the box is larger than the emblem.
+// The logo sits in the top left corner, fully on screen, as on the game's login screen.
 .logo {
-	inline-size: wow-px(300);
+	inline-size: wow-px(230);
+	max-inline-size: 100%;
 	align-self: flex-start;
 	filter: drop-shadow(0 0 wow-px(8) rgba(0, 0, 0, .8));
 
@@ -138,13 +146,13 @@ $painting-aspect: 2.7;
 
 	@media screen and (min-width: $tablet) {
 		position: absolute;
-		inset-block-start: 0;
-		inset-inline-start: wow-px(-30);
+		inset-block-start: wow-px(6);
+		inset-inline-start: wow-px(14);
 	}
 
 	@media screen and (max-width: $tablet - 1) {
 		align-self: center;
-		inline-size: wow-px(220);
+		inline-size: wow-px(190);
 	}
 }
 
@@ -205,45 +213,44 @@ $painting-aspect: 2.7;
 
 .glue-footer {
 	inline-size: 100%;
-	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-end;
-	gap: .25rem 1rem;
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: end;
+	gap: wow-px(6) 1rem;
 	font-size: .85rem;
-	@include wow-text-gold;
 }
 
-// Realm text in the left corner like the game's version line, the credits centred.
-.glue-footer > * {
-	flex: 1 1 0;
+// The client's version line: small grey print in the bottom left corner.
+.glue-version {
+	justify-self: start;
+	color: var(--wow-gray);
+	font-size: .75rem;
+	text-shadow: 1px 1px 0 #000000;
+
+	&:hover,
+	&:focus-visible {
+		color: var(--wow-white);
+	}
 }
 
-.glue-legal {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: 0 .75rem;
-	text-align: center;
-}
-
-.glue-footer::after {
-	content: '';
-	flex: 1 1 0;
+.glue-realm {
+	justify-self: end;
 }
 
 @media screen and (max-width: $tablet - 1) {
 	.glue-footer {
-		flex-direction: column;
-		align-items: center;
+		grid-template-columns: minmax(0, 1fr);
+		justify-items: center;
 		text-align: center;
-
-		&::after {
-			display: none;
-		}
 	}
 
-	.glue-realm :deep(.api-url-info) {
-		justify-content: center;
+	.glue-realm {
+		grid-row: 1;
+		justify-self: center;
+	}
+
+	.glue-version {
+		justify-self: center;
 	}
 }
 
