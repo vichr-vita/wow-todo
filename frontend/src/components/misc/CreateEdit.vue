@@ -201,4 +201,17 @@ function primary(event: MouseEvent) {
 .options-dialog__tertiary {
 	margin-inline-end: auto;
 }
+
+// Selects in these dialogs are the game's drop-down menus, as in the Options frame.
+.options-dialog :deep(.select:not(.is-multiple) select) {
+	@include wow-dropdown-box;
+}
+
+.options-dialog :deep(.select:not(.is-multiple, .is-loading)::after) {
+	@include wow-dropdown-arrow;
+}
+
+.options-dialog :deep(.select:active::after) {
+	background-image: url('#{$wow-textures}/chatframe/ui-chaticon-scrolldown-down.png');
+}
 </style>

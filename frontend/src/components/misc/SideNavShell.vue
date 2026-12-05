@@ -231,32 +231,6 @@ function openCategory(event: Event) {
 </script>
 
 <style lang="scss" scoped>
-// Drop-downs are UIDropDownMenu: the dark stone label frame and the yellow arrow
-// button at its right end.
-@mixin dropdown-menu-box {
-	border-width: wow-px(9) wow-px(10);
-	border-image: url('#{$wow-textures}/ui/dropdown.png') 12 fill stretch;
-	background: none;
-	box-shadow: none;
-	block-size: auto;
-	min-block-size: wow-px(32);
-	padding-block: 0;
-	padding-inline: wow-px(4) wow-px(26);
-
-	&:focus {
-		box-shadow: none;
-		filter: brightness(1.3);
-	}
-}
-
-@mixin dropdown-menu-arrow {
-	inset-inline-end: wow-px(5);
-	inline-size: wow-px(24);
-	block-size: wow-px(24);
-	margin-block-start: wow-px(-12);
-	background: url('#{$wow-textures}/chatframe/ui-chaticon-scrolldown-up.png') center / contain no-repeat;
-}
-
 .options-frame {
 	@include wow-dialog;
 	position: relative;
@@ -390,12 +364,12 @@ function openCategory(event: Event) {
 	inline-size: 100%;
 
 	select {
-		@include dropdown-menu-box;
+		@include wow-dropdown-box;
 		inline-size: 100%;
 	}
 
 	&.select:not(.is-multiple, .is-loading)::after {
-		@include dropdown-menu-arrow;
+		@include wow-dropdown-arrow;
 	}
 
 	@media screen and (min-width: $tablet) {
@@ -503,11 +477,11 @@ function openCategory(event: Event) {
 	}
 
 	:deep(.select select) {
-		@include dropdown-menu-box;
+		@include wow-dropdown-box;
 	}
 
 	:deep(.select:not(.is-multiple, .is-loading)::after) {
-		@include dropdown-menu-arrow;
+		@include wow-dropdown-arrow;
 	}
 
 	:deep(.select:active::after) {

@@ -68,6 +68,33 @@ $wow-font-chat: 'Arial Narrow WoW', 'Arial Narrow', 'Liberation Sans Narrow', Ar
 	@include wow-backdrop('tooltip-border', 16, 4, var(--wow-tooltip-background));
 }
 
+/// A select drawn as UIDropDownMenu: the dark stone label frame, with room at the right
+/// end for the yellow arrow button that `wow-dropdown-arrow` puts on the wrapper's ::after.
+@mixin wow-dropdown-box {
+	border-width: wow-px(9) wow-px(10);
+	border-image: url('#{$wow-textures}/ui/dropdown.png') 12 fill stretch;
+	background: none;
+	box-shadow: none;
+	block-size: auto;
+	min-block-size: wow-px(32);
+	padding-block: 0;
+	padding-inline: wow-px(4) wow-px(26);
+
+	&:focus {
+		box-shadow: none;
+		filter: brightness(1.3);
+	}
+}
+
+/// The yellow arrow button at the right end of a `wow-dropdown-box`.
+@mixin wow-dropdown-arrow {
+	inset-inline-end: wow-px(5);
+	inline-size: wow-px(24);
+	block-size: wow-px(24);
+	margin-block-start: wow-px(-12);
+	background: url('#{$wow-textures}/chatframe/ui-chaticon-scrolldown-up.png') center / contain no-repeat;
+}
+
 /// The red panel button of every Classic frame. `$state` is up, down or disabled.
 @mixin wow-button-texture($state: 'up') {
 	border-image: url('#{$wow-textures}/ui/button-#{$state}.png') 6 10 7 10 fill stretch;
