@@ -37,13 +37,19 @@
 					/>
 					<span
 						v-else-if="project.id < -1"
-						class="saved-filter-icon icon menu-item-icon"
+						class="saved-filter-icon icon menu-item-icon has-art"
+						style="
+
+--menu-art: url('/wow/textures/icons/inv_misc_spyglass_02.png')"
 					>
 						<Icon icon="filter" />
 					</span>
 					<span
 						v-else-if="isFavoritesPseudoProject(project)"
-						class="saved-filter-icon icon menu-item-icon"
+						class="saved-filter-icon icon menu-item-icon has-art"
+						style="
+
+--menu-art: url('/wow/textures/icons/inv_jewelry_talisman_01.png')"
 					>
 						<Icon icon="star" />
 					</span>

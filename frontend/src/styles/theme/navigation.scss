@@ -68,6 +68,29 @@
       font-size: .85em;
     }
 
+    // Main menu entries show a small item icon, like a bag slot. Without the art the vector icon shows.
+    .menu-item-icon.has-art {
+      flex: none;
+      inline-size: 1.3rem;
+      block-size: 1.3rem;
+      margin-inline-end: .5rem;
+      background: var(--menu-art) center / 100% 100% no-repeat;
+      box-shadow: 0 0 0 1px #000;
+
+      svg {
+        visibility: hidden;
+      }
+
+      @at-root .no-wow-assets & {
+        background: none;
+        box-shadow: none;
+
+        svg {
+          visibility: visible;
+        }
+      }
+    }
+
     .menu-list-dropdown-trigger {
       display: flex;
       padding: 0.35rem 0.5rem;

@@ -27,7 +27,12 @@
 							:to="{ name: 'home'}"
 							data-sound="tab"
 						>
-							<span class="menu-item-icon icon">
+							<span
+								class="menu-item-icon icon has-art"
+								style="
+
+--menu-art: url('/wow/textures/icons/inv_misc_book_09.png')"
+							>
 								<Icon icon="calendar" />
 							</span>
 							{{ $t('navigation.overview') }}
@@ -39,7 +44,12 @@
 							:to="{ name: 'tasks.range'}"
 							data-sound="tab"
 						>
-							<span class="menu-item-icon icon">
+							<span
+								class="menu-item-icon icon has-art"
+								style="
+
+--menu-art: url('/wow/textures/icons/inv_misc_pocketwatch_01.png')"
+							>
 								<Icon :icon="['far', 'calendar-alt']" />
 							</span>
 							{{ $t('navigation.upcoming') }}
@@ -51,7 +61,12 @@
 							:to="{ name: 'projects.index'}"
 							data-sound="tab"
 						>
-							<span class="menu-item-icon icon">
+							<span
+								class="menu-item-icon icon has-art"
+								style="
+
+--menu-art: url('/wow/textures/icons/inv_misc_map_01.png')"
+							>
 								<Icon icon="layer-group" />
 							</span>
 							{{ $t('project.projects') }}
@@ -63,7 +78,12 @@
 							:to="{ name: 'labels.index'}"
 							data-sound="tab"
 						>
-							<span class="menu-item-icon icon">
+							<span
+								class="menu-item-icon icon has-art"
+								style="
+
+--menu-art: url('/wow/textures/icons/inv_misc_note_01.png')"
+							>
 								<Icon icon="tags" />
 							</span>
 							{{ $t('label.title') }}
@@ -75,7 +95,12 @@
 							:to="{ name: 'teams.index'}"
 							data-sound="tab"
 						>
-							<span class="menu-item-icon icon">
+							<span
+								class="menu-item-icon icon has-art"
+								style="
+
+--menu-art: url('/wow/textures/icons/inv_misc_tabardpvp_01.png')"
+							>
 								<Icon icon="users" />
 							</span>
 							{{ $t('team.title') }}
@@ -86,7 +111,12 @@
 							:to="{ name: 'time-tracking'}"
 							data-sound="tab"
 						>
-							<span class="menu-item-icon icon">
+							<span
+								class="menu-item-icon icon has-art"
+								style="
+
+--menu-art: url('/wow/textures/icons/inv_misc_pocketwatch_02.png')"
+							>
 								<Icon :icon="['far', 'clock']" />
 							</span>
 							{{ $t('timeTracking.title') }}
@@ -98,7 +128,12 @@
 							data-sound="tab"
 							:class="{'router-link-exact-active': $route.name === 'trash.tasks' || $route.name === 'trash.projects'}"
 						>
-							<span class="menu-item-icon icon">
+							<span
+								class="menu-item-icon icon has-art"
+								style="
+
+--menu-art: url('/wow/textures/icons/inv_crate_01.png')"
+							>
 								<Icon icon="trash-alt" />
 							</span>
 							{{ $t('trash.title') }}
