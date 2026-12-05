@@ -1,31 +1,58 @@
-$scrollbar-height: 8px;
-$scrollbar-track-color: var(--grey-200);
-$scrollbar-thumb-color: var(--grey-300);
-$scrollbar-hover-color: var(--grey-500);
+// The Classic scroll bar: a dark gutter, a square stone knob and gold arrow buttons.
+$scrollbar-size: 16px;
 
-// Chrome
 ::-webkit-scrollbar {
-  width: $scrollbar-height;
-  height: $scrollbar-height;
+  width: $scrollbar-size;
+  height: $scrollbar-size;
 }
 
 ::-webkit-scrollbar-track {
-  background: $scrollbar-track-color;
-  border-radius: .5rem;
+  background: rgba(0, 0, 0, .45);
+  box-shadow: inset 0 0 0 1px rgba(107, 100, 87, .35);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  border-radius: .5rem;
-  background: $scrollbar-thumb-color;
-  transition: all $transition;
+  background: url('#{$wow-textures}/ui/scroll-knob.png') center / #{$scrollbar-size} auto no-repeat;
+  min-height: 24px;
+  min-width: 24px;
+}
 
-  &:hover {
-    background: $scrollbar-hover-color;
+::-webkit-scrollbar-button {
+  display: none;
+}
+
+::-webkit-scrollbar-button:vertical:start:decrement,
+::-webkit-scrollbar-button:vertical:end:increment {
+  display: block;
+  height: 15px;
+  background: center / #{$scrollbar-size} 15px no-repeat;
+}
+
+::-webkit-scrollbar-button:vertical:start:decrement {
+  background-image: url('#{$wow-textures}/ui/scroll-up-up.png');
+
+  &:active {
+    background-image: url('#{$wow-textures}/ui/scroll-up-down.png');
   }
 }
 
-// Firefox
-* {
-  scrollbar-color: $scrollbar-thumb-color $scrollbar-track-color;
-  scrollbar-width: thin;
+::-webkit-scrollbar-button:vertical:end:increment {
+  background-image: url('#{$wow-textures}/ui/scroll-down-up.png');
+
+  &:active {
+    background-image: url('#{$wow-textures}/ui/scroll-down-down.png');
+  }
+}
+
+// Setting the standard properties would make Chromium ignore the textured bar above,
+// so they only apply where the pseudo-elements are missing (Firefox).
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: #6b6457 rgba(0, 0, 0, .45);
+    scrollbar-width: thin;
+  }
 }

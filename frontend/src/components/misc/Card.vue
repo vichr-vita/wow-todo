@@ -70,18 +70,14 @@ const showLoading = useDelayedLoading(() => props.loading)
 </script>
 
 <style lang="scss" scoped>
+// A card is a Classic dialog box: the dark tiled panel inside the stone border.
 .card {
-	background-color: var(--white);
-	border-radius: $radius;
+	@include wow-dialog;
 	margin-block-end: 1rem;
-	border: 1px solid var(--card-border-color);
-	box-shadow: var(--shadow-sm);
 	color: var(--text);
 	max-inline-size: 100%;
-	position: relative;
 
 	@media print {
-		box-shadow: none;
 		border: none;
 	}
 }
@@ -91,17 +87,17 @@ const showLoading = useDelayedLoading(() => props.loading)
 	align-items: stretch;
 	display: flex;
 	box-shadow: none;
-	border-block-end: 1px solid var(--card-border-color);
-	border-radius: $radius $radius 0 0;
+	border-block-end: 1px solid rgba(107, 100, 87, .5);
 }
 
 .card-header-title {
+	@include wow-text-gold;
 	align-items: center;
-	color: var(--text-strong);
 	display: flex;
 	flex-grow: 1;
-	font-weight: 700;
-	padding: 0.75rem 1rem;
+	font-weight: 400;
+	font-size: 1.1rem;
+	padding: 0.6rem 1rem;
 
 	&.is-centered {
 		justify-content: center;
@@ -113,22 +109,17 @@ const showLoading = useDelayedLoading(() => props.loading)
 	cursor: pointer;
 	display: flex;
 	justify-content: center;
-	padding: 0.75rem 1rem;
+	padding: 0.6rem 1rem;
+	color: var(--wow-gold);
+
+	&:hover {
+		color: var(--wow-white);
+	}
 }
 
 .card-content {
 	background-color: transparent;
-	padding: 1.5rem;
-
-	&:first-child {
-		border-start-start-radius: $radius;
-		border-start-end-radius: $radius;
-	}
-
-	&:last-child {
-		border-end-start-radius: $radius;
-		border-end-end-radius: $radius;
-	}
+	padding: 1.25rem;
 
 	// Utility classes like .p-0 are defined globally with lower specificity
 	// than Vue-scoped selectors; restore precedence explicitly.
@@ -139,10 +130,11 @@ const showLoading = useDelayedLoading(() => props.loading)
 
 .card-footer {
 	align-items: stretch;
-	background-color: var(--grey-50);
-	border-block-start: 0;
-	padding: 20px;
+	background-color: transparent;
+	border-block-start: 1px solid rgba(107, 100, 87, .5);
+	padding: .75rem 1rem;
 	display: flex;
 	justify-content: flex-end;
+	gap: .5rem;
 }
 </style>

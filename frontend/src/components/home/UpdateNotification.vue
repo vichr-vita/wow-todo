@@ -69,11 +69,9 @@ function refreshApp() {
 	justify-content: space-between;
 	gap: 1rem;
 	padding: .5rem .5rem .5rem 1rem;
-	background: $warning;
-	border-radius: $radius;
-	box-shadow: var(--shadow-md);
+	@include wow-tooltip;
 	font-size: .9rem;
-	color: hsl(220.9, 39.3%, 11%); // color copied to avoid it changing in dark mode
+	color: var(--wow-gold);
 }
 
 .update-notification__message {

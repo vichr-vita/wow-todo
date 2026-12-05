@@ -1,40 +1,44 @@
-// FIXME: move to Loading.vue 
+// The game has no spinners: busy content dims and shows the small hourglass.
+@mixin wow-hourglass($size) {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(50% - #{$size * .5});
+  inset-inline-start: calc(50% - #{$size * .5});
+  width: $size;
+  height: $size;
+  background: url('#{$wow-textures}/common/mini-hourglass.png') center / contain no-repeat;
+}
+
 .loader-container.is-loading {
   position: relative;
   pointer-events: none;
   opacity: 0.5;
 
   &::after {
-    @include loader;
-    position: absolute;
-    inset-block-start: calc(50% - 2.5rem);
-    inset-inline-start: calc(50% - 2.5rem);
-    width: 5rem;
-    height: 5rem;
-    border-width: 0.25rem;
+    @include wow-hourglass(2rem);
   }
 
-  &.is-loading-small {
-    &::after {
-      width: 1.5rem;
-      height: 1.5rem;
-      inset-block-start: calc(50% - .75rem);
-      inset-inline-start: calc(50% - .75rem);
-      border-width: 2px;
-    }
+  &.is-loading-small::after {
+    @include wow-hourglass(1rem);
   }
 }
 
-// FIXME: move to ShowTasks.vue 
 .spinner.is-loading {
   pointer-events: none;
+  position: relative;
+  min-height: 3rem;
 
   &::after {
-    @include loader;
-    width: 2rem;
-    height: 2rem;
-    margin-inline-start: calc(50% - 1rem);
-    margin-block-start: 1rem;
-    border-width: 0.25rem;
+    @include wow-hourglass(2rem);
   }
+}
+
+// Bulma's spinning loaders, stilled.
+.loader,
+.control.is-loading::after,
+.select.is-loading::after {
+  animation: none !important;
+  border: 0 !important;
+  border-radius: 0;
+  background: url('#{$wow-textures}/common/mini-hourglass.png') center / contain no-repeat;
 }

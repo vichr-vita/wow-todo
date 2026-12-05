@@ -169,10 +169,9 @@ onBeforeUnmount(() => {
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	font-size: 2rem;
-	color: var(--grey-400);
+	font-size: 1.5rem;
+	color: var(--wow-gold);
 	line-height: 1;
-	transition: all $transition;
 
 	@media screen and (min-width: $tablet) {
 		display: none;
@@ -180,7 +179,7 @@ onBeforeUnmount(() => {
 
 	&:hover,
 	&:focus {
-		color: var(--grey-600);
+		color: var(--wow-white);
 	}
 }
 
@@ -222,11 +221,6 @@ onBeforeUnmount(() => {
 	> .loader-container {
 		min-block-size: calc(100vh - #{$navbar-height + 1.5rem + 1rem});
 	}
-
-	// FIXME: This should be somehow defined inside Card.vue
-	.card {
-		background: var(--white);
-	}
 }
 
 .mobile-overlay {
@@ -238,7 +232,7 @@ onBeforeUnmount(() => {
 	inset-inline-end: 0;
 	block-size: 100vh;
 	inline-size: 100vw;
-	background: hsla(var(--grey-100-hsl), 0.8);
+	background: rgba(0, 0, 0, .7);
 	z-index: 5;
 	opacity: 0;
 	transition: all $transition;
@@ -254,8 +248,7 @@ onBeforeUnmount(() => {
 	inset-block-end: calc(var(--bottom-banners-end-height, 0px) + 1rem - 4px);
 	inset-inline-end: 1rem;
 	z-index: 4500; // The modal has a z-index of 4000
-	color: var(--grey-500);
-	transition: color $transition;
+	color: var(--wow-gold);
 
 	@media screen and (max-width: $tablet) {
 		display: none;

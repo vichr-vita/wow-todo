@@ -62,6 +62,7 @@
 					:class="{'is-active': view.id === viewId}"
 					:to="getViewRoute(view)"
 					:tabindex="isOverflowing ? -1 : undefined"
+					data-sound="tab"
 				>
 					{{ getViewTitle(view) }}
 				</BaseButton>
@@ -184,17 +185,13 @@ function getViewRoute(view: ProjectView) {
 .switch-view-container {
 	position: relative;
 	min-block-size: $switch-view-height;
-	margin-block-end: 1rem;
-	
+	margin-block-end: .5rem;
+
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: space-between;
-	align-items: center;	
-	gap: 1rem;
-	
-	@media screen and (max-width: $tablet) {
-		justify-content: center;
-		flex-direction: column;
-	}
+	align-items: flex-end;
+	gap: .5rem 1rem;
 }
 
 .switch-view--hidden {
@@ -211,10 +208,10 @@ function getViewRoute(view: ProjectView) {
 	cursor: pointer;
 	display: inline-flex;
 	align-items: center;
-	gap: .25rem;
-	font-weight: bold;
-	color: var(--switch-view-color);
-	background: var(--switch-view-active-background);
+	gap: .35rem;
+	padding: .25rem .75rem;
+	@include wow-tooltip;
+	@include wow-text-gold;
 }
 
 .dropdown-icon {

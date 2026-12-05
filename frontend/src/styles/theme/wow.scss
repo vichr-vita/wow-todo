@@ -1,0 +1,290 @@
+// The Classic WoW skin for plain elements and Bulma classes. Components with scoped
+// styles carry their own skin; the shared pieces (frames, borders, ink) are mixins
+// in wow-mixins.scss.
+
+html {
+  background: var(--site-background);
+}
+
+body {
+  font-family: $wow-font;
+  font-size: var(--wow-font-size);
+  color: var(--text);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: $wow-font;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.title,
+.subtitle {
+  color: var(--wow-heading);
+  text-shadow: 1px 1px 0 #000;
+}
+
+strong {
+  color: inherit;
+}
+
+::selection {
+  background: rgba(255, 209, 0, .35);
+}
+
+hr {
+  height: wow-px(8);
+  border: 0;
+  background: url('#{$wow-textures}/dialogframe/ui-dialogbox-divider.png') 0 0 / wow-px(256) wow-px(32) repeat-x;
+}
+
+// Edit boxes: a dark well inside the thin stone border of InputBoxTemplate.
+.input,
+.textarea,
+.select select {
+  background-color: var(--input-background-color);
+  background-clip: padding-box;
+  color: var(--input-color);
+  border: wow-px(3) solid transparent;
+  border-image: url('#{$wow-textures}/ui/input-border.png') 3 4 fill stretch;
+  border-radius: 0;
+  font-size: var(--wow-font-size);
+  text-shadow: 1px 1px 0 #000;
+  box-shadow: none;
+
+  &::placeholder {
+    color: var(--input-placeholder-color);
+  }
+
+  &:hover {
+    border-color: transparent;
+  }
+
+  &:focus,
+  &.is-focused,
+  &:active {
+    border-color: transparent;
+    box-shadow: 0 0 0 1px rgba(255, 209, 0, .55);
+  }
+
+  &[disabled],
+  &[readonly] {
+    background-color: rgba(0, 0, 0, .3);
+    color: var(--wow-gray);
+    border-color: transparent;
+  }
+
+  @at-root .no-wow-assets & {
+    border: 1px solid var(--wow-metal);
+    border-image: none;
+  }
+}
+
+.input.is-danger,
+.textarea.is-danger {
+  box-shadow: 0 0 0 1px var(--wow-red);
+}
+
+.select:not(.is-multiple):not(.is-loading)::after {
+  border: 0;
+  width: wow-px(12);
+  height: wow-px(12);
+  margin-block-start: wow-px(-5);
+  transform: none;
+  background: url('#{$wow-textures}/buttons/arrow-down-up.png') center / contain no-repeat;
+}
+
+.select select {
+  cursor: pointer;
+
+  option {
+    background: var(--wow-surface);
+    color: var(--wow-white);
+  }
+}
+
+.label,
+label.label {
+  @include wow-text-gold;
+  font-weight: 400;
+}
+
+.help {
+  color: var(--text-light);
+
+  &.is-danger {
+    color: var(--wow-red);
+  }
+}
+
+.field.has-addons .button {
+  height: auto;
+}
+
+// The inline title editors keep their own size but lose the box until focused.
+.input.title {
+  border-image: none;
+  border-color: transparent;
+  color: var(--wow-heading);
+  box-shadow: none;
+}
+
+// Roster style tables (Who list, guild roster, auction browse).
+.table {
+  background: transparent;
+  color: var(--wow-white);
+
+  thead th,
+  th {
+    @include wow-text-gold;
+    font-weight: 400;
+    border-color: rgba(107, 100, 87, .5);
+  }
+
+  td {
+    border-color: rgba(107, 100, 87, .25);
+    text-shadow: 1px 1px 0 #000;
+  }
+
+  &.is-striped tbody tr:not(.is-selected):nth-child(even) {
+    background: rgba(255, 255, 255, .03);
+  }
+
+  &.is-hoverable tbody tr:not(.is-selected):hover,
+  &.is-hoverable.is-striped tbody tr:not(.is-selected):hover {
+    background: rgba(255, 209, 0, .12);
+  }
+}
+
+.table.has-actions {
+  border-block-start: 0;
+  border-radius: 0;
+}
+
+.box {
+  @include wow-tooltip;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--text);
+}
+
+.content {
+  blockquote {
+    background-color: rgba(0, 0, 0, .25);
+    border-inline-start: 2px solid var(--wow-metal);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--wow-heading);
+    font-weight: 400;
+  }
+
+  code,
+  pre {
+    background: rgba(0, 0, 0, .4);
+    color: var(--wow-white);
+    font-family: $wow-font-chat;
+  }
+}
+
+.tag:not(body) {
+  border-radius: 0;
+  font-family: $wow-font;
+  text-shadow: none;
+}
+
+.menu-label {
+  @include wow-text-gold;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+// Text printed on parchment anywhere in the app.
+.wow-parchment {
+  @include wow-parchment-ink;
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .title {
+    font-family: $wow-font-quest;
+    color: #000;
+    text-shadow: none;
+  }
+
+  .input,
+  .textarea,
+  .select select,
+  .table td,
+  .label {
+    text-shadow: none;
+  }
+
+  .label {
+    color: var(--wow-ink);
+  }
+}
+
+// The classes below are the app's WoW vocabulary. Views compose them instead of
+// re-drawing frames: a dark dialog panel, a tooltip box, a gold section header
+// and the list rows of the quest log.
+.wow-panel {
+  @include wow-dialog;
+}
+
+.wow-tooltip {
+  @include wow-tooltip;
+}
+
+.wow-header {
+  @include wow-text-gold;
+  font-family: $wow-font;
+  font-weight: 400;
+}
+
+.wow-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  min-block-size: wow-px(16);
+  padding: wow-px(1) wow-px(4);
+  color: var(--wow-gold);
+  text-shadow: 1px 1px 0 #000;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--wow-white);
+    background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat;
+    background-blend-mode: screen;
+  }
+
+  &.is-selected,
+  &.router-link-exact-active {
+    color: var(--wow-white);
+    background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
+  }
+}
+
+// Quest difficulty, mapped from task priority.
+.wow-difficulty-trivial { color: var(--wow-difficulty-trivial); }
+.wow-difficulty-standard { color: var(--wow-difficulty-standard); }
+.wow-difficulty-difficult { color: var(--wow-difficulty-difficult); }
+.wow-difficulty-verydifficult { color: var(--wow-difficulty-verydifficult); }
+.wow-difficulty-impossible { color: var(--wow-difficulty-impossible); }

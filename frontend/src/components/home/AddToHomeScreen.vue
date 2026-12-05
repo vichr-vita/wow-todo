@@ -56,12 +56,10 @@ const shouldShowMessage = computed(() => {
 	align-items: center;
 	justify-content: space-between;
 	gap: 1rem;
-	padding: .5rem 1rem;
-	background: var(--grey-900);
-	border-radius: $radius;
-	box-shadow: var(--shadow-md);
+	padding: .35rem .75rem;
+	@include wow-tooltip;
 	font-size: .9rem;
-	color: var(--grey-200);
+	color: var(--wow-white);
 
 	@media screen and (min-width: $tablet) {
 		display: none;
@@ -69,7 +67,7 @@ const shouldShowMessage = computed(() => {
 }
 
 .add-icon {
-	color: var(--primary-light);
+	color: var(--wow-gold);
 }
 
 .hide-button {

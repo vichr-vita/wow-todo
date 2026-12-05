@@ -49,33 +49,34 @@
 						}"
 					>
 						<slot>
-							<div
-								:id="headerId"
-								class="modal-header"
-							>
-								<slot name="header" />
-							</div>
-							<div class="content">
-								<slot name="text" />
-							</div>
-							<div class="actions">
-								<slot name="actions">
-									<XButton
-										variant="tertiary"
-										class="has-text-danger"
-										@click="$emit('close')"
-									>
-										{{ $t('misc.cancel') }}
-									</XButton>
-									<XButton
-										v-cy="'modalPrimary'"
-										variant="primary"
-										:shadow="false"
-										@click="$emit('submit')"
-									>
-										{{ $t('misc.doit') }}
-									</XButton>
-								</slot>
+							<div class="static-popup">
+								<div
+									:id="headerId"
+									class="modal-header"
+								>
+									<slot name="header" />
+								</div>
+								<div class="content">
+									<slot name="text" />
+								</div>
+								<div class="actions">
+									<slot name="actions">
+										<XButton
+											v-cy="'modalPrimary'"
+											variant="primary"
+											:shadow="false"
+											@click="$emit('submit')"
+										>
+											{{ $t('misc.doit') }}
+										</XButton>
+										<XButton
+											variant="secondary"
+											@click="$emit('close')"
+										>
+											{{ $t('misc.cancel') }}
+										</XButton>
+									</slot>
+								</div>
 							</div>
 						</slot>
 					</div>
@@ -288,8 +289,8 @@ $modal-width: 1024px;
 	// though getComputedStyle still reports the color. The dialog fills the
 	// viewport anyway, and its opacity transition fades the scrim with it —
 	// same as the old div-based .modal-mask.
-	background: rgba(0, 0, 0, .8);
-	color: #ffffff;
+	background: rgba(0, 0, 0, .6);
+	color: var(--wow-white);
 	// Fill viewport
 	position: fixed;
 	inset: 0;
@@ -363,14 +364,6 @@ $modal-width: 1024px;
 		overflow: visible;
 	}
 
-	.modal-header {
-		font-size: 2rem;
-		font-weight: 700;
-	}
-
-	.button {
-		margin: 0 0.5rem;
-	}
 }
 
 // anchored below the top edge instead of centered, used for QuickActions
@@ -485,10 +478,8 @@ $modal-width: 1024px;
 	inline-size: 100%;
 	overflow-x: hidden;
 	max-block-size: 92dvh;
-	background: var(--white);
+	@include wow-dialog;
 	color: var(--text);
-	border-radius: 18px 18px 0 0;
-	box-shadow: 0 -8px 30px hsla(var(--grey-500-hsl), .18);
 	padding-block-end: env(safe-area-inset-bottom);
 }
 
@@ -496,8 +487,7 @@ $modal-width: 1024px;
 	inline-size: 2.5rem;
 	block-size: 5px;
 	margin: .5rem auto 0;
-	border-radius: $radius-rounded;
-	background: var(--grey-200);
+	background: var(--wow-metal);
 	flex-shrink: 0;
 }
 
@@ -509,20 +499,15 @@ $modal-width: 1024px;
 	flex-shrink: 0;
 
 	:deep(.bottom-sheet__header-action) {
-		color: var(--primary);
-		font-family: $family-sans-serif;
-		font-weight: 700;
-		font-size: .85rem;
-		text-transform: uppercase;
-		letter-spacing: .04em;
+		color: var(--wow-gold);
+		font-family: $wow-font;
 	}
 }
 
 .bottom-sheet__title {
-	font-family: $vikunja-font;
-	font-weight: 700;
-	font-size: 1.15rem;
-	color: var(--grey-900);
+	@include wow-text-gold;
+	font-family: $wow-font;
+	font-size: 1.1rem;
 }
 
 .bottom-sheet__body {
@@ -539,10 +524,24 @@ $modal-width: 1024px;
 .close {
 	$close-button-padding: 26px;
 	position: fixed;
-	inset-block-start: .5rem;
+	inset-block-start: .75rem;
 	inset-inline-end: $close-button-padding;
-	color: var(--white);
-	font-size: 2rem;
+	inline-size: wow-px(24);
+	block-size: wow-px(23);
+	background: url('#{$wow-textures}/ui/close-up.png') center / 100% 100% no-repeat;
+
+	&:active {
+		background-image: url('#{$wow-textures}/ui/close-down.png');
+	}
+
+	:deep(svg) {
+		display: none;
+	}
+
+	@at-root .no-wow-assets & :deep(svg) {
+		display: inline;
+		color: var(--wow-gold);
+	}
 
 	@media screen and (min-width: $desktop) and (width <= calc(#{$desktop	} + #{$close-button-min-space})) {
 		inset-block-start: calc(5px + $modal-margin);
@@ -556,10 +555,6 @@ $modal-width: 1024px;
 			inset-inline-end: $close-button-padding;
 			transform: none;
 		}
-	}
-
-	@media screen and (min-width: $tablet) and (max-width: #{$desktop + $close-button-min-space}) {
-		inset-block-start: .75rem;
 	}
 }
 
@@ -631,12 +626,55 @@ $modal-width: 1024px;
 	}
 }
 
-.modal-content:has(.modal-header) {
+// The fallback layout is the game's StaticPopup: a small dialog box with centred
+// white text and the accept button on the left.
+.modal-content:has(.static-popup) {
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
+	align-items: center;
 	padding: 0 1rem;
-	min-block-size: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+	overflow: visible;
+
+	@media screen and (max-width: $tablet) {
+		min-block-size: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+	}
+}
+
+.static-popup {
+	@include wow-dialog;
+	inline-size: 100%;
+	max-inline-size: wow-px(360);
+	padding: wow-px(8) wow-px(12) wow-px(10);
+	font-family: $wow-font;
+	text-align: center;
+	text-shadow: 1px 1px 0 #000000;
+
+	.modal-header {
+		font-size: 1.05rem;
+		color: var(--wow-white);
+	}
+
+	.content {
+		margin-block: .35rem .75rem;
+		font-size: .9rem;
+		color: var(--wow-white);
+
+		&:empty {
+			margin-block: 0 .75rem;
+		}
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: wow-px(12);
+
+		:deep(.button) {
+			min-inline-size: wow-px(110);
+		}
+	}
 }
 
 .modal-content :deep(.card .card-header-icon.close) {
@@ -649,13 +687,9 @@ $modal-width: 1024px;
 </style>
 
 <style lang="scss">
-// Close icon SVG uses currentColor, change the color to keep it visible
-.dark .modal-dialog .close {
-	color: var(--grey-900);
-}
-
+// On small screens a card modal replaces the page; a StaticPopup floats over it like in the game.
 @media print, screen and (max-width: $tablet) {
-  body:has(dialog[open].modal-dialog:not(.bottom-sheet)) #app {
+  body:has(dialog[open].modal-dialog:not(.bottom-sheet, :has(.static-popup))) #app {
 	display: none;
   }
 }

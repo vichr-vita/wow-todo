@@ -51,9 +51,17 @@ import Card from '@/components/misc/Card.vue'
 
 import {setupKeyboardModality} from '@/helpers/keyboardModality'
 import {handleChunkLoadErrors} from '@/helpers/handleChunkLoadErrors'
+import {setupSoundAttributes} from '@/helpers/wowSound'
 
 setupKeyboardModality()
 handleChunkLoadErrors()
+setupSoundAttributes()
+
+// The Blizzard art is extracted locally and never committed. On a checkout without it,
+// this class switches the skin to plain borders (see the .no-wow-assets rules).
+const wowAssetProbe = new Image()
+wowAssetProbe.onerror = () => document.documentElement.classList.add('no-wow-assets')
+wowAssetProbe.src = '/wow/textures/ui/button-up.png'
 
 // We're loading the language before creating the app so that it won't fail to load when the user's 
 // language file is not yet loaded.

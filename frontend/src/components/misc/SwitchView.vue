@@ -18,36 +18,59 @@ withDefaults(defineProps<{
 </script>
 
 <style lang="scss" scoped>
+// View tabs are the character frame's tabs, turned upside down so they sit on top of a frame.
 .switch-view {
-	background: var(--white);
 	display: inline-flex;
-	border-radius: $radius;
-	font-size: .75rem;
-	box-shadow: var(--shadow-sm);
-	padding: .5rem;
+	align-items: flex-end;
+	font-family: $wow-font;
+	font-size: calc(var(--wow-font-size) - 2px);
 }
 
 ::v-slotted(.switch-view-button) {
-	padding: .25rem .5rem;
-	display: block;
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: wow-px(76);
+	block-size: wow-px(30);
+	padding: wow-px(4) wow-px(16) 0;
+	margin-inline-end: wow-px(-6);
 	white-space: nowrap;
-	border-radius: $radius;
-	transition: all 100ms;
+	@include wow-text-gold;
 
-	&:not(:last-child) {
-		margin-inline-end: .5rem;
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border-style: solid;
+		border-color: transparent;
+		border-width: 0 wow-px(18);
+		border-image: url('#{$wow-textures}/ui/tab-inactive.png') 0 18 fill stretch;
+		transform: scaleY(-1);
 	}
 
 	&:hover {
-		color: var(--switch-view-color);
-		background: var(--switch-view-active-background);
+		color: var(--wow-white);
 	}
 
 	&.is-active {
-		color: var(--switch-view-color);
-		background: var(--switch-view-active-background);
-		font-weight: bold;
-		box-shadow: var(--shadow-xs);
+		block-size: wow-px(36);
+		color: var(--wow-white);
+		z-index: 1;
+
+		&::before {
+			border-image-source: url('#{$wow-textures}/ui/tab-active.png');
+		}
+	}
+
+	@at-root .no-wow-assets &::before {
+		border: 1px solid var(--wow-metal);
+		border-block-end: 0;
+		border-image: none;
+		transform: none;
+		background: var(--wow-surface);
 	}
 }
 </style>

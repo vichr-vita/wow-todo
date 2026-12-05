@@ -27,7 +27,11 @@
 					"forward",
 					"import",
 					"include",
-					"each"
+					"each",
+					"at-root",
+					"mixin",
+					"function",
+					"return"
 				]
 			}
 		],
@@ -39,6 +43,12 @@
 		"declaration-empty-line-before": null,
 		"declaration-property-value-keyword-no-deprecated": null,
 		"declaration-property-value-no-unknown": null,
+		"function-no-unknown": [
+			true,
+			{
+				"ignoreFunctions": ["wow-px", "v-bind"]
+			}
+		],
 		"hue-degree-notation": null,
 		"media-query-no-invalid": null,
 		"no-descending-specificity": null,

@@ -187,21 +187,19 @@ onClickOutside(dropdown, (e) => {
 	display: block;
 }
 
+// Drop-down menus use the tooltip box, like the game's right-click menus.
 .dropdown-content {
+	@include wow-tooltip;
 	max-block-size: var(--dropdown-max-height, none);
 	overflow-y: auto;
-	background-color: var(--scheme-main);
-	border-radius: $radius;
-	padding-block-end: .5rem;
-	padding-block-start: .5rem;
-	box-shadow: var(--shadow-md);
+	padding-block: .35rem;
 }
 
 .dropdown-content :deep(.dropdown-divider) {
-	background-color: var(--border);
+	background-color: rgba(107, 100, 87, .6);
 	border: none;
 	display: block;
 	block-size: 1px;
-	margin: 0.5rem 0;
+	margin: 0.35rem 0;
 }
 </style>

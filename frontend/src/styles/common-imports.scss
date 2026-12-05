@@ -10,7 +10,9 @@
 // are defined here.
 //
 
-$family-sans-serif: 'Open Sans', Helvetica, Arial, sans-serif;
+@import "wow-mixins";
+
+$family-sans-serif: $wow-font;
 
 // the default values get overwritten by the definitions above
 @import "bulma-css-variables/sass/utilities/_all";
@@ -18,12 +20,12 @@ $family-sans-serif: 'Open Sans', Helvetica, Arial, sans-serif;
 // mobile minimum width
 $mobile: 320px;
 
-$vikunja-font: 'Quicksand', sans-serif;
+$vikunja-font: $wow-font;
 
 $pagination-current-border: var(--primary);
 $navbar-item-active-color: var(--primary);
 
-$site-background: var(--grey-100);
+$site-background: var(--site-background);
 
 $transition-duration: 150ms;
 $transition: $transition-duration ease;
@@ -43,5 +45,5 @@ $vikunja-nav-selected-width: 0.4rem;
 $close-button-min-space: 84px;
 
 @mixin focus-ring {
-  box-shadow: 0 0 0 2px hsla(var(--primary-hsl), 0.5);
+  box-shadow: 0 0 0 1px #000, 0 0 0 3px hsla(var(--primary-hsl), 0.7);
 }

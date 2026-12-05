@@ -4,143 +4,145 @@
 		class="menu-container"
 		:style="{'--sidebar-width': sidebarWidthStyle}"
 	>
-		<nav
-			class="menu top-menu"
-			:aria-label="$t('navigation.main')"
-		>
-			<RouterLink
-				:to="{name: 'home'}"
-				class="logo"
-				:aria-label="$t('navigation.home')"
-			>
-				<Logo
-					width="164"
-					height="48"
-				/>
-			</RouterLink>
-			<menu class="menu-list other-menu-items">
-				<li>
-					<RouterLink
-						v-shortcut="SHORTCUTS.navigation.overview"
-						:to="{ name: 'home'}"
-					>
-						<span class="menu-item-icon icon">
-							<Icon icon="calendar" />
-						</span>
-						{{ $t('navigation.overview') }}
-					</RouterLink>
-				</li>
-				<li>
-					<RouterLink
-						v-shortcut="SHORTCUTS.navigation.upcoming"
-						:to="{ name: 'tasks.range'}"
-					>
-						<span class="menu-item-icon icon">
-							<Icon :icon="['far', 'calendar-alt']" />
-						</span>
-						{{ $t('navigation.upcoming') }}
-					</RouterLink>
-				</li>
-				<li>
-					<RouterLink
-						v-shortcut="SHORTCUTS.navigation.projects"
-						:to="{ name: 'projects.index'}"
-					>
-						<span class="menu-item-icon icon">
-							<Icon icon="layer-group" />
-						</span>
-						{{ $t('project.projects') }}
-					</RouterLink>
-				</li>
-				<li>
-					<RouterLink
-						v-shortcut="SHORTCUTS.navigation.labels"
-						:to="{ name: 'labels.index'}"
-					>
-						<span class="menu-item-icon icon">
-							<Icon icon="tags" />
-						</span>
-						{{ $t('label.title') }}
-					</RouterLink>
-				</li>
-				<li>
-					<RouterLink
-						v-shortcut="SHORTCUTS.navigation.teams"
-						:to="{ name: 'teams.index'}"
-					>
-						<span class="menu-item-icon icon">
-							<Icon icon="users" />
-						</span>
-						{{ $t('team.title') }}
-					</RouterLink>
-				</li>
-				<li v-if="timeTrackingEnabled">
-					<RouterLink :to="{ name: 'time-tracking'}">
-						<span class="menu-item-icon icon">
-							<Icon :icon="['far', 'clock']" />
-						</span>
-						{{ $t('timeTracking.title') }}
-					</RouterLink>
-				</li>
-				<li>
-					<RouterLink
-						:to="{ name: 'trash'}"
-						:class="{'router-link-exact-active': $route.name === 'trash.tasks' || $route.name === 'trash.projects'}"
-					>
-						<span class="menu-item-icon icon">
-							<Icon icon="trash-alt" />
-						</span>
-						{{ $t('trash.title') }}
-					</RouterLink>
-				</li>
-			</menu>
-		</nav>
-
-		<Loading
-			v-if="projectList.isLoading"
-			variant="small"
-		/>
-		<template v-else>
+		<div class="menu-scroll">
 			<nav
-				v-if="favoriteProjects.length"
-				class="menu"
-				:aria-label="$t('project.pseudo.favorites.title')"
+				class="menu top-menu"
+				:aria-label="$t('navigation.main')"
 			>
-				<ProjectsNavigation
-					:model-value="favoriteProjects"
-					:can-edit-order="false"
-					:can-collapse="false"
-				/>
+				<RouterLink
+					:to="{name: 'home'}"
+					class="logo"
+					:aria-label="$t('navigation.home')"
+				>
+					<Logo
+						width="164"
+						height="48"
+					/>
+				</RouterLink>
+				<menu class="menu-list other-menu-items">
+					<li>
+						<RouterLink
+							v-shortcut="SHORTCUTS.navigation.overview"
+							:to="{ name: 'home'}"
+						>
+							<span class="menu-item-icon icon">
+								<Icon icon="calendar" />
+							</span>
+							{{ $t('navigation.overview') }}
+						</RouterLink>
+					</li>
+					<li>
+						<RouterLink
+							v-shortcut="SHORTCUTS.navigation.upcoming"
+							:to="{ name: 'tasks.range'}"
+						>
+							<span class="menu-item-icon icon">
+								<Icon :icon="['far', 'calendar-alt']" />
+							</span>
+							{{ $t('navigation.upcoming') }}
+						</RouterLink>
+					</li>
+					<li>
+						<RouterLink
+							v-shortcut="SHORTCUTS.navigation.projects"
+							:to="{ name: 'projects.index'}"
+						>
+							<span class="menu-item-icon icon">
+								<Icon icon="layer-group" />
+							</span>
+							{{ $t('project.projects') }}
+						</RouterLink>
+					</li>
+					<li>
+						<RouterLink
+							v-shortcut="SHORTCUTS.navigation.labels"
+							:to="{ name: 'labels.index'}"
+						>
+							<span class="menu-item-icon icon">
+								<Icon icon="tags" />
+							</span>
+							{{ $t('label.title') }}
+						</RouterLink>
+					</li>
+					<li>
+						<RouterLink
+							v-shortcut="SHORTCUTS.navigation.teams"
+							:to="{ name: 'teams.index'}"
+						>
+							<span class="menu-item-icon icon">
+								<Icon icon="users" />
+							</span>
+							{{ $t('team.title') }}
+						</RouterLink>
+					</li>
+					<li v-if="timeTrackingEnabled">
+						<RouterLink :to="{ name: 'time-tracking'}">
+							<span class="menu-item-icon icon">
+								<Icon :icon="['far', 'clock']" />
+							</span>
+							{{ $t('timeTracking.title') }}
+						</RouterLink>
+					</li>
+					<li>
+						<RouterLink
+							:to="{ name: 'trash'}"
+							:class="{'router-link-exact-active': $route.name === 'trash.tasks' || $route.name === 'trash.projects'}"
+						>
+							<span class="menu-item-icon icon">
+								<Icon icon="trash-alt" />
+							</span>
+							{{ $t('trash.title') }}
+						</RouterLink>
+					</li>
+				</menu>
 			</nav>
+
+			<Loading
+				v-if="projectList.isLoading"
+				variant="small"
+			/>
+			<template v-else>
+				<nav
+					v-if="favoriteProjects.length"
+					class="menu"
+					:aria-label="$t('project.pseudo.favorites.title')"
+				>
+					<ProjectsNavigation
+						:model-value="favoriteProjects"
+						:can-edit-order="false"
+						:can-collapse="false"
+					/>
+				</nav>
 			
-			<nav
-				v-if="savedFilterProjects.length"
-				class="menu"
-				:aria-label="$t('navigation.savedFilters')"
-			>
-				<ProjectsNavigation
-					:model-value="savedFilterProjects"
-					:can-edit-order="false"
-					:can-collapse="false"
-				/>
-			</nav>
+				<nav
+					v-if="savedFilterProjects.length"
+					class="menu"
+					:aria-label="$t('navigation.savedFilters')"
+				>
+					<ProjectsNavigation
+						:model-value="savedFilterProjects"
+						:can-edit-order="false"
+						:can-collapse="false"
+					/>
+				</nav>
 
-			<nav
-				class="menu"
-				:aria-label="$t('project.projects')"
-			>
-				<ProjectsNavigation
-					:model-value="projects"
-					:can-edit-order="true"
-					:can-collapse="true"
-				/>
-			</nav>
-		</template>
+				<nav
+					class="menu"
+					:aria-label="$t('project.projects')"
+				>
+					<ProjectsNavigation
+						:model-value="projects"
+						:can-edit-order="true"
+						:can-collapse="true"
+					/>
+				</nav>
+			</template>
 
-		<PoweredByLink
-			class="mbs-auto"
-			utm-medium="navigation"
-		/>
+			<PoweredByLink
+				class="mbs-auto"
+				utm-medium="navigation"
+			/>
+		</div>
 
 		<div
 			v-if="!isMobile"
@@ -182,40 +184,39 @@ const savedFilterProjects = computed(() => projectList.savedFilterProjects)
 <style lang="scss" scoped>
 .logo {
 	display: block;
-
-	padding-inline-start: 1rem;
-	margin-inline-end: 1rem;
-	margin-block-end: 1rem;
+	padding-inline: 1rem;
+	margin-block-end: .5rem;
+	text-align: center;
 
 	@media screen and (min-width: $tablet) {
 		display: none;
 	}
 }
 
+// The sidebar is one tall dialog box holding the zone list, like the left
+// column of the options and auction frames.
 .menu-container {
 	--sidebar-width: #{$navbar-width};
 
+	@include wow-dialog;
 	display: flex;
 	flex-direction: column;
-	background: var(--site-background);
-	color: $vikunja-nav-color;
-	padding: 1rem 0;
+	color: var(--wow-gold);
 	transition: transform $transition-duration ease-in;
 	position: fixed;
 	inset-block-start: $navbar-height;
-	inset-block-end: 0;
-	inset-inline-start: 0;
-	transform: translateX(-100%);
-	inline-size: var(--sidebar-width);
-	overflow-y: auto;
+	inset-block-end: .5rem;
+	inset-inline-start: .5rem;
+	transform: translateX(calc(-100% - .5rem));
+	inline-size: calc(var(--sidebar-width) - .5rem);
 
 	[dir="rtl"] & {
-		transform: translateX(100%);
+		transform: translateX(calc(100% + .5rem));
 	}
 
 	@media screen and (max-width: $tablet) {
-		inset-block-start: 0;
-		inline-size: 70vw;
+		inset-block: .5rem;
+		inline-size: min(80vw, 20rem);
 		z-index: 20;
 	}
 
@@ -229,12 +230,21 @@ const savedFilterProjects = computed(() => projectList.savedFilterProjects)
 	}
 }
 
+.menu-scroll {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-block-size: 0;
+	overflow-y: auto;
+	padding-block: .5rem;
+}
+
 .resize-handle {
 	position: absolute;
 	inset-block-start: 0;
 	inset-block-end: 0;
-	inset-inline-end: 0;
-	inline-size: 4px;
+	inset-inline-end: wow-px(-11);
+	inline-size: 6px;
 	cursor: ew-resize;
 	background: transparent;
 	transition: background-color $transition-duration ease;
@@ -242,28 +252,21 @@ const savedFilterProjects = computed(() => projectList.savedFilterProjects)
 
 	&:hover,
 	&:active {
-		background-color: var(--primary);
+		background-color: hsla(var(--primary-hsl), .5);
 	}
 }
 
 .top-menu .menu-list {
-	li {
-		font-weight: 600;
-		font-family: $vikunja-font;
-	}
-
 	.list-menu-link,
 	li > a {
-		padding-inline-start: 2rem;
-		display: inline-block;
-
-		.icon {
-			padding-block-end: .25rem;
-		}
+		padding-inline-start: 1rem;
 	}
 }
 
+// A carved divider between the menu groups.
 .menu + .menu {
-	padding-block-start: math.div($navbar-padding, 2);
+	margin-block-start: .35rem;
+	padding-block-start: .5rem;
+	background: url('#{$wow-textures}/dialogframe/ui-dialogbox-divider.png') 0 0 / 133% wow-px(32) no-repeat;
 }
 </style>

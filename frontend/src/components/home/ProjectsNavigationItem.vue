@@ -325,8 +325,8 @@ async function toggleProjectFavorite() {
 .shared-icon {
 	flex-shrink: 0;
 	margin-inline-start: .375rem;
-	color: var(--grey-400);
-	font-size: .75rem;
+	color: var(--wow-gray);
+	font-size: .7rem;
 }
 
 @media (pointer: coarse) {
@@ -345,8 +345,7 @@ async function toggleProjectFavorite() {
 }
 
 .navigation-item:has(*:focus-visible) {
-	box-shadow: 0 0 0 2px hsla(var(--primary-hsl), 0.5);
-	background-color: var(--white);
+	box-shadow: 0 0 0 1px hsla(var(--primary-hsl), 0.7);
 
 	.favorite, .menu-list-dropdown {
 		opacity: 1;
@@ -360,12 +359,10 @@ async function toggleProjectFavorite() {
 
 .is-drop-target {
 	background-color: hsla(var(--primary-hsl), 0.15);
-	border-radius: $radius;
 
 	.navigation-item {
 		background-color: hsla(var(--primary-hsl), 0.1);
-		box-shadow: inset 0 0 0 2px var(--primary);
-		border-radius: $radius;
+		box-shadow: inset 0 0 0 1px var(--primary);
 	}
 }
 </style>

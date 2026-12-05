@@ -4,16 +4,60 @@
 		aria-label="main navigation"
 		class="navbar d-print-none"
 	>
-		<RouterLink
-			:to="{ name: 'home' }"
-			class="logo-link"
-			:aria-label="$t('navigation.home')"
-		>
-			<Logo
-				width="164"
-				height="48"
-			/>
-		</RouterLink>
+		<Dropdown class="game-menu">
+			<template #trigger="{ toggleOpen, open }">
+				<BaseButton
+					class="player-frame"
+					:aria-expanded="open"
+					:aria-label="$t('navigation.mainMenu')"
+					:data-sound="open ? 'menu-close' : 'menu-open'"
+					@click="toggleOpen"
+				>
+					<span class="player-portrait">
+						<UserAvatar
+							:user="authStore.info"
+							:size="120"
+						/>
+					</span>
+					<span class="player-name">{{ authStore.userDisplayName }}</span>
+					<span class="player-bar player-health" />
+					<span class="player-bar player-mana" />
+				</BaseButton>
+			</template>
+
+			<div class="game-menu-header">
+				{{ $t('navigation.mainMenu') }}
+			</div>
+			<DropdownItem :to="{ name: 'user.settings' }">
+				{{ $t('user.settings.title') }}
+			</DropdownItem>
+			<DropdownItem
+				v-if="adminPanelEnabled && authStore.info?.is_admin"
+				:to="{ name: 'admin.overview' }"
+			>
+				{{ $t('admin.title') }}
+			</DropdownItem>
+			<DropdownItem
+				v-for="(link, index) in legalLinks"
+				:key="index"
+				:href="link.url"
+			>
+				{{ link.text }}
+			</DropdownItem>
+			<DropdownItem @click="baseStore.setKeyboardShortcutsActive(true)">
+				{{ $t('keyboardShortcuts.title') }}
+			</DropdownItem>
+			<DropdownItem :to="{ name: 'about' }">
+				{{ $t('about.title') }}
+			</DropdownItem>
+			<DropdownItem
+				class="game-menu-logout"
+				data-sound="menu-close"
+				@click="authStore.logout()"
+			>
+				{{ $t('user.auth.logout') }}
+			</DropdownItem>
+		</Dropdown>
 
 		<MenuButton class="menu-button" />
 
@@ -66,58 +110,14 @@
 			<TimerBadge />
 			<OpenQuickActions />
 			<Notifications />
-			<Dropdown>
-				<template #trigger="{ toggleOpen, open }">
-					<BaseButton
-						class="username-dropdown-trigger"
-						variant="secondary"
-						:shadow="false"
-						:aria-expanded="open"
-						@click="toggleOpen"
-					>
-						<UserAvatar
-							:user="authStore.info"
-							:size="40"
-							class="avatar"
-						/>
-						<span class="username">{{ authStore.userDisplayName }}</span>
-						<span
-							class="mis-1 dropdown-icon icon is-small"
-							:style="{
-								transform: open ? 'rotate(180deg)' : 'rotate(0)',
-							}"
-						>
-							<Icon icon="chevron-down" />
-						</span>
-					</BaseButton>
-				</template>
-
-				<DropdownItem :to="{ name: 'user.settings' }">
-					{{ $t('user.settings.title') }}
-				</DropdownItem>
-				<DropdownItem
-					v-if="adminPanelEnabled && authStore.info?.is_admin"
-					:to="{ name: 'admin.overview' }"
-				>
-					{{ $t('admin.title') }}
-				</DropdownItem>
-				<DropdownItem
-					v-for="(link, index) in legalLinks"
-					:key="index"
-					:href="link.url"
-				>
-					{{ link.text }}
-				</DropdownItem>
-				<DropdownItem @click="baseStore.setKeyboardShortcutsActive(true)">
-					{{ $t('keyboardShortcuts.title') }}
-				</DropdownItem>
-				<DropdownItem :to="{ name: 'about' }">
-					{{ $t('about.title') }}
-				</DropdownItem>
-				<DropdownItem @click="authStore.logout()">
-					{{ $t('user.auth.logout') }}
-				</DropdownItem>
-			</Dropdown>
+			<BaseButton
+				class="trigger-button"
+				:title="soundMuted ? $t('navigation.unmuteSound') : $t('navigation.muteSound')"
+				:aria-pressed="soundMuted"
+				@click="soundMuted = !soundMuted"
+			>
+				<Icon :icon="soundMuted ? 'volume-xmark' : 'volume-high'" />
+			</BaseButton>
 		</div>
 	</header>
 </template>
@@ -135,7 +135,6 @@ import Dropdown from '@/components/misc/Dropdown.vue'
 import DropdownItem from '@/components/misc/DropdownItem.vue'
 import Notifications from '@/components/notifications/Notifications.vue'
 import TimerBadge from '@/components/time-tracking/TimerBadge.vue'
-import Logo from '@/components/home/Logo.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import MenuButton from '@/components/home/MenuButton.vue'
 import OpenQuickActions from '@/components/misc/OpenQuickActions.vue'
@@ -149,6 +148,7 @@ import { useConfigStore } from '@/stores/config'
 import { useAuthStore } from '@/stores/auth'
 import {useCurrentProject} from '@/composables/useCurrentProject'
 import {useLegalLinks} from '@/composables/useLegalLinks'
+import {soundMuted} from '@/helpers/wowSound'
 
 const baseStore = useBaseStore()
 const {currentProject} = useCurrentProject()
@@ -176,12 +176,14 @@ const adminPanelEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEA
 </script>
 
 <style lang="scss" scoped>
-$user-dropdown-width-mobile: 5rem;
-
+// The header is the top edge of the game screen: the player's unit frame on the left
+// (it opens the Main Menu), the zone name in the middle, a few small buttons on the right.
 .navbar {
 	--navbar-button-min-width: 40px;
-	--navbar-gap-width: 1rem;
-	--navbar-icon-size: 1.25rem;
+	--navbar-gap-width: .5rem;
+	--navbar-icon-size: 1.1rem;
+	// The unit frame art is 195x76; this scales it to the header height.
+	--player-frame-scale: .78;
 
 	position: fixed;
 	inset-block-start: 0;
@@ -191,14 +193,16 @@ $user-dropdown-width-mobile: 5rem;
 
 	display: flex;
 	justify-content: space-between;
+	align-items: stretch;
 	gap: var(--navbar-gap-width);
 	min-block-size: $navbar-height;
 
 	background: var(--site-background);
 
 	@media screen and (min-width: $tablet) {
-		padding-inline-start: 2rem;
-		align-items: stretch;
+		--player-frame-scale: .84;
+		--navbar-gap-width: 1rem;
+		padding-inline-start: .5rem;
 	}
 
 	&.menu-active {
@@ -208,33 +212,161 @@ $user-dropdown-width-mobile: 5rem;
 	}
 
 	// FIXME: notifications should provide a slot for the icon instead, so that we can style it as we want
-	:deep() {
-		.trigger-button {
-			color: var(--grey-400);
-			font-size: var(--navbar-icon-size);
+	:deep(.trigger-button),
+	.trigger-button {
+		color: var(--wow-gold);
+		font-size: var(--navbar-icon-size);
+		filter: drop-shadow(1px 1px 0 #000000);
+
+		&:hover {
+			color: var(--wow-white);
 		}
 	}
 }
 
-.logo-link {
-	display: none;
+.game-menu {
+	align-self: center;
+	flex: 0 0 auto;
+}
 
-	@media screen and (min-width: $tablet) {
-		align-self: stretch;
-		display: flex;
-		align-items: center;
-		margin-inline-end: .5rem;
+.player-frame {
+	--s: var(--player-frame-scale);
+
+	position: relative;
+	display: block;
+	inline-size: calc(195px * var(--s));
+	block-size: calc(76px * var(--s));
+
+	// The art is the target frame; mirrored it is the player frame, portrait on the left.
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: url('#{$wow-textures}/ui/player-frame.png') center / 100% 100% no-repeat;
+		transform: scaleX(-1);
+		pointer-events: none;
 	}
+}
+
+.player-portrait {
+	position: absolute;
+	inset-block-start: calc(6px * var(--s));
+	inset-inline-start: calc(8px * var(--s));
+	inline-size: calc(60px * var(--s));
+	block-size: calc(60px * var(--s));
+	border-radius: 50%;
+	overflow: hidden;
+	background: #1a1410;
+
+	:deep(img) {
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+	}
+}
+
+.player-name {
+	position: absolute;
+	inset-block-start: calc(18px * var(--s));
+	inset-inline-start: calc(75px * var(--s));
+	inline-size: calc(112px * var(--s));
+	block-size: calc(16px * var(--s));
+	padding-inline: 2px;
+	background: rgba(0, 0, 0, .5);
+	@include wow-text-gold;
+	font-family: $wow-font;
+	font-size: calc(10.5px * var(--s) + 2px);
+	line-height: calc(16px * var(--s));
+	text-align: center;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.player-bar {
+	position: absolute;
+	inset-inline-start: calc(75px * var(--s));
+	inline-size: calc(113px * var(--s));
+	background: url('#{$wow-textures}/targetingframe/ui-statusbar.png') 0 0 / 100% 100%;
+	background-blend-mode: multiply;
+}
+
+.player-health {
+	inset-block-start: calc(36px * var(--s));
+	block-size: calc(9px * var(--s));
+	background-color: #00d100;
+}
+
+.player-mana {
+	inset-block-start: calc(46px * var(--s));
+	block-size: calc(9px * var(--s));
+	background-color: #1f3fff;
+}
+
+// The Main Menu of the Escape key: a dialog box with a header plate and stacked red buttons.
+.game-menu :deep(.dropdown-content) {
+	@include wow-dialog;
+	display: flex;
+	flex-direction: column;
+	gap: wow-px(2);
+	inline-size: wow-px(190);
+	padding: wow-px(26) wow-px(14) wow-px(8);
+	border-radius: 0;
+	overflow: visible;
+	box-shadow: none;
+}
+
+.game-menu :deep(.dropdown-menu) {
+	margin-block-start: wow-px(14);
+}
+
+.game-menu-header {
+	position: absolute;
+	inset-block-start: wow-px(-16);
+	inset-inline-start: 50%;
+	transform: translateX(-50%);
+	inline-size: wow-px(150);
+	block-size: wow-px(41);
+	padding-block-start: wow-px(8);
+	background: url('#{$wow-textures}/ui/dialog-header.png') center / 100% 100% no-repeat;
+	@include wow-text-gold;
+	font-size: var(--wow-font-size);
+	text-align: center;
+	white-space: nowrap;
+}
+
+.game-menu :deep(.dropdown-item) {
+	justify-content: center !important;
+	min-block-size: var(--wow-button-height);
+	padding: 0 .5rem;
+	border-style: solid;
+	border-color: transparent;
+	border-width: wow-px(6) wow-px(10) wow-px(7);
+	@include wow-button-texture('up');
+	background: none;
+	@include wow-text-gold;
+	font-size: var(--wow-font-size);
+	line-height: 1;
+	text-align: center;
+
+	&:hover:not(.is-disabled) {
+		background: none;
+		color: var(--wow-white);
+	}
+
+	&:active {
+		@include wow-button-texture('down');
+	}
+}
+
+.game-menu :deep(.game-menu-logout) {
+	margin-block-start: wow-px(10);
 }
 
 .menu-button {
 	margin-inline-end: auto;
 	align-self: stretch;
 	flex: 0 0 auto;
-
-	@media screen and (max-width: $tablet) {
-		margin-inline-start: 1rem;
-	}
 }
 
 .project-title-wrapper {
@@ -251,15 +383,19 @@ $user-dropdown-width-mobile: 5rem;
 	}
 }
 
+// The zone name, set like the zone text that fades in when you cross a border.
 .project-title {
-	font-size: 1rem;
+	@include wow-text-gold;
+	font-family: $wow-font;
+	font-size: 1.05rem;
 	// We need the following for overflowing ellipsis to work
 	text-overflow: ellipsis;
 	overflow: hidden;
 	white-space: nowrap;
 
 	@media screen and (min-width: $tablet) {
-		font-size: 1.75rem;
+		font-size: 1.6rem;
+		text-shadow: 2px 2px 0 #000000;
 	}
 }
 
@@ -278,7 +414,11 @@ $user-dropdown-width-mobile: 5rem;
 	place-items: center;
 	justify-content: center;
 	font-size: var(--navbar-icon-size);
-	color: var(--grey-400);
+	color: var(--wow-gold);
+
+	&:hover {
+		color: var(--wow-white);
+	}
 }
 
 .navbar-end {
@@ -289,49 +429,5 @@ $user-dropdown-width-mobile: 5rem;
 	>* {
 		min-inline-size: var(--navbar-button-min-width);
 	}
-}
-
-.username-dropdown-trigger {
-	padding-inline-start: .75rem;
-	display: inline-flex;
-	align-items: center;
-	font-size: .85rem;
-	font-weight: 700;
-	gap: .5rem;
-	
-	:deep(.avatar) {
-		margin-inline-end: 0;
-	}
-	
-	[dir="rtl"] & {
-		flex-direction: row-reverse;
-	}
-
-	@media screen and (max-width: $tablet) {
-		padding-inline-end: .5rem;
-	}
-
-	@media screen and (min-width: $tablet) {
-		padding-inline-end: .75rem;
-	}
-}
-
-.username {
-	font-family: $vikunja-font;
-
-	@media screen and (max-width: $tablet) {
-		display: none;
-	}
-}
-
-.dropdown-icon {
-	transition: transform $transition;
-}
-
-.avatar {
-	border-radius: 100%;
-	vertical-align: middle;
-	block-size: 40px;
-	margin-inline-end: .5rem;
 }
 </style>
