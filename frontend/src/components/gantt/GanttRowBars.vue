@@ -2,7 +2,7 @@
 	<svg
 		class="gantt-row-bars"
 		:width="totalWidth"
-		height="40"
+		:height="layout.rowHeight"
 		xmlns="http://www.w3.org/2000/svg"
 		role="img"
 		:aria-label="$t('project.gantt.taskBarsForRow', { rowId })"
@@ -230,8 +230,26 @@
 				@pointerdown="startResize(bar, 'end', $event)"
 			/>
 
+			<!-- On a narrow chart the quest name is a caption above the bar, wrapped onto as
+			     many lines as it needs. -->
+			<text
+				v-if="caption"
+				:x="getCaptionX(bar)"
+				:y="layout.captionTop"
+				class="gantt-bar-text is-outside"
+				:text-decoration="bar.meta?.isDone ? 'line-through' : 'none'"
+				aria-hidden="true"
+			>
+				<tspan
+					v-for="(line, lineIndex) in caption"
+					:key="lineIndex"
+					:x="getCaptionX(bar)"
+					:dy="CAPTION_LINE_HEIGHT"
+				>{{ line }}</tspan>
+			</text>
 			<!-- The quest name: inside the bar when it fits, otherwise beside it, never cut. -->
 			<text
+				v-else
 				:x="getBarLabel(bar).x"
 				:y="BAR_Y + BAR_HEIGHT / 2 + 5"
 				:text-anchor="getBarLabel(bar).anchor"
@@ -253,7 +271,7 @@
 		<g
 			v-if="isParent && bars[0]"
 			class="gantt-collapse-toggle"
-			:transform="`translate(${Math.max(0, getBarX(bars[0]) - 14)}, 14)`"
+			:transform="`translate(${Math.max(0, getBarX(bars[0]) - 14)}, ${BAR_Y + 5})`"
 			role="button"
 			:aria-label="isCollapsed
 				? $t('project.gantt.expandGroup', { task: bars[0]?.meta?.label || '' })
@@ -292,6 +310,7 @@ import type {GanttBarModel} from '@/composables/useGanttBar'
 import {getNaturalDayCount} from '@/helpers/time/roundToNaturalDayBoundary'
 
 import GanttBarPrimitive from './primitives/GanttBarPrimitive.vue'
+import {BAR_HEIGHT, CAPTION_LINE_HEIGHT, ganttRowLayout, measureLabel} from './ganttLabel'
 import {difficultyColor} from '@/helpers/wowDifficulty'
 
 const props = defineProps<{
@@ -315,6 +334,10 @@ const props = defineProps<{
 	rowId: string
 	isParent: boolean
 	isCollapsed: boolean
+	// The name wrapped into caption lines above the bar, on a narrow chart only.
+	caption?: string[]
+	// Caption lines every row of the chart has room for.
+	captionLineCount?: number
 }>()
 
 const emit = defineEmits<{
@@ -327,9 +350,10 @@ const emit = defineEmits<{
 const {t} = useI18n({useScope: 'global'})
 
 const RESIZE_HANDLE_OFFSET = 3
-// A slim Classic status bar centred in the 40px row, like the reputation and skill bars.
-const BAR_Y = 9
-const BAR_HEIGHT = 22
+// A slim Classic status bar, like the reputation and skill bars: centred in a wide chart's
+// row, under the caption lines in a narrow one.
+const layout = computed(() => ganttRowLayout(props.captionLineCount ?? 0))
+const BAR_Y = computed(() => layout.value.barY)
 // The blue of the skill bars, for quests without a difficulty or colour.
 const SKILL_BAR_BLUE = '#2533b4'
 const LABEL_PADDING = 8
@@ -337,18 +361,6 @@ const LABEL_PADDING = 8
 const COLLAPSE_TOGGLE_WIDTH = 16
 const DIAMOND_SIZE = 5
 
-let measureCtx: CanvasRenderingContext2D | null | undefined
-function measureLabel(text: string): number {
-	if (measureCtx === undefined) {
-		measureCtx = document.createElement('canvas').getContext('2d')
-		if (measureCtx) {
-			const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-			// Must match .gantt-bar-text font-size
-			measureCtx.font = `${rootFontSize * 0.85}px ${getComputedStyle(document.body).fontFamily}`
-		}
-	}
-	return measureCtx ? measureCtx.measureText(text).width : text.length * 8
-}
 
 // Every bar shows its quest name in a tooltip on hover, like a GameTooltip over a status bar.
 function getBarTooltip(bar: GanttBarModel): string {
@@ -444,17 +456,25 @@ const getBarLabel = computed(() => (bar: GanttBarModel): {x: number, anchor: 'st
 	return {x: Math.max(LABEL_PADDING / 2, props.totalWidth - labelWidth - LABEL_PADDING / 2), anchor: 'start', inside: true}
 })
 
+// A caption starts where the bar starts and slides left only as far as it must to end
+// inside the chart.
+function getCaptionX(bar: GanttBarModel): number {
+	const width = Math.max(...(props.caption ?? []).map(measureLabel))
+	const start = Math.max(getBarX.value(bar), 0) + (bar.meta?.isParent ? DIAMOND_SIZE : 0)
+	return Math.max(LABEL_PADDING / 2, Math.min(start, props.totalWidth - width - LABEL_PADDING / 2))
+}
+
 // Diamond endpoint helpers for parent summary bars
 
 function getLeftDiamondPoints(bar: GanttBarModel): string {
 	const x = getBarX.value(bar) - DIAMOND_SIZE
-	const cy = 20 // vertical center of the bar
+	const cy = BAR_Y.value + BAR_HEIGHT / 2
 	return `${x},${cy} ${x + DIAMOND_SIZE},${cy - DIAMOND_SIZE} ${x + DIAMOND_SIZE * 2},${cy} ${x + DIAMOND_SIZE},${cy + DIAMOND_SIZE}`
 }
 
 function getRightDiamondPoints(bar: GanttBarModel): string {
 	const x = getBarX.value(bar) + getBarWidth.value(bar) + DIAMOND_SIZE
-	const cy = 20
+	const cy = BAR_Y.value + BAR_HEIGHT / 2
 	return `${x - DIAMOND_SIZE * 2},${cy} ${x - DIAMOND_SIZE},${cy - DIAMOND_SIZE} ${x},${cy} ${x - DIAMOND_SIZE},${cy + DIAMOND_SIZE}`
 }
 
