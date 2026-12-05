@@ -42,7 +42,7 @@
 					@keydown.down.prevent="select(0, 0)"
 					@keyup.prevent.delete="unselectCmd"
 					@keydown.prevent.enter="onEnter"
-					@keydown.prevent.esc="dismissQuickActions"
+					@keydown.prevent.esc="escapeFromSearch"
 				>
 				<QuickAddMagic
 					v-if="isNewTaskCommand"
@@ -291,6 +291,16 @@ function closeQuickActions() {
 function dismissQuickActions() {
 	playSound('menu-close')
 	closeQuickActions()
+}
+
+// Escape in the search box: with text it only drops focus and keeps the text, like a game edit box,
+// so the next Escape closes the dialog; an empty box closes at once.
+function escapeFromSearch() {
+	if (query.value !== '') {
+		searchInput.value?.blur()
+		return
+	}
+	dismissQuickActions()
 }
 
 function removePrefillDescription() {

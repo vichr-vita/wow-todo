@@ -99,6 +99,18 @@ describe('QuickActions', () => {
 		expect(useBaseStore().quickActionsActive).toBe(false)
 	})
 
+	it('keeps typed text on the first Escape and closes on the next', async () => {
+		const {wrapper, errors} = await mountQuickActions(null)
+		const input = wrapper.get('input.input')
+		await input.setValue('wolf')
+		await input.trigger('keydown', {key: 'Escape'})
+		await flushPromises()
+
+		expect(errors).toEqual([])
+		expect(useBaseStore().quickActionsActive).toBe(true)
+		expect((input.element as HTMLInputElement).value).toBe('wolf')
+	})
+
 	it('finds no quests for a tag prefix that matches no tag', async () => {
 		const {wrapper, errors} = await mountQuickActions(null)
 		sdk.tasksList.mockClear()

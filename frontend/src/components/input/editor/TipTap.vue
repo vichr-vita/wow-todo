@@ -327,26 +327,30 @@ if (props.enableMentions && props.projectId > 0) {
 	)
 }
 
-// Escape saves and leaves edit mode; it never discards what was typed.
-if (props.saveOnEscape) {
-	extensions.push(Extension.create({
-		name: 'escapeKey',
-		// Below the suggestion plugins, so Escape closes an open slash or emoji menu before it leaves the editor.
-		priority: 1,
+// Escape never discards what was typed. With saveOnEscape it saves and leaves edit mode; otherwise,
+// as in a chat edit box, it only drops focus (a new comment is not sent). ProseMirror cancels every
+// Escape it sees, so the window's Escape handling leaves this press alone and the next one closes the window.
+extensions.push(Extension.create({
+	name: 'escapeKey',
+	// Below the suggestion plugins, so Escape closes an open slash or emoji menu before it leaves the editor.
+	priority: 1,
 
-		addKeyboardShortcuts() {
-			return {
-				'Escape': () => {
-					if (!isEditing.value) {
-						return false
-					}
+	addKeyboardShortcuts() {
+		return {
+			'Escape': () => {
+				if (!isEditing.value) {
+					return false
+				}
+				if (props.saveOnEscape) {
 					saveAndExitEditMode()
-					return true
-				},
-			}
-		},
-	}))
-}
+				} else {
+					editor.value?.commands.blur()
+				}
+				return true
+			},
+		}
+	},
+}))
 
 // eslint-disable-next-line vue/no-setup-props-reactivity-loss
 const editor = useEditor({
