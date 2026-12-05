@@ -19,51 +19,40 @@
 				class="task-glance-tooltip"
 				role="tooltip"
 			>
+				<!-- A GameTooltip: the name in its difficulty colour, tags as (Tag) lines, gold labels with white values. -->
 				<div class="task-glance-content">
-					<div class="task-glance-header">
-						<div class="task-glance-title-section">
-							<span class="task-identifier">{{ taskIdentifier }}</span>
-							<span class="task-title">{{ task.title }}</span>
-						</div>
-						<div class="task-glance-indicators">
-							<span
-								v-if="(task.attachments?.length ?? 0) > 0"
-								class="task-glance-icon"
-							>
-								<Icon icon="paperclip" />
-							</span>
-							<CommentCount
-								:task="task"
-								class="task-glance-icon"
-							/>
-						</div>
-					</div>
+					<p
+						class="task-title"
+						:class="difficultyClass(task.priority, task.done)"
+					>
+						{{ task.title }}
+					</p>
+					<p
+						v-if="tagLine"
+						class="task-glance-tags"
+					>
+						{{ tagLine }}
+					</p>
 
-					<div
+					<p
 						v-if="descriptionPreview"
 						class="task-glance-description"
 					>
 						{{ descriptionPreview }}
-					</div>
-							
+					</p>
+
 					<ChecklistSummary
 						:task="task"
 						class="task-glance-checklist-summary"
 					/>
 
-					<Labels
-						v-if="(task.labels?.length ?? 0) > 0"
-						:labels="task.labels ?? []"
-						class="task-glance-labels"
-					/>
-
-					<div
+					<p
 						v-if="parseDateOrNull(task.due_date)"
 						class="task-glance-due"
 					>
-						<Icon icon="calendar" />
-						<span>{{ $t('task.detail.due', {at: formatDisplayDate(task.due_date)}) }}</span>
-					</div>
+						<span class="task-glance-label">{{ $t('task.attributes.dueDate') }}:</span>
+						{{ formatDisplayDate(task.due_date) }}
+					</p>
 
 					<div class="task-glance-meta">
 						<div class="task-glance-created">
@@ -105,15 +94,13 @@ import {computePosition, flip, offset, shift} from '@floating-ui/dom'
 import {useMediaQuery} from '@vueuse/core'
 
 import type {Task as ITask} from '@/client/generated'
-import {getTaskIdentifier} from '@/helpers/task'
+import {difficultyClass} from '@/helpers/wowDifficulty'
 import {formatDisplayDate} from '@/helpers/time/formatDate'
 import {getDisplayName} from '@/helpers/user'
 import {isEditorContentEmpty} from '@/helpers/editorContentEmpty'
 import {getTopLayerContainer} from '@/helpers/getTopLayerContainer'
 
-import Labels from '@/components/tasks/partials/Labels.vue'
 import ChecklistSummary from '@/components/tasks/partials/ChecklistSummary.vue'
-import CommentCount from '@/components/tasks/partials/CommentCount.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 
 const props = defineProps<{
@@ -136,25 +123,32 @@ let hoverTimeout: ReturnType<typeof setTimeout> | null = null
 // The trigger span is not focusable itself, so aria-describedby has to go on whatever child took focus.
 let describedElement: HTMLElement | null = null
 
-const taskIdentifier = computed(() => getTaskIdentifier(props.task))
 
 // The server sets updated to created on creation, so equal values mean the task was never changed.
 const wasUpdated = computed(() => +new Date(props.task.created ?? 0) !== +new Date(props.task.updated ?? 0))
 
+// Tags print like the quest log's: "(Escort) (Group)".
+const tagLine = computed(() => (props.task.labels ?? []).map(label => `(${label.title})`).join(' '))
+
+// The opening of the quest text in whole sentences, about MAX_DESCRIPTION_LENGTH characters
+// and at least the first sentence, so the tooltip never cuts a word off.
 const descriptionPreview = computed(() => {
 	if (isEditorContentEmpty((props.task.description ?? ''))) {
 		return ''
 	}
 
 	const doc = new DOMParser().parseFromString(props.task.description ?? '', 'text/html')
-	const plainText = doc.body.textContent || ''
+	const plainText = (doc.body.textContent || '').trim()
+	const sentences = plainText.match(/[^.!?]+(?:[.!?]+|$)/g) ?? [plainText]
 
-	const trimmedText = plainText.trim()
-	if (trimmedText.length <= MAX_DESCRIPTION_LENGTH) {
-		return trimmedText
+	let preview = ''
+	for (const sentence of sentences) {
+		if (preview !== '' && preview.length + sentence.length > MAX_DESCRIPTION_LENGTH) {
+			break
+		}
+		preview += sentence
 	}
-
-	return trimmedText.substring(0, MAX_DESCRIPTION_LENGTH) + '…'
+	return preview.trim()
 })
 
 async function updatePosition() {
@@ -263,118 +257,56 @@ onUnmounted(hide)
 	inset-block-start: 0;
 	inset-inline-start: 0;
 	z-index: 9999;
-	max-inline-size: 400px;
-	background: var(--white);
-	border: 1px solid var(--grey-200);
-	border-radius: $radius;
-	box-shadow: var(--shadow-lg);
+	max-inline-size: 22rem;
+	@include wow-tooltip;
 	pointer-events: none;
 }
 
 .task-glance-content {
-	padding: 0.75rem;
 	display: flex;
 	flex-direction: column;
-	gap: 0.5rem;
-	font-size: 0.875rem;
-	color: var(--text);
+	gap: .15rem;
+	padding: wow-px(4) wow-px(6);
+	font-family: $wow-font;
+	font-size: .85rem;
+	line-height: 1.3;
+	color: var(--wow-white);
+	text-shadow: 1px 1px 0 #000000;
+	text-align: start;
 }
 
-.task-glance-header {
-	display: flex;
-	align-items: flex-start;
-	justify-content: space-between;
-	gap: 1rem;
-}
-
-.task-glance-title-section {
-	display: flex;
-	flex-direction: column;
-	gap: 0.25rem;
-	flex: 1;
-	min-inline-size: 0; /* Allow text to wrap */
-}
-
-.task-identifier {
-	font-size: 0.75rem;
-	color: var(--grey-500);
-	font-weight: 600;
-}
-
+// The first line is the larger GameTooltip header; an unset difficulty keeps the quest gold.
 .task-title {
-	font-weight: 600;
-	color: var(--text);
-	word-wrap: break-word;
+	font-size: 1rem;
+	color: var(--wow-gold);
+	overflow-wrap: anywhere;
+
+	&.wow-difficulty-trivial { color: var(--wow-difficulty-trivial); }
+	&.wow-difficulty-standard { color: var(--wow-difficulty-standard); }
+	&.wow-difficulty-difficult { color: var(--wow-difficulty-difficult); }
+	&.wow-difficulty-verydifficult { color: var(--wow-difficulty-verydifficult); }
+	&.wow-difficulty-impossible { color: var(--wow-difficulty-impossible); }
 }
 
+// Flavour text: the yellow of an item's quoted description.
 .task-glance-description {
-	color: var(--grey-700);
-	font-size: 0.875rem;
-	line-height: 1.4;
-	word-wrap: break-word;
+	color: var(--wow-gold);
+	overflow-wrap: anywhere;
 	white-space: pre-wrap;
 }
 
-.task-glance-labels {
-	margin: 0;
+.task-glance-checklist-summary {
+	color: var(--wow-white);
 }
 
-.task-glance-due {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	color: var(--grey-700);
-
-	.icon {
-		inline-size: 1rem;
-		block-size: 1rem;
-	}
+.task-glance-label {
+	color: var(--wow-gold);
 }
 
 .task-glance-meta {
 	display: flex;
 	flex-direction: column;
-	gap: 0.25rem;
-	padding-block-start: 0.25rem;
-	border-block-start: 1px solid var(--grey-200);
-	font-size: 0.8rem;
-	color: var(--grey-600);
-}
-
-.task-glance-created,
-.task-glance-updated {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-}
-
-.task-glance-indicators {
-	display: flex;
-	align-items: center;
-	flex-shrink: 0; /* Prevent icons from shrinking */
-
-	:deep(.checklist-summary) {
-		padding-inline-end: 6px;
-
-		&:not(:last-child) {
-			padding-inline-end: 8px;
-		}
-	}
-}
-
-.task-glance-icon {
-	color: var(--grey-500);
-	font-size: 0.875rem;
-	display: inline-flex;
-	align-items: center;
-	margin-inline-end: 6px;
-
-	&:not(:last-of-type) {
-		margin-inline-end: 8px;
-	}
-}
-
-.task-glance-checklist-summary {
-	margin-block-start: -0.25rem;
+	font-size: .75rem;
+	color: var(--wow-gray);
 }
 </style>

@@ -1,16 +1,18 @@
-.v-popper--theme-tooltip .v-popper__inner {
+// v-tooltip as a GameTooltip. The popper class doubles the specificity so these rules beat
+// floating-vue's own theme, which loads later and would bring back its black, rounded box.
+.v-popper__popper.v-popper--theme-tooltip .v-popper__inner {
   @include wow-tooltip;
   padding: 4px 8px;
   font-family: $wow-font;
   font-size: 0.8rem;
   color: var(--wow-white);
-  border-radius: 0;
+  text-shadow: 1px 1px 0 #000;
 }
 
-.v-popper--theme-tooltip .v-popper__arrow-container {
+.v-popper__popper.v-popper--theme-tooltip .v-popper__arrow-container {
   display: none;
 }
 
-.v-popper--theme-tooltip.is-multiline .v-popper__inner {
+.v-popper__popper.v-popper--theme-tooltip.is-multiline .v-popper__inner {
   white-space: pre-line;
 }
