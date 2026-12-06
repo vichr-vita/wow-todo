@@ -53,6 +53,7 @@
 import {ref, computed, watch, onBeforeUnmount} from 'vue'
 import {onBeforeRouteLeave} from 'vue-router'
 import {useI18n} from 'vue-i18n'
+import {useEventListener} from '@vueuse/core'
 
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 import Editor from '@/components/input/AsyncEditor'
@@ -191,6 +192,15 @@ onBeforeUnmount(async () => {
 })
 
 onBeforeRouteLeave(() => save())
+
+// Reloading or leaving the site skips the saves above, so the browser asks first, as it does
+// for the title. Text typed anyway is kept as an editor draft and comes back on the next visit.
+useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
+	if (hasChanges.value || saving.value) {
+		event.preventDefault()
+		event.returnValue = ''
+	}
+})
 
 // The editor's Save button and its save shortcut: the one place a description save
 // is the user's own action, so only it plays the quest update sound.

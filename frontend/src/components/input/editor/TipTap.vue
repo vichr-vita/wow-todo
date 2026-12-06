@@ -625,21 +625,26 @@ onMounted(async () => {
 
 	await nextTick()
 
-	// Load draft from localStorage if available
-	if (props.storageKey) {
+	// An unsaved draft left by a reload or by leaving the page comes back in edit mode,
+	// over the saved text too, so typed text is never lost. A draft that already matches
+	// the saved text is spent and dropped.
+	if (props.storageKey && editor.value) {
 		const draft = loadEditorDraft(props.storageKey)
-		if (draft && isEditorContentEmpty(modelValue.value)) {
-			// Only load draft if current content is empty
-			// Set content and force edit mode for immediate editing
-			editor.value?.commands.setContent(parseEditorHTML(editor.value, draft), {
+		if (draft) {
+			editor.value.commands.setContent(parseEditorHTML(editor.value, draft), {
 				...defaultSetContentOptions,
 				emitUpdate: false,
 			})
-			internalMode.value = 'edit'
 			// The normalized HTML, not the raw draft: a mismatch would make the
 			// modelValue watcher reset the editor into preview mode.
-			modelValue.value = editor.value?.getHTML() ?? draft
-			return
+			const restored = editor.value.getHTML()
+			if (restored !== modelValue.value) {
+				internalMode.value = 'edit'
+				contentHasChanged.value = true
+				modelValue.value = restored
+				return
+			}
+			clearEditorDraft(props.storageKey)
 		}
 	}
 
