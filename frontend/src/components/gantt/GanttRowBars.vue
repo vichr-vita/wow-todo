@@ -788,9 +788,12 @@ function startResize(bar: GanttBarModel, edge: 'start' | 'end', event: PointerEv
 	user-select: none;
 }
 
-// A name printed beside its bar reads as a status bar caption: gold, like a label.
+// A name printed beside its bar reads as a status bar caption: gold, like a label. It sits on
+// the bare chart, where the gold today line and the week rules can cross it, so its black
+// outline is thick enough to fill the gaps between the letters and break the line around them.
 .gantt-bar-text.is-outside {
 	fill: var(--wow-gold);
+	stroke-width: 5px;
 }
 
 .gantt-bar-project {
