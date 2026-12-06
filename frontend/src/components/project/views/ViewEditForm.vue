@@ -189,9 +189,6 @@ function handleBubbleSave(event: FocusEvent) {
 			</template>
 		</FormField>
 
-		<p class="label">
-			{{ $t('project.views.filter') }}
-		</p>
 		<FilterEditor
 			v-model="view.filter.filter"
 			:label="$t('project.views.filter')"
