@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest'
-import {reactive, ref, type Ref} from 'vue'
+import {nextTick, reactive, ref, type Ref} from 'vue'
 import type {RouteLocationNormalized} from 'vue-router'
 
 vi.mock('vue-router', async importOriginal => ({
@@ -68,5 +68,40 @@ describe('useGanttFilters', () => {
 
 		expect(filters.value.dateFrom).toBe(new Date(2024, 0, 1).toISOString())
 		expect(filters.value.dateTo).toBe(new Date(2024, 1, 1).toISOString())
+	})
+
+	// Following a link to other dates, through the router, must not switch "Show undated quests" off.
+	it('keeps showing undated quests when the route changes only the dates', async () => {
+		const route = routeRef({
+			name: 'project.view',
+			params: {projectId: '5', viewId: '2759'},
+			query: {showTasksWithoutDates: 'true'},
+			fullPath: '/projects/5/2759?showTasksWithoutDates=true',
+		})
+		const {filters} = useGanttFilters(route, ref(5), ref(2759), () => undefined)
+		expect(filters.value.showTasksWithoutDates).toBe(true)
+
+		route.value.query = {dateFrom: '2027-03-01', dateTo: '2027-03-31'}
+		route.value.fullPath = '/projects/5/2759?dateFrom=2027-03-01&dateTo=2027-03-31'
+		await nextTick()
+
+		expect(filters.value.dateFrom).toBe(new Date(2027, 2, 1).toISOString())
+		expect(filters.value.showTasksWithoutDates).toBe(true)
+	})
+
+	it('still turns undated quests off when the route says so', async () => {
+		const route = routeRef({
+			name: 'project.view',
+			params: {projectId: '5', viewId: '2759'},
+			query: {showTasksWithoutDates: 'true'},
+			fullPath: '/projects/5/2759?showTasksWithoutDates=true',
+		})
+		const {filters} = useGanttFilters(route, ref(5), ref(2759), () => undefined)
+
+		route.value.query = {showTasksWithoutDates: 'false'}
+		route.value.fullPath = '/projects/5/2759?showTasksWithoutDates=false'
+		await nextTick()
+
+		expect(filters.value.showTasksWithoutDates).toBe(false)
 	})
 })
