@@ -235,9 +235,16 @@ const collapsed = ref(false)
 	margin: 0 wow-px(12) 0 wow-px(78);
 	font-size: calc(var(--wow-font-size) * .93);
 
+	// A phone frame is too narrow for all controls beside the portrait: the first one
+	// stays in the band, the rest wrap below the portrait ring.
 	@media screen and (max-width: $tablet) {
-		grid-row: 3;
-		margin: wow-px(8) var(--frame-gutter) 0 wow-px(22);
+		grid-row: 2 / span 2;
+		row-gap: wow-px(8);
+		margin: wow-px(6) var(--frame-gutter) 0 wow-px(22);
+
+		> :first-child {
+			margin-inline-start: wow-px(54);
+		}
 	}
 }
 
