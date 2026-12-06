@@ -82,7 +82,7 @@ test.describe('Linked accounts', () => {
 
 		await page.locator('#linkIdentityPassword').fill('wrong password')
 		await page.getByRole('button', {name: 'Link account'}).click()
-		await expect(page.getByText('Wrong username or password.')).toBeVisible()
+		await expect(page.getByText('The information you have entered is not valid.')).toBeVisible()
 		expect(await listIdentities(apiContext, userToken)).toHaveLength(0)
 
 		// Reload reuses the prepared identity even though the provider code was exchanged.
@@ -110,7 +110,7 @@ test.describe('Linked accounts', () => {
 		const dialog = page.getByRole('dialog', {name: 'Unlink https://gone.example.com'})
 		await dialog.locator('#unlinkIdentityPassword').fill('wrong password')
 		await dialog.getByRole('button', {name: 'Unlink'}).click()
-		await expect(page.locator('.global-notification')).toContainText('Wrong username or password.')
+		await expect(page.locator('.global-notification')).toContainText('The information you have entered is not valid.')
 		await expect(dialog).toBeVisible()
 		expect(await listIdentities(apiContext, userToken)).toHaveLength(1)
 

@@ -1860,7 +1860,7 @@
     "1008": "No password reset token provided.",
     "1009": "Invalid password reset token.",
     "1010": "Invalid email confirm token.",
-    "1011": "Wrong username or password.",
+    "1011": "The information you have entered is not valid.",
     "1012": "Email address of the user not confirmed.",
     "1013": "New password is empty.",
     "1014": "Old password is empty.",
