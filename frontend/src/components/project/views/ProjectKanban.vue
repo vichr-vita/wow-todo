@@ -202,7 +202,7 @@
 									>
 										<template #footer>
 											<li
-												v-if="canCreateTasks"
+												v-if="canAcceptInto(bucket, bucketIndex)"
 												class="bucket-footer"
 											>
 												<div
@@ -497,6 +497,14 @@ const canWrite = computed(() =>
 	props.view.bucket_configuration_mode === 'manual',
 )
 const canCreateTasks = computed(() => canWrite.value && projectId.value > 0)
+
+// Where "Accept a quest" is offered: always in the first stage, where quests start. An empty board
+// offers it there only, and a quest is never accepted straight into the Complete stage.
+function canAcceptInto(bucket: BucketResponse, index: number) {
+	if (!canCreateTasks.value) return false
+	if (index === 0) return true
+	return bucket.id !== props.view.done_bucket_id && buckets.value.some(item => item.tasks.length > 0)
+}
 
 const isTouchDevice = ref(false)
 if (typeof window !== 'undefined') {
