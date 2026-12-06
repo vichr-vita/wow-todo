@@ -1,6 +1,16 @@
 import {describe, it, expect} from 'vitest'
 
-import {dayNumbersShown, fitMonthLabel, monthSegments, weekdayLabelsShown, type HeaderDay} from './ganttHeaderLabels'
+import {
+	dayNumbersShown,
+	fitMonthLabel,
+	ganttHeaderLayout,
+	monthSegments,
+	weekdayLabelsShown,
+	type HeaderDay,
+	type HeaderLayout,
+	type HeaderMeasures,
+	type HeaderText,
+} from './ganttHeaderLabels'
 
 // Every character is 7px wide, so widths in these tests are easy to read.
 const measure = (text: string) => text.length * 7
@@ -83,16 +93,16 @@ describe('dayNumbersShown', () => {
 	})
 
 	it('takes every second Monday when a week is too narrow for one number', () => {
-		// 1.5px columns: 10.5px a week cannot hold 14px; 21px for two weeks can.
+		// 1.5px columns: 10.5px a week cannot hold 14px; 21px for two weeks can. Days 1 and 57
+		// would cross the ends of the timeline.
 		const days = monthDays(60, 1)
-		const shown = dayNumbersShown(days, 1.5, measure)
-		const mondays = shownDates(days, shown)
-		expect(mondays.length).toBeGreaterThan(1)
-		expect(mondays.length).toBeLessThanOrEqual(5)
+		const mondays = shownDates(days, dayNumbersShown(days, 1.5, measure))
+		expect(mondays).toEqual(['15', '29', '43'])
 	})
 
-	it('shows no numbers when even a month is too narrow for one', () => {
-		expect(dayNumbersShown(monthDays(90, 1), 0.5, measure).some(Boolean)).toBe(false)
+	it('shows no numbers when even two weeks are too narrow for one', () => {
+		// 1px columns: 14px for two weeks cannot hold 14px plus the gap.
+		expect(dayNumbersShown(monthDays(90, 1), 1, measure).some(Boolean)).toBe(false)
 	})
 })
 
@@ -161,15 +171,15 @@ describe('header rows across every range width', () => {
 						const weekdayColumns = weekdays.flatMap((label, index) => label ? [index] : [])
 
 						// Numbers: every column, none, or one regular step: every second day, or Mondays
-						// every one, two or four weeks. No smaller step would have fitted the widest number.
+						// every one or two weeks. No smaller step would have fitted the widest number.
 						if (numberColumns.length !== days.length && numberColumns.length > 1) {
 							const steps = new Set(gaps(numberColumns))
 							expect(steps.size, where).toBe(1)
 							const [step] = steps
-							expect([2, 7, 14, 28], where).toContain(step)
+							expect([2, 7, 14], where).toContain(step)
 							if (step >= 7) numberColumns.forEach(index => expect(days[index].dayOfWeek, where).toBe(MONDAY))
 							const widest = Math.max(...days.map(day => measureText(day.dayNumberText)))
-							for (const smaller of [1, 2, 7, 14].filter(candidate => candidate < step)) {
+							for (const smaller of [1, 2, 7].filter(candidate => candidate < step)) {
 								expect(widest + 3, where).toBeGreaterThan(smaller * dayWidth)
 							}
 						}
@@ -192,37 +202,186 @@ describe('header rows across every range width', () => {
 	}
 })
 
-// Every range of the phone and desktop sweeps: the month segments of the header add up to
-// exactly the timeline width, so the months row can never be wider than the days.
 describe('monthSegments', () => {
-	const LENGTHS = [...Array.from({length: 40}, (_, index) => index + 1), 45, 50, 60, 75, 90, 100, 120]
-	const FIRST = new Date(2026, 10, 1)
-	const LAST = new Date(2027, 11, 31)
-
-	function daysFrom(start: Date, count: number) {
-		return Array.from({length: count}, (_, index) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + index))
-	}
-
-	for (const panelWidth of [310, 1100]) {
-		it(`sums to the timeline width for every start date and length at ${panelWidth}px`, () => {
-			let checked = 0
-			for (let start = FIRST; start <= LAST; start = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1)) {
-				for (const length of LENGTHS) {
-					const dayWidth = panelWidth / length
-					const segments = monthSegments(daysFrom(start, length), dayWidth)
-					const where = `${start.toDateString()}, ${length} days`
-					expect(segments.reduce((sum, segment) => sum + segment.width, 0), where).toBeCloseTo(length * dayWidth, 9)
-					expect(segments.reduce((sum, segment) => sum + segment.dayCount, 0), where).toBe(length)
-					segments.forEach(segment => expect(segment.width, where).toBeCloseTo(segment.dayCount * dayWidth, 9))
-					checked++
-				}
-			}
-			expect(checked).toBe(426 * LENGTHS.length)
-		})
-	}
-
 	it('gives a month that only touches the range its one day', () => {
 		const segments = monthSegments(daysFrom(new Date(2027, 0, 31), 60), 310 / 60)
 		expect(segments.map(segment => segment.dayCount)).toEqual([1, 28, 31])
 	})
+})
+
+function daysFrom(start: Date, count: number) {
+	return Array.from({length: count}, (_, index) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + index))
+}
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const TEXT: HeaderText = {
+	monthName: date => `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`,
+	monthAbbreviation: date => MONTH_NAMES[date.getMonth()].slice(0, 3),
+	weekday: date => WEEKDAY_NAMES[date.getDay()],
+}
+
+// Text `charWidth` wide per character in the lower row, a tenth wider in the tabs and a fifth
+// narrower in the weekdays, with the tabs' Classic-pixel chrome at the phone scale. 9px
+// characters come close to the rendered Friz Quadrata on a phone ("Sep" 30px in a tab, 27px
+// in the lower row; "30" 16px).
+function measuresFor(charWidth: number): HeaderMeasures {
+	return {
+		tabLabel: text => text.length * charWidth * 1.1,
+		tabChrome: 2 * (3 + 8) * 1.1,
+		tabTightChrome: 2 * (3 + 2) * 1.1,
+		lowerLabel: text => text.length * charWidth,
+		weekday: text => text.length * charWidth * 0.8,
+	}
+}
+
+describe('ganttHeaderLayout', () => {
+	const measures = measuresFor(9)
+
+	it('shows months over days for two weeks on a phone', () => {
+		const layout = ganttHeaderLayout(daysFrom(new Date(2026, 11, 3), 14), 310 / 14, TEXT, measures)
+		expect(layout.scale).toBe('days')
+		expect(layout.tabs.map(tab => tab.text)).toEqual(['December 2026'])
+	})
+
+	it('shows years over month abbreviations for eight months on a phone', () => {
+		const layout = ganttHeaderLayout(daysFrom(new Date(2026, 10, 1), 240), 310 / 240, TEXT, measures)
+		expect(layout.scale).toBe('months')
+		if (layout.scale !== 'months') return
+		expect(layout.tabs.map(tab => tab.text)).toEqual(['2026', '2027'])
+		expect(layout.periods.map(period => period.text)).toEqual(['Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'])
+	})
+
+	it('falls back to month initials for a year on a phone', () => {
+		const layout = ganttHeaderLayout(daysFrom(new Date(2027, 0, 1), 365), 310 / 365, TEXT, measures)
+		expect(layout.scale === 'months' && layout.periods.map(period => period.text).join(' ')).toBe('J F M A M J J A S O N D')
+	})
+
+	it('labels quarters by their first month for two years on a phone', () => {
+		const layout = ganttHeaderLayout(daysFrom(new Date(2027, 0, 1), 730), 310 / 730, TEXT, measures)
+		expect(layout.scale === 'months' && layout.periods.map(period => period.text).join(' ')).toBe('Jan Apr Jul Oct Jan Apr Jul Oct')
+	})
+
+	it('labels half years for three years on a phone', () => {
+		const layout = ganttHeaderLayout(daysFrom(new Date(2027, 0, 1), 1100), 310 / 1100, TEXT, measures)
+		expect(layout.tabs.map(tab => tab.text)).toEqual(['2027', '2028', '2029', ''])
+		expect(layout.scale === 'months' && layout.periods.map(period => period.text).join(' ')).toBe('Jan Jul Jan Jul Jan Jul ')
+	})
+
+	it('leaves a sliver of a month at the range start unlabelled', () => {
+		const layout = ganttHeaderLayout(daysFrom(new Date(2026, 11, 30), 365), 310 / 365, TEXT, measures)
+		expect(layout.scale === 'months' && layout.periods[0].text).toBe('')
+		expect(layout.tabs[0].text).toBe('')
+	})
+})
+
+// Every start date from November 2026 to December 2027 with every length of the phone and
+// desktop sweeps, at the phone timeline width and a desktop panel, for narrow and wide fonts:
+// both rows always carry labels in one form at one regular step, and every row is exactly as
+// wide as the timeline.
+describe('header layout across every range', () => {
+	const LENGTHS = [
+		...Array.from({length: 40}, (_, index) => index + 1),
+		45, 50, 60, 75, 90, 100, 120, 150, 180, 210, 240, 270, 300, 365, 400, 500, 730, 900, 1100,
+	]
+	const FIRST = new Date(2026, 10, 1)
+	const LAST = new Date(2027, 11, 31)
+	const GAP = 3
+
+	// Mirrors GanttChart: a panel narrower than 600px squeezes the range to fit; wider panels
+	// keep columns of at least 30px and scroll a longer range.
+	function dayWidthFor(panelWidth: number, dayCount: number) {
+		if (panelWidth < 600 || panelWidth / dayCount >= 30) return panelWidth / dayCount
+		return panelWidth / Math.floor(panelWidth / 30)
+	}
+
+	const near = (a: number, b: number) => Math.abs(a - b) < 1e-9
+
+	// A row of segments: widths and days add up to the timeline; a segment without a label is a
+	// partial one at either end; the labels share one form, with none shorter than three
+	// characters unless the whole row is initials.
+	function segmentProblems(segments: {dayCount: number, width: number, text: string}[], length: number, dayWidth: number): string[] {
+		const problems: string[] = []
+		if (!near(segments.reduce((sum, segment) => sum + segment.width, 0), length * dayWidth)) problems.push('widths do not add up')
+		if (segments.reduce((sum, segment) => sum + segment.dayCount, 0) !== length) problems.push('days do not add up')
+		if (segments.some(segment => !near(segment.width, segment.dayCount * dayWidth))) problems.push('a width is off the day grid')
+		const labels = segments.filter(segment => segment.text).map(segment => segment.text)
+		if (labels.length === 0) problems.push('blank row')
+		segments.forEach((segment, index) => {
+			if (!segment.text && index > 0 && index < segments.length - 1) problems.push(`unlabelled inner segment ${index}`)
+		})
+		if (!labels.every(label => label.length === 1) && labels.some(label => label.length < 3)) problems.push('short label')
+		return problems
+	}
+
+	function layoutProblems(layout: HeaderLayout, length: number, dayWidth: number, measures: HeaderMeasures): string[] {
+		const problems = segmentProblems(layout.tabs, length, dayWidth).map(problem => `tabs: ${problem}`)
+		layout.tabs.forEach(tab => {
+			const chrome = tab.tight ? measures.tabTightChrome : measures.tabChrome
+			if (tab.text && measures.tabLabel(tab.text) + chrome > tab.width) problems.push(`tab "${tab.text}" does not fit`)
+		})
+
+		if (layout.scale === 'days') {
+			// Months: the full name or the abbreviation, so every tab names its month.
+			layout.tabs.forEach(tab => {
+				if (tab.text && tab.text !== TEXT.monthName(tab.date) && tab.text !== TEXT.monthAbbreviation(tab.date)) problems.push(`tab "${tab.text}"`)
+			})
+			const columns = layout.dayNumbers.flatMap((shown, index) => shown ? [index] : [])
+			if (columns.length === 0) problems.push('no day numbers')
+			const steps = new Set(columns.slice(1).map((column, order) => column - columns[order]))
+			if (steps.size > 1 || [...steps].some(step => ![1, 2, 7, 14].includes(step))) problems.push(`day steps ${[...steps]}`)
+			if (new Set(layout.weekdays.filter(Boolean).map(label => label.length)).size > 1) problems.push('mixed weekday forms')
+			return problems
+		}
+
+		layout.tabs.forEach(tab => {
+			if (tab.text && tab.text !== String(tab.date.getFullYear())) problems.push(`tab "${tab.text}"`)
+		})
+		problems.push(...segmentProblems(layout.periods, length, dayWidth).map(problem => `periods: ${problem}`))
+		const labelled = layout.periods.filter(period => period.text)
+		// One form for the row: every label the abbreviation, or every label the initial.
+		if (new Set(labelled.map(period => period.text.length === 1)).size > 1) problems.push('mixed period forms')
+		labelled.forEach(period => {
+			if (period.date.getMonth() % layout.monthsPerPeriod !== 0) problems.push(`"${period.text}" off the period start`)
+			if (!TEXT.monthAbbreviation(period.date).startsWith(period.text)) problems.push(`"${period.text}" names another month`)
+			if (measures.lowerLabel(period.text) + GAP > period.width) problems.push(`"${period.text}" does not fit`)
+		})
+		// One step: consecutive labels lie monthsPerPeriod months apart.
+		labelled.slice(1).forEach((period, order) => {
+			const previous = labelled[order].date
+			const months = (period.date.getFullYear() - previous.getFullYear()) * 12 + period.date.getMonth() - previous.getMonth()
+			if (months !== layout.monthsPerPeriod) problems.push(`labels ${months} months apart`)
+		})
+		return problems
+	}
+
+	for (const panelWidth of [310, 1100]) {
+		for (const charWidth of [6, 9]) {
+			it(`reads at every start and length at ${panelWidth}px with ${charWidth}px characters`, () => {
+				const measures = measuresFor(charWidth)
+				const failures: string[] = []
+				const scales = new Map<number, Set<string>>()
+				let checked = 0
+				for (let start = FIRST; start <= LAST; start = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1)) {
+					for (const length of LENGTHS) {
+						const dayWidth = dayWidthFor(panelWidth, length)
+						const layout = ganttHeaderLayout(daysFrom(start, length), dayWidth, TEXT, measures)
+						const problems = layoutProblems(layout, length, dayWidth, measures)
+						if (problems.length) failures.push(`${start.toDateString()}, ${length} days: ${problems.join('; ')}`)
+						const scale = layout.scale === 'days' ? 'days' : `months/${layout.monthsPerPeriod}`
+						scales.set(length, (scales.get(length) ?? new Set()).add(scale))
+						checked++
+					}
+				}
+				expect(failures.slice(0, 20)).toEqual([])
+				expect(checked).toBe(426 * LENGTHS.length)
+				// Short ranges keep the day scale everywhere, so the header the presets show is unchanged.
+				for (let length = 1; length <= 120; length++) {
+					if (scales.has(length)) expect([...scales.get(length)!], `${length} days`).toEqual(['days'])
+				}
+				// A desktop panel scrolls a long range at 30px a day, so it never leaves the day scale.
+				if (panelWidth > 600) scales.forEach((found, length) => expect([...found], `${length} days`).toEqual(['days']))
+			}, 120_000)
+		}
+	}
 })
