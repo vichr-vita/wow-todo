@@ -1273,8 +1273,8 @@
       "earlier": "Earlier dates",
       "later": "Later dates",
       "customRange": "Custom Range...",
-      "pickFirst": "Click the first day",
-      "pickLast": "Now click the last day",
+      "pickFirst": "Choose the first day",
+      "pickLast": "Now choose the last day",
       "ranges": {
         "aroundToday": "Around Today",
         "next14Days": "Next 14 Days",

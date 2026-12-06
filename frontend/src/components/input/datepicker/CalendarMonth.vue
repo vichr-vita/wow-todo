@@ -53,7 +53,7 @@
 		<div
 			class="calendar-month__grid"
 			role="grid"
-			@mouseleave="hovered = null"
+			@pointerleave="hovered = null"
 			@keydown="onKeydown"
 		>
 			<div
@@ -82,7 +82,7 @@
 					:class="cell.classes"
 					role="gridcell"
 					:aria-selected="cell.classes['is-selected']"
-					@mouseenter="mode === 'range' && (hovered = cell.date)"
+					@pointerenter="previewRangeTo(cell.date, $event)"
 				>
 					<button
 						type="button"
@@ -149,6 +149,16 @@ const weekStart = computed(() => authStore.settings.week_start ?? 0)
 const today = startOfDay(new Date())
 const root = ref<HTMLElement | null>(null)
 const hovered = ref<Date | null>(null)
+
+// A mouse pointing at a day previews the range up to it. A touch screen has no pointing
+// before the tap, and the mouse events it fires after one would leave a stale preview, so
+// only a mouse on a device that can hover previews.
+const canHover = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)').matches === true
+function previewRangeTo(date: Date, event: PointerEvent) {
+	if (props.mode === 'range' && canHover && event.pointerType === 'mouse') {
+		hovered.value = date
+	}
+}
 
 const anchor = computed(() => props.mode === 'range' ? props.rangeStart : props.selected)
 
@@ -342,8 +352,10 @@ function onKeydown(event: KeyboardEvent) {
 		}
 	}
 
-	&:hover {
-		filter: brightness(1.25);
+	@media (hover: hover) {
+		&:hover {
+			filter: brightness(1.25);
+		}
 	}
 
 	&:focus-visible {
@@ -384,8 +396,10 @@ function onKeydown(event: KeyboardEvent) {
 	@include wow-text-gold;
 	cursor: pointer;
 
-	&:hover {
-		color: var(--wow-white);
+	@media (hover: hover) {
+		&:hover {
+			color: var(--wow-white);
+		}
 	}
 
 	&:focus-visible {
@@ -446,6 +460,14 @@ function onKeydown(event: KeyboardEvent) {
 	}
 }
 
+// The quest log's highlight bar behind a day. The game tints this grey texture with the row's
+// colour; multiply does the same here.
+@mixin day-highlight {
+	background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat var(--wow-gold);
+	background-blend-mode: multiply;
+	outline: none;
+}
+
 .calendar-month__day {
 	inline-size: var(--calendar-day-size);
 	block-size: var(--calendar-day-size);
@@ -473,17 +495,18 @@ function onKeydown(event: KeyboardEvent) {
 		color: var(--wow-gold);
 	}
 
-	// Keyboard focus shows the same highlight bar as the pointer, with the number in gold.
-	&:hover:not(:disabled),
+	// Keyboard focus shows the same highlight bar as the pointer, with the number in gold. Only a
+	// device that can hover shows it under the pointer: a touch screen keeps :hover on the
+	// last tapped day, which would read as a second pick.
 	&:focus-visible {
-		// The game tints this grey texture with the row's colour; multiply does the same here.
-		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat var(--wow-gold);
-		background-blend-mode: multiply;
-		outline: none;
+		@include day-highlight;
+		color: var(--wow-gold);
 	}
 
-	&:focus-visible {
-		color: var(--wow-gold);
+	@media (hover: hover) {
+		&:hover:not(:disabled) {
+			@include day-highlight;
+		}
 	}
 
 	.is-selected &,
