@@ -822,19 +822,25 @@
     }
   },
   "filters": {
+    "rules": "Search Rules",
+    "sections": {
+      "identity": "Saved Filter"
+    },
     "modes": {
-      "simple": "Simple",
-      "advanced": "Advanced",
+      "label": "Rules",
+      "simple": "Picked from lists",
+      "advanced": "Typed as a query",
       "copy": "Copy",
-      "tooAdvanced": "This filter is too advanced for Simple mode.",
-      "clear": "Clear and use Simple"
+      "tooAdvanced": "Too complex to pick from lists.",
+      "clear": "Clear and pick from lists"
     },
     "simple": {
       "showDone": "Show completed quests",
-      "minPriority": "Minimum difficulty",
-      "search": "Search quests",
-      "labelPlaceholder": "Filter by tag…",
-      "assigneePlaceholder": "Filter by party member…",
+      "minPriority": "Min. difficulty",
+      "search": "Search",
+      "labelPlaceholder": "Any tag",
+      "assigneePlaceholder": "Anyone",
+      "projectPlaceholder": "Any zone",
       "unknownLabel": "Unknown tag #{id}",
       "unknownProject": "Unknown zone #{id}",
       "until": "until {date}"
@@ -850,9 +856,9 @@
       "other": "This view has its own search rules. They apply on top of yours:"
     },
     "attributes": {
-      "title": "Title",
-      "description": "Description",
-      "descriptionPlaceholder": "Which quests does this search gather?",
+      "title": "Name",
+      "description": "Note",
+      "descriptionPlaceholder": "What does it gather?",
       "includeNulls": "Include quests with these left empty"
     },
     "create": {

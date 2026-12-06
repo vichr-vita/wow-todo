@@ -28,10 +28,17 @@ export interface GanttFilters {
 
 const DEFAULT_SHOW_TASKS_WITHOUT_DATES = false
 
-// A phone shows the whole range without scrolling sideways, so it starts with two weeks.
+// The default range fits the frame without scrolling sideways: two weeks on a phone, a week
+// back and three and a half ahead on a wider screen.
 const isPhone = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 768px)').matches === true
-const DEFAULT_DATEFROM_DAY_OFFSET = isPhone ? -3 : -15
-const DEFAULT_DATETO_DAY_OFFSET = isPhone ? +10 : +55
+const DEFAULT_DATEFROM_DAY_OFFSET = isPhone ? -3 : -7
+const DEFAULT_DATETO_DAY_OFFSET = isPhone ? +10 : +24
+
+// The default range as datemath with an exclusive end, for the "Around Today" entry of the range menu.
+export const GANTT_DEFAULT_RANGE = {
+	from: `now/d${DEFAULT_DATEFROM_DAY_OFFSET}d`,
+	to: `now/d+${DEFAULT_DATETO_DAY_OFFSET + 1}d`,
+} as const
 
 const now = new Date()
 

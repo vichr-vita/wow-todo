@@ -17,25 +17,13 @@
 				<slot name="accept" />
 			</div>
 			<template v-if="!showAll">
-				<DatepickerWithRange
-					:model-value="{dateFrom: dateFrom ?? null, dateTo: dateTo ?? null}"
-					@update:modelValue="setDate"
-				>
-					<template #trigger="{toggle}">
-						<button
-							type="button"
-							class="range-dropdown"
-							:aria-label="$t('task.show.select')"
-							@click.prevent.stop="toggle()"
-						>
-							<span class="range-dropdown__text">{{ rangeText }}</span>
-							<span
-								class="range-dropdown__arrow"
-								aria-hidden="true"
-							/>
-						</button>
-					</template>
-				</DatepickerWithRange>
+				<DateRangeMenu
+					:start="rangeStart"
+					:end="rangeEnd"
+					:presets="rangePresets"
+					:label="$t('misc.dateRange')"
+					@update:range="setDate"
+				/>
 				<FancyCheckbox
 					:model-value="showNulls"
 					@update:modelValue="setShowNulls"
@@ -151,6 +139,7 @@ import {useI18n} from 'vue-i18n'
 
 import {formatDate} from '@/helpers/time/formatDate'
 import {parseDateOrNull} from '@/helpers/parseDateOrNull'
+import {parseDateMath} from '@/helpers/time/parseDateMath'
 import {setTitle} from '@/helpers/setTitle'
 
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -160,7 +149,8 @@ import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 import WowScrollArea from '@/components/quest-log/WowScrollArea.vue'
 import FancyCheckbox from '@/components/input/FancyCheckbox.vue'
 import SingleTaskInProject from '@/components/tasks/partials/SingleTaskInProject.vue'
-import DatepickerWithRange from '@/components/date/DatepickerWithRange.vue'
+import DateRangeMenu from '@/components/date/DateRangeMenu.vue'
+import type {DateRangePreset, DayRange} from '@/components/date/dayRange'
 import XLabel from '@/components/tasks/partials/Label.vue'
 import {DATE_RANGES} from '@/components/date/dateRanges'
 import {useAuthStore} from '@/stores/auth'
@@ -259,10 +249,26 @@ const frameTitle = computed(() => {
 	return predefinedRangeTitle.value ?? t('navigation.upcoming')
 })
 
-const rangeText = computed(() => predefinedRangeTitle.value ?? t('input.datepickerRange.fromto', {
-	from: formatDate(props.dateFrom, 'll'),
-	to: formatDate(props.dateTo, 'll'),
-}))
+const rangePresets = computed<DateRangePreset[]>(() => Object.entries(DATE_RANGES).map(([key, [from, to]]) => ({
+	key,
+	label: t(`input.datepickerRange.ranges.${key}`),
+	from,
+	to,
+})))
+
+// The range menu shows days: the route's ends as dates, the exclusive end stepped back into its last day.
+function asDate(value: Date | string | undefined): Date | null {
+	if (value instanceof Date) {
+		return value
+	}
+	return typeof value === 'string' ? parseDateOrNull(value) ?? parseDateMath(value) : null
+}
+
+const rangeStart = computed(() => asDate(props.dateFrom))
+const rangeEnd = computed(() => {
+	const end = asDate(props.dateTo)
+	return end && new Date(end.getTime() - 1)
+})
 
 const hasTasks = computed(() => tasks.value && tasks.value.length > 0)
 
@@ -313,19 +319,15 @@ const loading = taskQuery.isFetching
 const showLoading = useDelayedLoading(loading)
 const filterIdUsedOnOverview = computed(() => authStore.settings?.frontend_settings?.filter_id_used_on_overview)
 
-interface dateStrings {
-	dateFrom: Date | string | null,
-	dateTo: Date | string | null,
-}
-
-function setDate(dates: dateStrings) {
-	const from = dates.dateFrom ?? props.dateFrom
-	const to = dates.dateTo ?? props.dateTo
+// A preset keeps its datemath in the url, so "This Week" stays this week; other ranges become
+// whole days, the end as the midnight after the last day (the filter's end is exclusive).
+function setDate({start, end}: DayRange, preset: DateRangePreset | null) {
+	const dayAfterEnd = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1)
 	router.push({
 		name: route.name as string,
 		query: {
-			from: from instanceof Date ? from.toISOString() : from,
-			to: to instanceof Date ? to.toISOString() : to,
+			from: preset?.from ?? start.toISOString(),
+			to: preset?.to ?? dayAfterEnd.toISOString(),
 			showOverdue: props.showOverdue ? 'true' : 'false',
 			showNulls: props.showNulls ? 'true' : 'false',
 		},
@@ -445,42 +447,6 @@ watchEffect(() => setTitle(pageTitle.value))
 .quest-accept {
 	flex: 1 1 18rem;
 	min-inline-size: min(100%, 18rem);
-}
-
-// The Classic dropdown: a dark box with the value and the round arrow button.
-.range-dropdown {
-	@include wow-text-highlight;
-	display: inline-flex;
-	align-items: center;
-	gap: .25rem;
-	min-block-size: wow-px(24);
-	padding: 0 0 0 wow-px(10);
-	border: wow-px(4) solid transparent;
-	border-image: url('#{$wow-textures}/ui/dropdown.png') 12 fill stretch;
-	background: none;
-	font-family: $wow-font;
-	font-size: inherit;
-	cursor: pointer;
-
-	&:hover .range-dropdown__arrow {
-		filter: brightness(1.35);
-	}
-
-	&:focus-visible {
-		outline: 1px solid var(--wow-gold);
-	}
-
-	@at-root .no-wow-assets & {
-		border: 1px solid var(--wow-metal);
-		border-image: none;
-	}
-}
-
-.range-dropdown__arrow {
-	flex: none;
-	inline-size: wow-px(22);
-	block-size: wow-px(22);
-	background: url('#{$wow-textures}/chatframe/ui-chaticon-scrolldown-up.png') center / 100% 100% no-repeat;
 }
 
 // The list scrolls inside the frame, as the quest log does, so the frame stays on screen.

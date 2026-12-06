@@ -12,39 +12,33 @@
 				portrait="/wow/textures/icons/inv_misc_pocketwatch_02.png"
 			>
 				<template #controls>
-					<div class="gantt-options">
-						<span class="gantt-options__range">
-							<label
-								class="gantt-options__label"
-								:for="rangeId"
-							>{{ $t('misc.dateRange') }}</label>
-							<DateRangeInput
-								:id="rangeId"
-								v-model="dateRange"
-								:placeholder="$t('misc.dateRange')"
-							/>
-						</span>
-						<XButton
-							v-if="!hasDefaultFilters"
-							variant="secondary"
-							@click="setDefaultFilters"
-						>
-							{{ $t('project.gantt.reset') }}
-						</XButton>
-						<FancyCheckbox v-model="filters.showTasksWithoutDates">
-							{{ $t('task.show.noDates') }}
-						</FancyCheckbox>
-						<FancyCheckbox
-							v-if="filters.projectId > 0"
-							v-model="includeSubprojects"
-							v-tooltip="includeSubprojectsFromView
-								? $t('project.views.includeSubprojectsFromView')
-								: $t('project.views.includeSubprojectsHint')"
-							:disabled="includeSubprojectsFromView"
-						>
-							{{ $t('project.views.includeSubprojects') }}
-						</FancyCheckbox>
-					</div>
+					<DateRangeMenu
+						:start="new Date(filters.dateFrom)"
+						:end="new Date(filters.dateTo)"
+						:presets="rangePresets"
+						:label="$t('misc.dateRange')"
+						@update:range="setDateRange"
+					/>
+					<XButton
+						v-if="!hasDefaultFilters"
+						variant="secondary"
+						@click="setDefaultFilters"
+					>
+						{{ $t('project.gantt.reset') }}
+					</XButton>
+					<FancyCheckbox v-model="filters.showTasksWithoutDates">
+						{{ $t('task.show.noDates') }}
+					</FancyCheckbox>
+					<FancyCheckbox
+						v-if="filters.projectId > 0"
+						v-model="includeSubprojects"
+						v-tooltip="includeSubprojectsFromView
+							? $t('project.views.includeSubprojectsFromView')
+							: $t('project.views.includeSubprojectsHint')"
+						:disabled="includeSubprojectsFromView"
+					>
+						{{ $t('project.views.includeSubprojects') }}
+					</FancyCheckbox>
 				</template>
 
 				<div class="gantt-chart-container">
@@ -74,12 +68,13 @@
 </template>
 
 <script setup lang="ts">
-import {computed, toRefs, useId} from 'vue'
+import {computed, toRefs} from 'vue'
+import {useI18n} from 'vue-i18n'
 import type {RouteLocationNormalized} from 'vue-router'
 
 import {useCurrentProject} from '@/composables/useCurrentProject'
 
-import DateRangeInput from '@/components/input/DateRangeInput.vue'
+import DateRangeMenu from '@/components/date/DateRangeMenu.vue'
 import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
 import FancyCheckbox from '@/components/input/FancyCheckbox.vue'
 import TaskForm from '@/components/tasks/TaskForm.vue'
@@ -87,10 +82,11 @@ import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 import Nothing from '@/components/misc/Nothing.vue'
 
 import GanttChart from '@/components/gantt/GanttChart.vue'
-import {useGanttFilters} from '../../../views/project/helpers/useGanttFilters'
+import {GANTT_DEFAULT_RANGE, useGanttFilters} from '../../../views/project/helpers/useGanttFilters'
 import {PERMISSIONS} from '@/constants/permissions'
 
 import type {DateISO} from '@/types/DateISO'
+import type {DateRangePreset, DayRange} from '@/components/date/dayRange'
 import type {Task as ITask, ProjectView} from '@/client/generated'
 
 const props = defineProps<{
@@ -121,8 +117,6 @@ const {
 	includeSubprojectsFromView,
 } = useGanttFilters(route, projectId, viewId, () => props.view)
 
-const rangeId = useId()
-
 const DEFAULT_DATE_RANGE_DAYS = 7
 
 const today = new Date()
@@ -142,15 +136,23 @@ async function addGanttTask(title: ITask['title']) {
 	})
 }
 
-const dateRange = computed({
-	get: () => ({
-		start: new Date(filters.value.dateFrom),
-		end: new Date(filters.value.dateTo),
-	}),
-	set({start, end}: {start: Date, end: Date}) {
-		Object.assign(filters.value, {dateFrom: start.toISOString(), dateTo: end.toISOString()})
-	},
-})
+const {t} = useI18n({useScope: 'global'})
+
+// The range menu's entries; "Around Today" is the range the chart opens with.
+const rangePresets = computed<DateRangePreset[]>(() => [
+	{key: 'aroundToday', ...GANTT_DEFAULT_RANGE},
+	{key: 'thisWeek', from: 'now/w', to: 'now/w+1w'},
+	{key: 'nextWeek', from: 'now/w+1w', to: 'now/w+2w'},
+	{key: 'next14Days', from: 'now/d', to: 'now/d+14d'},
+	{key: 'thisMonth', from: 'now/M', to: 'now/M+1M'},
+	{key: 'nextMonth', from: 'now/M+1M', to: 'now/M+2M'},
+	{key: 'nextThreeMonths', from: 'now/M', to: 'now/M+3M'},
+].map(preset => ({...preset, label: t(`input.datepickerRange.ranges.${preset.key}`)})))
+
+// The filters hold each end of the range as the midnight that starts the day.
+function setDateRange({start, end}: DayRange) {
+	Object.assign(filters.value, {dateFrom: start.toISOString(), dateTo: end.toISOString()})
+}
 </script>
 
 <style lang="scss" scoped>
@@ -161,44 +163,14 @@ const dateRange = computed({
 	margin-block-end: 0;
 }
 
-.gantt-options {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: wow-px(4) wow-px(16);
-	inline-size: 100%;
-
-	:deep(.fancy-checkbox) {
-		margin: 0;
-	}
-}
-
-.gantt-options__range {
-	display: inline-flex;
-	align-items: center;
-	gap: wow-px(8);
-	min-inline-size: 0;
-}
-
-.gantt-options__label {
-	@include wow-text-gold;
-	white-space: nowrap;
+// The controls are items of the frame's control band itself, so on a phone the range menu
+// stays beside the portrait and the check buttons wrap below it.
+.quest-timeline :deep(.fancy-checkbox) {
+	margin: 0;
 }
 
 .gantt-chart-container {
 	position: relative;
 	z-index: 0;
-}
-
-// On phones the date range takes its own line and the check buttons share the next.
-@media screen and (max-width: $tablet) {
-	.gantt-options__range {
-		flex: 1 1 100%;
-
-		:deep(.date-range-input) {
-			flex: 1 1 auto;
-			min-inline-size: 0;
-		}
-	}
 }
 </style>
