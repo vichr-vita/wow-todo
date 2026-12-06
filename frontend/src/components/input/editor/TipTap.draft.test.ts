@@ -9,14 +9,16 @@ import en from '@/i18n/lang/en.json'
 const i18n = createI18n({legacy: false, locale: 'en', messages: {en}})
 
 // saved: the text the field already holds, such as an existing quest description.
-function mountWithDraft(draft: string, saved = '') {
-	localStorage.setItem('editorDraft-task-comment-1', draft)
+// draftBase: the saved text the draft was typed over, for a field that passes one.
+function mountWithDraft(draft: string, saved = '', draftBase?: {stored: string, now: string}) {
+	localStorage.setItem('editorDraft-task-comment-1', draftBase ? JSON.stringify({content: draft, base: draftBase.stored}) : draft)
 	const text = ref(saved)
 	const Parent = defineComponent({
 		setup: () => () => h(TipTap, {
 			modelValue: text.value,
 			'onUpdate:modelValue': (v: string) => { text.value = v },
 			storageKey: 'task-comment-1',
+			draftBase: draftBase?.now,
 		}),
 	})
 	return {wrapper: mount(Parent, {global: {plugins: [i18n]}, attachTo: document.body}), text}
@@ -53,6 +55,24 @@ describe('TipTap draft restore', () => {
 		expect(text.value).toBe('<p>saved text and more</p>')
 		expect(wrapper.find('.tiptap__editor-is-edit-enabled').exists()).toBe(true)
 		expect(localStorage.getItem('editorDraft-task-comment-1')).toBe('<p>saved text and more</p>')
+	})
+
+	it('restores a draft typed over the text that is still saved', async () => {
+		const {text} = mountWithDraft('<p>saved text and more</p>', '<p>saved text</p>', {stored: '<p>saved text</p>', now: '<p>saved text</p>'})
+		await flushPromises()
+		await flushPromises()
+
+		expect(text.value).toBe('<p>saved text and more</p>')
+	})
+
+	it('drops a draft typed over text that was saved again since, and shows the newer text', async () => {
+		const {wrapper, text} = mountWithDraft('<p>old text and more</p>', '<p>newer text</p>', {stored: '<p>old text</p>', now: '<p>newer text</p>'})
+		await flushPromises()
+		await flushPromises()
+
+		expect(text.value).toBe('<p>newer text</p>')
+		expect(wrapper.text()).toContain('newer text')
+		expect(localStorage.getItem('editorDraft-task-comment-1')).toBeNull()
 	})
 
 	it('drops a draft that matches the saved text', async () => {

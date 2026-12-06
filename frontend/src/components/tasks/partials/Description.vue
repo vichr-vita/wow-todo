@@ -43,6 +43,7 @@
 			:enable-mentions="true"
 			:project-id="modelValue.project_id"
 			:storage-key="descriptionStorageKey"
+			:draft-base="modelValue.description ?? ''"
 			@update:modelValue="saveWithDelay"
 			@save="saveFromEditor"
 		/>

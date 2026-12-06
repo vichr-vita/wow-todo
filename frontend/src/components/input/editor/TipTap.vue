@@ -205,7 +205,7 @@ import {isEditorContentEmpty} from '@/helpers/editorContentEmpty'
 import inputPrompt from '@/helpers/inputPrompt'
 import {getScrollParent} from '@/helpers/getScrollParent'
 import {setLinkInEditor} from '@/components/input/editor/setLinkInEditor'
-import {saveEditorDraft, loadEditorDraft, clearEditorDraft} from '@/helpers/editorDraftStorage'
+import {saveEditorDraft, restorableEditorDraft, clearEditorDraft} from '@/helpers/editorDraftStorage'
 import {error} from '@/message'
 
 const props = withDefaults(defineProps<{
@@ -224,6 +224,10 @@ const props = withDefaults(defineProps<{
 	enableMentions?: boolean,
 	projectId?: number,
 	storageKey?: string,
+	// The saved text a draft under storageKey is typed over, such as a quest's description on the server.
+	// A draft typed over other text is stale and is dropped instead of restored. Undefined for a field
+	// with no saved text, such as a new comment.
+	draftBase?: string,
 }>(), {
 	uploadCallback: undefined,
 	isEditEnabled: true,
@@ -237,6 +241,7 @@ const props = withDefaults(defineProps<{
 	enableMentions: false,
 	projectId: 0,
 	storageKey: '',
+	draftBase: undefined,
 })
 
 const emit = defineEmits(['save'])
@@ -407,7 +412,7 @@ function bubbleNow() {
 
 	// Save to localStorage if storageKey is provided
 	if (props.storageKey) {
-		saveEditorDraft(props.storageKey, editorVal)
+		saveEditorDraft(props.storageKey, editorVal, props.draftBase ?? null)
 	}
 
 	modelValue.value = editorVal
@@ -625,11 +630,11 @@ onMounted(async () => {
 
 	await nextTick()
 
-	// An unsaved draft left by a reload or by leaving the page comes back in edit mode,
-	// over the saved text too, so typed text is never lost. A draft that already matches
-	// the saved text is spent and dropped.
+	// An unsaved draft left by a reload or by leaving the page comes back in edit mode, over the saved
+	// text it was typed over, so typed text is never lost. A draft that already matches the saved text
+	// is spent, and one typed over text that has since changed is stale; both are dropped.
 	if (props.storageKey && editor.value) {
-		const draft = loadEditorDraft(props.storageKey)
+		const draft = restorableEditorDraft(props.storageKey, props.draftBase ?? null)
 		if (draft) {
 			editor.value.commands.setContent(parseEditorHTML(editor.value, draft), {
 				...defaultSetContentOptions,

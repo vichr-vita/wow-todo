@@ -64,6 +64,7 @@ import {useUpdateTaskMutation} from '@/client/queries/taskMutations'
 
 import type {Task as ITask} from '@/client/generated'
 import {getHexColor, getTaskIdentifier} from '@/helpers/task'
+import {clearEditorDraft, restorableEditorDraft, saveEditorDraft} from '@/helpers/editorDraftStorage'
 
 const props = defineProps<{
 	task: ITask,
@@ -109,6 +110,7 @@ function handleBeforeUnload(e: BeforeUnloadEvent) {
 
 onMounted(() => {
 	window.addEventListener('beforeunload', handleBeforeUnload)
+	restoreTitleDraft()
 })
 
 onBeforeUnmount(() => {
@@ -128,14 +130,40 @@ function saveTypedTitle() {
 onBeforeRouteLeave(saveTypedTitle)
 onBeforeUnmount(saveTypedTitle)
 
+// A title typed but not saved when the page unloads (the browser's "Leave site?" accepted) is kept as a
+// draft, as the description is, and comes back on the next visit. A draft typed over a title that has
+// since changed, on another device for example, is dropped rather than overwrite the newer title.
+const titleDraftKey = computed(() => `task-title-${props.task.id}`)
+
+function restoreTitleDraft() {
+	const saved = props.task.title ?? ''
+	const draft = restorableEditorDraft(titleDraftKey.value, saved)
+	if (draft === null || titleElement.value === null) {
+		return
+	}
+	if (draft === saved) {
+		clearEditorDraft(titleDraftKey.value)
+		return
+	}
+	titleElement.value.textContent = draft
+	titleHasChanges.value = true
+}
+
 // Reset titleHasChanges when the task changes
 watch(() => props.task.id, () => {
 	titleHasChanges.value = false
-})
+	restoreTitleDraft()
+}, {flush: 'post'})
 
 function handleTitleInput(event: Event) {
 	const target = event.target as HTMLInputElement
-	titleHasChanges.value = target.textContent !== (props.task.title ?? '')
+	const title = target.textContent ?? ''
+	titleHasChanges.value = title !== (props.task.title ?? '')
+	if (titleHasChanges.value) {
+		saveEditorDraft(titleDraftKey.value, title, props.task.title ?? '')
+	} else {
+		clearEditorDraft(titleDraftKey.value)
+	}
 }
 
 // The title a request is already saving, so leaving the page and the blur that follows it send one request.
@@ -148,6 +176,7 @@ async function save(element: HTMLElement) {
 	if (title.trim() === '') {
 		element.textContent = props.task.title ?? ''
 		titleHasChanges.value = false
+		clearEditorDraft(titleDraftKey.value)
 		error({message: t('task.detail.titleRequired')})
 		return
 	}
@@ -168,6 +197,7 @@ async function save(element: HTMLElement) {
 		})
 		emit('update:task', newTask)
 		titleHasChanges.value = false
+		clearEditorDraft(titleDraftKey.value)
 		playSound('quest-update')
 		showSavedMessage.value = true
 		setTimeout(() => {

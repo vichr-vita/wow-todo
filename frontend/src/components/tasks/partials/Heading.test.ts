@@ -54,6 +54,26 @@ describe('Heading', () => {
 		expect(updateTask).toHaveBeenCalledWith(expect.objectContaining({id: 7, title: 'Wolf Pups of the Mill Pond'}))
 	})
 
+	it('keeps a typed title as a draft and restores it on return', async () => {
+		localStorage.clear()
+		const first = await mountRoutedHeading()
+		const title = first.wrapper.get('h1.title')
+		title.element.textContent = 'Wolf Pups at Dawn'
+		await title.trigger('input')
+
+		// The page unloads without unmounting, so nothing saves; the next visit mounts afresh.
+		const {wrapper} = await mountRoutedHeading()
+		expect(wrapper.get('h1.title').text()).toBe('Wolf Pups at Dawn')
+	})
+
+	it('drops a title draft once the title was saved elsewhere', async () => {
+		localStorage.setItem('editorDraft-task-title-7', JSON.stringify({content: 'Wolf Pups at Dawn', base: 'An older title'}))
+		const {wrapper} = await mountRoutedHeading()
+
+		expect(wrapper.get('h1.title').text()).toBe('Wolf Pups')
+		expect(localStorage.getItem('editorDraft-task-title-7')).toBeNull()
+	})
+
 	it('sends no request when the title was not changed', async () => {
 		const {router} = await mountRoutedHeading()
 		updateTask.mockClear()
