@@ -125,6 +125,7 @@ import GanttRelationArrows from '@/components/gantt/GanttRelationArrows.vue'
 import Loading from '@/components/misc/Loading.vue'
 import Nothing from '@/components/misc/Nothing.vue'
 import {BAR_HEIGHT, ganttRowLayout, wrapLabel} from '@/components/gantt/ganttLabel'
+import {clampToTimeline} from '@/components/gantt/ganttBand'
 
 import {getCalendarDayDiff, getNaturalDayCount, roundToNaturalDayBoundary} from '@/helpers/time/roundToNaturalDayBoundary'
 
@@ -399,12 +400,14 @@ watch(ganttContainer, el => {
 	scrollToToday(el)
 }, {flush: 'post', immediate: true})
 
-// When the timeline is wider than its panel (phones, long ranges), it opens at today
-// instead of at the start of the range, which usually lies in the past.
+// When the timeline itself is wider than its panel (long ranges), it opens at today
+// instead of at the start of the range, which usually lies in the past. Otherwise it opens at the range start.
 async function scrollToToday(el: HTMLElement) {
 	await nextTick()
+	el.scrollLeft = 0
 	const todayIndex = getCalendarDayDiff(dateFromDate.value, new Date())
-	if (todayIndex <= 0 || todayIndex >= getTimelineDayCount() || el.scrollWidth <= el.clientWidth) {
+	// Judged by the timeline's own width, so nothing drawn past it can invite a scroll into blank space.
+	if (todayIndex <= 0 || todayIndex >= getTimelineDayCount() || totalWidth.value <= el.clientWidth + 1) {
 		return
 	}
 	// Today sits a third of the way in, with the scroll resting on a day boundary.
@@ -593,8 +596,7 @@ const parentGroupBands = computed(() => {
 				bands.push({
 					startIndex: i,
 					endIndex,
-					left: minX - GROUP_BAND_PADDING,
-					width: maxX - minX + GROUP_BAND_PADDING * 2,
+					...clampToTimeline(minX - GROUP_BAND_PADDING, maxX - minX + GROUP_BAND_PADDING * 2, totalWidth.value),
 				})
 			}
 		}
