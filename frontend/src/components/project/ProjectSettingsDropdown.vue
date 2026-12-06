@@ -14,8 +14,10 @@
 				</BaseButton>
 			</slot>
 		</template>
+		<!-- Every entry clicks like a UIDropDownMenu button, the same as the trigger. -->
 		<template #default="{close}">
 			<DropdownItem
+				data-sound="click"
 				v-if="canToggleFavorite"
 				class="favorite-item"
 				@click="toggleFavorite"
@@ -24,12 +26,14 @@
 			</DropdownItem>
 			<template v-if="isSavedFilterProject(project)">
 				<DropdownItem
+					data-sound="click"
 					:to="dialogLink('filter.settings.edit')"
 					icon="pen"
 				>
 					{{ $t('menu.edit') }}
 				</DropdownItem>
 				<DropdownItem
+					data-sound="click"
 					:to="dialogLink('project.settings.views')"
 					icon="eye"
 				>
@@ -37,6 +41,7 @@
 				</DropdownItem>
 				<slot name="before-delete" />
 				<DropdownItem
+					data-sound="click"
 					:to="dialogLink('filter.settings.delete')"
 					icon="trash-alt"
 					class="has-text-danger"
@@ -47,6 +52,7 @@
 
 			<template v-else-if="project.is_archived">
 				<DropdownItem
+					data-sound="click"
 					:to="dialogLink('project.settings.archive')"
 					icon="archive"
 				>
@@ -55,18 +61,21 @@
 			</template>
 			<template v-else>
 				<DropdownItem
+					data-sound="click"
 					:to="dialogLink('project.settings.edit')"
 					icon="pen"
 				>
 					{{ $t('menu.edit') }}
 				</DropdownItem>
 				<DropdownItem
+					data-sound="click"
 					:to="dialogLink('project.settings.views')"
 					icon="eye"
 				>
 					{{ $t('menu.views') }}
 				</DropdownItem>
 				<DropdownItem
+					data-sound="click"
 					v-if="backgroundsEnabled"
 					:to="dialogLink('project.settings.background')"
 					icon="image"
@@ -74,18 +83,21 @@
 					{{ $t('menu.setBackground') }}
 				</DropdownItem>
 				<DropdownItem
+					data-sound="click"
 					:to="dialogLink('project.settings.share')"
 					icon="share-alt"
 				>
 					{{ $t('menu.share') }}
 				</DropdownItem>
 				<DropdownItem
+					data-sound="click"
 					:to="dialogLink('project.settings.duplicate')"
 					icon="paste"
 				>
 					{{ $t('menu.duplicate') }}
 				</DropdownItem>
 				<DropdownItem
+					data-sound="click"
 					v-tooltip="isDefaultProject ? $t('menu.cantArchiveIsDefault') : ''"
 					:to="dialogLink('project.settings.archive')"
 					icon="archive"
@@ -102,12 +114,14 @@
 					@toggle="subscribed => { close(); subscriptionMutation.mutateAsync({projectId: project.id, subscribed}) }"
 				/>
 				<DropdownItem
+					data-sound="click"
 					:to="dialogLink('project.settings.webhooks')"
 					icon="bolt"
 				>
 					{{ $t('project.webhooks.title') }}
 				</DropdownItem>
 				<DropdownItem
+					data-sound="click"
 					:to="{ name: 'project.createFromParent', params: { parentProjectId: project.id }, state: { backdropView: route.fullPath } }"
 					icon="layer-group"
 				>
@@ -115,6 +129,7 @@
 				</DropdownItem>
 				<slot name="before-delete" />
 				<DropdownItem
+					data-sound="click"
 					v-if="forceAllActions || project.max_permission === PERMISSIONS.ADMIN"
 					v-tooltip="isDefaultProject ? $t('menu.cantDeleteIsDefault') : ''"
 					:to="dialogLink('project.settings.delete')"

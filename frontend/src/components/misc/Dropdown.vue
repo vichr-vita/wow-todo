@@ -64,9 +64,9 @@ const props = defineProps({
 	triggerLabel: {type: String, default: undefined},
 	// Printed in gold as the first row, like the unit name on top of a right-click menu.
 	title: {type: String, default: undefined},
-	// Played when the trigger toggles the menu or Escape closes it: the check button click
-	// of the game's UIDropDownMenu. null leaves the trigger's sound to the trigger, and
-	// Escape plays menu-close, as for the Main Menu.
+	// Played when the trigger toggles the menu: the check button click of the game's
+	// UIDropDownMenu. null leaves the trigger's sound to the trigger. Escape always plays
+	// menu-close, as it does for every other popup.
 	toggleSound: {type: String as PropType<WowSound | null>, default: 'click'},
 })
 
@@ -156,7 +156,7 @@ function onKeydown(e: KeyboardEvent) {
 	// preventDefault cancels a wrapping native <dialog>'s Escape close request.
 	e.preventDefault()
 	e.stopPropagation()
-	playSound(props.toggleSound ?? 'menu-close')
+	playSound('menu-close')
 	close()
 	focusTrigger()
 }

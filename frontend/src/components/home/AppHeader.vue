@@ -118,7 +118,7 @@
 				:class="{'is-muted': soundMuted}"
 				:aria-label="soundMuted ? $t('navigation.unmuteSound') : $t('navigation.muteSound')"
 				:aria-pressed="soundMuted"
-				@click="soundMuted = !soundMuted"
+				@click="toggleMute"
 			/>
 		</div>
 
@@ -156,7 +156,7 @@ import { useConfigStore } from '@/stores/config'
 import { useAuthStore } from '@/stores/auth'
 import {useCurrentProject} from '@/composables/useCurrentProject'
 import {useLegalLinks} from '@/composables/useLegalLinks'
-import {soundMuted} from '@/helpers/wowSound'
+import {playSound, soundMuted} from '@/helpers/wowSound'
 
 const baseStore = useBaseStore()
 const {currentProject} = useCurrentProject()
@@ -185,6 +185,14 @@ const playerName = computed(() => authStore.userDisplayName?.trim().split(/\s+/)
 const configStore = useConfigStore()
 const legalLinks = useLegalLinks()
 const adminPanelEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEATURE.ADMIN_PANEL))
+
+// Unmuting answers with a click, so the button confirms that sound is back.
+function toggleMute() {
+	soundMuted.value = !soundMuted.value
+	if (!soundMuted.value) {
+		playSound('click')
+	}
+}
 </script>
 
 <style lang="scss" scoped>

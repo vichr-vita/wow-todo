@@ -342,6 +342,7 @@ import {useQuery, useQueryClient} from '@tanstack/vue-query'
 import {useRouter} from 'vue-router'
 import {useRouteQuery} from '@vueuse/router'
 import {useI18n} from 'vue-i18n'
+import {success} from '@/message'
 import {draggableFor} from '@/components/base/Draggable'
 import type {SortableEvent} from 'sortablejs'
 
@@ -666,6 +667,8 @@ async function updateTaskPosition(e: SortableEvent & {originalEvent?: MouseEvent
 		if (bucket.id !== sourceBucket.value) {
 			const result = await moveMutation.mutateAsync({project, view, bucket: bucket.id, task})
 			if (result.bucket_id !== undefined && result.bucket_id !== bucket.id) return
+			// The same system line as completing a quest from the log.
+			if (completes) success({message: t('task.doneSuccess')})
 		}
 		await positionMutation.mutateAsync({
 			taskId: task.id,

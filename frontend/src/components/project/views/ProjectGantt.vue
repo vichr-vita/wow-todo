@@ -26,12 +26,16 @@
 					>
 						{{ $t('project.gantt.reset') }}
 					</XButton>
-					<FancyCheckbox v-model="filters.showTasksWithoutDates">
+					<FancyCheckbox
+						v-model="filters.showTasksWithoutDates"
+						data-sound="click"
+					>
 						{{ $t('task.show.noDates') }}
 					</FancyCheckbox>
 					<FancyCheckbox
 						v-if="filters.projectId > 0"
 						v-model="includeSubprojects"
+						data-sound="click"
 						v-tooltip="includeSubprojectsFromView
 							? $t('project.views.includeSubprojectsFromView')
 							: $t('project.views.includeSubprojectsHint')"
