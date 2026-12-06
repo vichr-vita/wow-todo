@@ -17,26 +17,44 @@ export function fitMonthLabel(
 
 const MONDAY = 1
 const DAYS_PER_WEEK = 7
-// Space kept between two neighbouring Monday numbers on a squeezed chart.
-const MONDAY_NUMBER_GAP = 4
+// Space kept between two neighbouring labels of a row, so they never read as one word.
+const LABEL_GAP = 3
+// Every how many weeks a Monday number shows, from the finest to the coarsest rule.
+const MONDAY_STRIDES = [1, 2, 4]
 
-// Whether a day column prints its day number. A number that fits its own column always
-// shows. On a squeezed chart only Mondays may show it, centred on the column and spilling
-// into the empty columns beside it; then it must stay inside the timeline and clear of the
-// next Monday's number.
-export function showsDayNumber(
-	dayNumberText: string,
-	dayOfWeek: number,
-	dayIndex: number,
-	dayCount: number,
-	dayWidth: number,
-	measureText: MeasureText,
-): boolean {
-	const textWidth = measureText(dayNumberText)
-	if (textWidth <= dayWidth) return true
-	if (dayOfWeek !== MONDAY) return false
+export interface HeaderDay {
+	dayNumberText: string
+	dayOfWeek: number
+}
 
-	const centre = (dayIndex + 0.5) * dayWidth
-	const insideTimeline = centre - textWidth / 2 >= 0 && centre + textWidth / 2 <= dayCount * dayWidth
-	return insideTimeline && DAYS_PER_WEEK * dayWidth >= textWidth + MONDAY_NUMBER_GAP
+// Which day columns print their day number. The whole row follows one rule, so it never
+// reads as a run of jammed numbers followed by gaps: every day when the widest number fits
+// a column with a gap, else only Mondays, else every second or fourth Monday, else none.
+// A Monday number is centred on its column and spills into the empty columns beside it,
+// so it must stay inside the timeline and clear of the next shown number.
+export function dayNumbersShown(days: HeaderDay[], dayWidth: number, measureText: MeasureText): boolean[] {
+	const widest = Math.max(0, ...days.map(day => measureText(day.dayNumberText)))
+	if (widest + LABEL_GAP <= dayWidth) return days.map(() => true)
+
+	const timelineWidth = days.length * dayWidth
+	const mondays = days.flatMap((day, index) => day.dayOfWeek === MONDAY ? [index] : [])
+	for (const stride of MONDAY_STRIDES) {
+		if (stride * DAYS_PER_WEEK * dayWidth < widest + LABEL_GAP) continue
+		const shown = new Set(mondays.filter((_, order) => order % stride === 0).filter(index => {
+			const half = measureText(days[index].dayNumberText) / 2
+			const centre = (index + 0.5) * dayWidth
+			return centre - half >= 0 && centre + half <= timelineWidth
+		}))
+		return days.map((_, index) => shown.has(index))
+	}
+	return days.map(() => false)
+}
+
+// The weekday label of each column: the names when the widest fits a column with a gap,
+// else their first letters, else none, uniformly for the whole row.
+export function weekdayLabelsShown(names: string[], dayWidth: number, measureText: MeasureText): string[] {
+	for (const labels of [names, names.map(name => name.charAt(0))]) {
+		if (Math.max(0, ...labels.map(measureText)) + LABEL_GAP <= dayWidth) return labels
+	}
+	return names.map(() => '')
 }

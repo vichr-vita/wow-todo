@@ -49,12 +49,12 @@
 					class="timeunit-wrapper"
 					:class="{'today': dateIsToday(date)}"
 				>
-					<span v-if="showsDayNumber(date, index)">{{ date.getDate() }}</span>
+					<span v-if="dayNumbers[index]">{{ date.getDate() }}</span>
 					<span
-						v-if="showsWeekday(date)"
+						v-if="weekdayLabels[index]"
 						class="weekday"
 					>
-						{{ weekDayFromDate(date) }}
+						{{ weekdayLabels[index] }}
 					</span>
 				</div>
 			</div>
@@ -64,7 +64,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
-import {fitMonthLabel, showsDayNumber as showsDayNumberFor} from '@/components/gantt/ganttHeaderLabels'
+import {dayNumbersShown, fitMonthLabel, weekdayLabelsShown} from '@/components/gantt/ganttHeaderLabels'
 import {useGlobalNow} from '@/composables/useGlobalNow'
 import {useWeekDayFromDate} from '@/helpers/time/formatDate'
 import dayjs from 'dayjs'
@@ -75,8 +75,9 @@ const props = defineProps<{
 }>()
 
 // On a phone the range is squeezed to fit, so labels drop out as the days get narrower:
-// first the weekday, then every day number except Mondays, then the month name shrinks
-// from "December 2026" to "Dec" and finally disappears. Each label is measured in its
+// first the weekday names shrink to initials and disappear, then the day numbers shrink to
+// the Mondays, then the month name shrinks from "December 2026" to "Dec" and finally disappears.
+// The day numbers and the weekdays each follow one rule for the whole row. Each label is measured in its
 // rendered font and shows only when it fits, so none can widen the timeline or be cut.
 const headerElement = ref<HTMLElement | null>(null)
 // Bumped once the header is in the DOM and again when the web fonts load, so labels are
@@ -126,22 +127,24 @@ const measurers = computed(() => {
 	return dayMeasurers()
 })
 
-function showsDayNumber(date: Date, index: number) {
-	if (!measurers.value) return false
-	return showsDayNumberFor(
-		String(date.getDate()),
-		date.getDay(),
-		index,
-		props.timelineData.length,
+// Each row of labels follows one rule for the whole range, so it reads evenly.
+const dayNumbers = computed(() => {
+	if (!measurers.value) return props.timelineData.map(() => false)
+	return dayNumbersShown(
+		props.timelineData.map(date => ({dayNumberText: String(date.getDate()), dayOfWeek: date.getDay()})),
 		props.dayWidthPixels,
 		measurers.value.number,
 	)
-}
+})
 
-function showsWeekday(date: Date) {
-	if (!measurers.value) return false
-	return measurers.value.weekday(weekDayFromDate.value(date)) <= props.dayWidthPixels
-}
+const weekdayLabels = computed(() => {
+	if (!measurers.value) return props.timelineData.map(() => '')
+	return weekdayLabelsShown(
+		props.timelineData.map(date => weekDayFromDate.value(date)),
+		props.dayWidthPixels,
+		measurers.value.weekday,
+	)
+})
 
 // How much of a month segment is taken by the label's padding and the column tab borders.
 function monthLabelSpace(): {measureText: (text: string) => number, chromeWidth: number} | null {

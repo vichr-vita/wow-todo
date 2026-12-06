@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest'
 
-import {fitMonthLabel, showsDayNumber} from './ganttHeaderLabels'
+import {dayNumbersShown, fitMonthLabel, weekdayLabelsShown, type HeaderDay} from './ganttHeaderLabels'
 
 // Every character is 7px wide, so widths in these tests are easy to read.
 const measure = (text: string) => text.length * 7
@@ -28,29 +28,72 @@ describe('fitMonthLabel', () => {
 	})
 })
 
-describe('showsDayNumber', () => {
-	const MONDAY = 1
-	const TUESDAY = 2
+// Consecutive days from a Monday-first start; day 1 falls on `firstDayOfWeek`.
+function monthDays(count: number, firstDayOfWeek: number): HeaderDay[] {
+	return Array.from({length: count}, (_, index) => ({
+		dayNumberText: String(index + 1),
+		dayOfWeek: (firstDayOfWeek + index) % 7,
+	}))
+}
 
-	it('shows a number that fits its own column on any weekday', () => {
-		expect(showsDayNumber('12', TUESDAY, 3, 14, 14, measure)).toBe(true)
+const shownDates = (days: HeaderDay[], shown: boolean[]) => days.filter((_, index) => shown[index]).map(day => day.dayNumberText)
+
+describe('dayNumbersShown', () => {
+	// 2-digit numbers are 14px wide, 1-digit 7px.
+	it('shows every day when the widest number fits a column with a gap', () => {
+		const days = monthDays(31, 4)
+		expect(dayNumbersShown(days, 17, measure).every(Boolean)).toBe(true)
 	})
 
-	it('hides a number wider than its column unless it is a Monday', () => {
-		expect(showsDayNumber('12', TUESDAY, 3, 31, 10, measure)).toBe(false)
-		expect(showsDayNumber('12', MONDAY, 3, 31, 10, measure)).toBe(true)
+	it('does not mix whole columns with a squeezed tail: one wide number puts the row on Mondays', () => {
+		// 10px columns fit "1".."9" but not "10".."31"; day 1 is a Friday, so Mondays are 4, 11, 18, 25.
+		const days = monthDays(31, 5)
+		expect(shownDates(days, dayNumbersShown(days, 10, measure))).toEqual(['4', '11', '18', '25'])
+	})
+
+	it('shows nothing but Mondays, whatever the weekday of the first day', () => {
+		const days = monthDays(30, 3)
+		const shown = dayNumbersShown(days, 10, measure)
+		days.forEach((day, index) => { if (shown[index]) expect(day.dayOfWeek).toBe(1) })
 	})
 
 	it('hides a Monday number that would run past the last column', () => {
-		expect(showsDayNumber('30', MONDAY, 29, 30, 10, measure)).toBe(false)
+		const shown = dayNumbersShown(monthDays(29, 1), 10, measure) // day 29 is a Monday
+		expect(shown[28]).toBe(false)
+		expect(shown[0]).toBe(true)
 	})
 
 	it('hides a Monday number that would start before the first column', () => {
-		expect(showsDayNumber('30', MONDAY, 0, 30, 10, measure)).toBe(false)
+		const shown = dayNumbersShown([{dayNumberText: '30', dayOfWeek: 1}, ...monthDays(29, 2)], 10, measure)
+		expect(shown[0]).toBe(false)
 	})
 
-	it('hides Monday numbers that would run into each other', () => {
-		// 7 columns of 1.5px leave 10.5px per week for a 14px number.
-		expect(showsDayNumber('12', MONDAY, 10, 200, 1.5, measure)).toBe(false)
+	it('takes every second Monday when a week is too narrow for one number', () => {
+		// 1.5px columns: 10.5px a week cannot hold 14px; 21px for two weeks can.
+		const days = monthDays(60, 1)
+		const shown = dayNumbersShown(days, 1.5, measure)
+		const mondays = shownDates(days, shown)
+		expect(mondays.length).toBeGreaterThan(1)
+		expect(mondays.length).toBeLessThanOrEqual(5)
+	})
+
+	it('shows no numbers when even a month is too narrow for one', () => {
+		expect(dayNumbersShown(monthDays(90, 1), 0.5, measure).some(Boolean)).toBe(false)
+	})
+})
+
+describe('weekdayLabelsShown', () => {
+	const names = ['Sun', 'Mon', 'Tue']
+
+	it('keeps the names when every one fits a column with a gap', () => {
+		expect(weekdayLabelsShown(names, 24, measure)).toEqual(names)
+	})
+
+	it('uses the first letters for the whole row when a name does not fit', () => {
+		expect(weekdayLabelsShown(names, 20, measure)).toEqual(['S', 'M', 'T'])
+	})
+
+	it('shows none when not even the letters fit', () => {
+		expect(weekdayLabelsShown(names, 9, measure)).toEqual(['', '', ''])
 	})
 })
