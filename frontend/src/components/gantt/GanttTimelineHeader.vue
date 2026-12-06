@@ -7,34 +7,40 @@
 	>
 		<!-- Upper timeunit for months -->
 		<div
+			ref="monthsRow"
 			class="gantt-timeline-months"
 			role="row"
 			:aria-label="$t('project.gantt.monthsRow')"
+			:style="{inlineSize: `${timelineWidth}px`}"
 		>
 			<div
 				v-for="monthGroup in monthGroups"
 				:key="monthGroup.key"
 				class="timeunit-month"
-				:class="{'is-unlabelled': !monthGroup.label}"
-				:style="{ width: `${monthGroup.width}px` }"
+				:class="{'is-unlabelled': !monthGroup.label.text, 'is-tight': monthGroup.label.tight}"
+				:style="{flex: `${monthGroup.dayCount} 1 ${monthGroup.width}px`}"
 				role="columnheader"
 				:aria-label="$t('project.gantt.monthLabel', {month: monthGroup.fullLabel})"
 			>
-				<span class="month-label">{{ monthGroup.label }}</span>
+				<span
+					v-if="monthGroup.label.text"
+					class="month-label"
+				>{{ monthGroup.label.text }}</span>
 			</div>
 		</div>
-        
+
 		<!-- Lower timeunit for days -->
 		<div
 			class="gantt-timeline-days"
 			role="row"
 			:aria-label="$t('project.gantt.daysRow')"
+			:style="{inlineSize: `${timelineWidth}px`}"
 		>
 			<div
 				v-for="(date, index) in timelineData"
 				:key="date.toISOString()"
 				class="timeunit"
-				:style="{ width: `${dayWidthPixels}px` }"
+				:style="{flex: `1 1 ${dayWidthPixels}px`}"
 				role="columnheader"
 				:aria-label="dateIsToday(date) 
 					? $t('project.gantt.dayLabelToday', {
@@ -65,7 +71,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
-import {dayNumbersShown, fitMonthLabel, weekdayLabelsShown} from '@/components/gantt/ganttHeaderLabels'
+import {dayNumbersShown, fitMonthLabel, monthSegments, weekdayLabelsShown} from '@/components/gantt/ganttHeaderLabels'
 import {useGlobalNow} from '@/composables/useGlobalNow'
 import {useWeekDayFromDate} from '@/helpers/time/formatDate'
 import dayjs from 'dayjs'
@@ -76,12 +82,17 @@ const props = defineProps<{
 }>()
 
 // On a phone the range is squeezed to fit, so labels drop out as the days get narrower:
-// first the weekday names shrink to initials and disappear, then the day numbers shrink to
-// the Mondays, then the month name shrinks from "December 2026" to "Dec", to "D" and finally
-// disappears together with its frame. The day numbers follow one rule for the whole row, and a
-// weekday only shows in a column that also shows its day number (or when no numbers show). Each label is measured in its
-// rendered font and shows only when it fits, so none can widen the timeline or be cut.
+// first the weekday names shrink to initials and disappear, then the day numbers thin out to
+// every second day, the Mondays and every second Monday, and the month name shrinks from
+// "December 2026" to "Dec" and then disappears together with its frame. The day numbers
+// follow one step for the whole row, and a weekday only shows in a column that also shows its
+// day number (or when no numbers show). Each label is measured in its rendered font and shows
+// only when it fits, and every row is exactly as wide as the timeline, so no label or
+// segment can widen the timeline or be cut.
 const headerElement = ref<HTMLElement | null>(null)
+const monthsRow = ref<HTMLElement | null>(null)
+
+const timelineWidth = computed(() => props.timelineData.length * props.dayWidthPixels)
 // Bumped once the header is in the DOM and again when the web fonts load, so labels are
 // measured with the real font instead of a fallback.
 const measureRevision = ref(0)
@@ -109,12 +120,8 @@ function textMeasurerFor(element: Element, fontScale = 1): ((text: string) => nu
 	}
 }
 
-function sumOf(style: CSSStyleDeclaration, ...properties: string[]) {
-	return properties.reduce((sum, property) => sum + (parseFloat(style.getPropertyValue(property)) || 0), 0)
-}
-
-// What the measurers read. The labels render even when empty, so there is always an element
-// to read; before the first render there is none and every label stays hidden.
+// What the day measurers read: a day column's wrapper, which renders even when it shows no
+// label. Before the first render there is none and every label stays hidden.
 function dayMeasurers() {
 	void measureRevision.value
 	const wrapper = headerElement.value?.querySelector('.timeunit-wrapper')
@@ -149,31 +156,37 @@ const weekdayLabels = computed(() => {
 	)
 })
 
-// How much of a month segment is taken by the label's padding and the column tab borders.
-function monthLabelSpace(): {measureText: (text: string) => number, chromeWidth: number} | null {
+// A labelled month segment's column tab border and label padding, in Classic art pixels.
+// Must match the .timeunit-month border and .month-label padding in the style block.
+const MONTH_TAB_BORDER = 3
+const MONTH_LABEL_PADDING = 8
+const MONTH_LABEL_PADDING_TIGHT = 2
+
+// How a month label is measured, and how much of its segment the tab border and padding take
+// with the normal and the tight padding. Read from the months row, which always renders, so
+// the labels can be decided before any shows.
+function monthLabelSpace() {
 	void measureRevision.value
-	const label = headerElement.value?.querySelector<HTMLElement>('.month-label')
-	const tab = label?.parentElement
-	if (!label || !tab) return null
-	const measureText = textMeasurerFor(label)
-	if (!measureText) return null
-	return {
-		measureText,
-		chromeWidth:
-			sumOf(getComputedStyle(label), 'padding-left', 'padding-right') +
-			sumOf(getComputedStyle(tab), 'padding-left', 'padding-right', 'border-left-width', 'border-right-width'),
-	}
+	const row = monthsRow.value
+	if (!row) return null
+	const measureText = textMeasurerFor(row)
+	const scale = parseFloat(getComputedStyle(row).getPropertyValue('--wow-scale'))
+	if (!measureText || !scale) return null
+	const chromeWidth = (padding: number) => 2 * (MONTH_TAB_BORDER + padding) * scale
+	return {measureText, chrome: chromeWidth(MONTH_LABEL_PADDING), tightChrome: chromeWidth(MONTH_LABEL_PADDING_TIGHT)}
 }
 
-function monthLabel(date: Date, width: number) {
+// The month's full name, else its three-letter abbreviation, which may close up its padding
+// to fit, else nothing: a lone initial reads as a glitch, so a segment too narrow for the
+// abbreviation is left blank.
+function monthLabel(date: Date, width: number): {text: string, tight: boolean} {
 	const space = monthLabelSpace()
-	if (!space) return ''
-	return fitMonthLabel(
-		[dayjs(date).format('MMMM YYYY'), dayjs(date).format('MMM'), dayjs(date).format('MMM').charAt(0)],
-		width,
-		space.measureText,
-		space.chromeWidth,
-	)
+	if (!space) return {text: '', tight: false}
+	const abbreviation = dayjs(date).format('MMM')
+	const text = fitMonthLabel([dayjs(date).format('MMMM YYYY'), abbreviation], width, space.measureText, space.chrome)
+	if (text) return {text, tight: false}
+	const tight = fitMonthLabel([abbreviation], width, space.measureText, space.tightChrome)
+	return {text: tight, tight: Boolean(tight)}
 }
 
 const weekDayFromDate = useWeekDayFromDate()
@@ -184,36 +197,12 @@ const dateIsToday = computed(() => {
 	return (date: Date) => date.toDateString() === todayStr
 })
 
-const monthGroups = computed(() => {
-	const groups = props.timelineData.reduce(
-		(groups, date) => {
-			const month = date.getMonth()
-			const year = date.getFullYear()
-			const key = `${year}-${month}`
-
-			const lastGroup = groups[groups.length - 1]
-			if (lastGroup?.key === key) {
-				lastGroup.width += props.dayWidthPixels
-			} else {
-				groups.push({
-					key,
-					date,
-					width: props.dayWidthPixels,
-				})
-			}
-
-			return groups
-		},
-		[] as Array<{key: string; date: Date; width: number}>,
-	)
-
-	return groups.map(group => ({
-		...group,
-		label: monthLabel(group.date, group.width),
-		// What assistive technology reads, whatever the shortened label shows.
-		fullLabel: dayjs(group.date).format('MMMM YYYY'),
-	}))
-})
+const monthGroups = computed(() => monthSegments(props.timelineData, props.dayWidthPixels).map(segment => ({
+	...segment,
+	label: monthLabel(segment.date, segment.width),
+	// What assistive technology reads, whatever the shortened label shows.
+	fullLabel: dayjs(segment.date).format('MMMM YYYY'),
+})))
 </script>
 
 <style scoped lang="scss">
@@ -227,38 +216,58 @@ const monthGroups = computed(() => {
 	text-shadow: 1px 1px 0 #000000;
 }
 
-.gantt-timeline-months {
+// Each row is exactly as wide as the timeline. Its cells start from the widths the script
+// gives them, borders and padding included; the flex factors only spread the fraction of a
+// pixel the browser's layout rounding leaves over or under, in proportion to the days.
+.gantt-timeline-months,
+.gantt-timeline-days {
 	display: flex;
 
-	// Each month is a column tab, like the headers of the who and guild lists.
+	> * {
+		box-sizing: border-box;
+		min-inline-size: 0;
+	}
+}
+
+.gantt-timeline-months {
+	// Keeps the row's height when no month is wide enough for a label.
+	min-block-size: calc(1lh + #{wow-px(8)});
+	color: var(--wow-gold);
+	font-family: $wow-font;
+	font-size: var(--wow-font-size);
+	white-space: nowrap;
+
+	// Each month is a column tab, like the headers of the who and guild lists. The border
+	// width must match MONTH_TAB_BORDER in the script.
 	.timeunit-month {
 		padding: wow-px(2) 0;
 		border-style: solid;
 		border-color: transparent;
 		border-width: wow-px(3) wow-px(3) wow-px(1);
 		border-image: url('#{$wow-textures}/ui/column-tab.png') 6 6 2 6 fill stretch;
-		color: var(--wow-gold);
-		font-family: $wow-font;
-		font-size: var(--wow-font-size);
-		white-space: nowrap;
 	}
 
-	// A segment too narrow for even a one-letter label draws no frame, so no empty box shows.
+	// A segment too narrow for the month's abbreviation draws no frame and takes no side
+	// border, so the header background simply runs on through it.
 	.timeunit-month.is-unlabelled {
-		border-color: transparent;
+		border-inline-width: 0;
 		border-image: none;
 	}
 
-	// Stays at the visible edge while the timeline scrolls inside its panel.
+	// Stays at the visible edge while the timeline scrolls inside its panel. The paddings must
+	// match MONTH_LABEL_PADDING and MONTH_LABEL_PADDING_TIGHT in the script.
 	.month-label {
 		position: sticky;
 		inset-inline-start: 0;
 		padding-inline: wow-px(8);
 	}
+
+	.timeunit-month.is-tight .month-label {
+		padding-inline: wow-px(2);
+	}
 }
 
 .gantt-timeline-days {
-	display: flex;
 	border-block-start: 1px solid rgba(107, 100, 87, .4);
 
 	// The wrapper fills the column, so the today highlight keeps its height in a column

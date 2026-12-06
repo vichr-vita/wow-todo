@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest'
 
-import {dayNumbersShown, fitMonthLabel, weekdayLabelsShown, type HeaderDay} from './ganttHeaderLabels'
+import {dayNumbersShown, fitMonthLabel, monthSegments, weekdayLabelsShown, type HeaderDay} from './ganttHeaderLabels'
 
 // Every character is 7px wide, so widths in these tests are easy to read.
 const measure = (text: string) => text.length * 7
@@ -21,11 +21,6 @@ describe('fitMonthLabel', () => {
 		const textOnly = measure('Dec')
 		expect(fitMonthLabel(candidates, textOnly, measure, CHROME)).toBe('')
 		expect(fitMonthLabel(candidates, textOnly + CHROME, measure, CHROME)).toBe('Dec')
-	})
-
-	it('falls back to the first letter in a one-day segment', () => {
-		const withInitial = ['November 2026', 'Nov', 'N']
-		expect(fitMonthLabel(withInitial, measure('N') + CHROME, measure, CHROME)).toBe('N')
 	})
 
 	it('shows nothing in a segment too narrow for any candidate', () => {
@@ -50,26 +45,40 @@ describe('dayNumbersShown', () => {
 		expect(dayNumbersShown(days, 17, measure).every(Boolean)).toBe(true)
 	})
 
-	it('does not mix whole columns with a squeezed tail: one wide number puts the row on Mondays', () => {
-		// 10px columns fit "1".."9" but not "10".."31"; day 1 is a Friday, so Mondays are 4, 11, 18, 25.
+	it('does not mix whole columns with a squeezed tail: one wide number puts the row on every second day', () => {
+		// 10px columns fit "1".."9" but not "10".."31"; two columns fit any number.
 		const days = monthDays(31, 5)
-		expect(shownDates(days, dayNumbersShown(days, 10, measure))).toEqual(['4', '11', '18', '25'])
+		const shown = shownDates(days, dayNumbersShown(days, 10, measure))
+		expect(shown).toEqual(['1', '3', '5', '7', '9', '11', '13', '15', '17', '19', '21', '23', '25', '27', '29'])
+	})
+
+	it('takes every second day on whichever phase shows more numbers', () => {
+		// Days 20 to 30 in 10px columns: day 20 would start before the first column and day 30
+		// end past the last, so the odd-indexed days show five numbers to the even ones' four.
+		const days = Array.from({length: 11}, (_, index) => ({dayNumberText: String(20 + index), dayOfWeek: (index + 1) % 7}))
+		expect(shownDates(days, dayNumbersShown(days, 10, measure))).toEqual(['21', '23', '25', '27', '29'])
+	})
+
+	it('falls back to Mondays when two columns are too narrow for a number', () => {
+		// 8px columns: 16px for two days cannot hold 14px plus the gap; 56px a week can.
+		const days = monthDays(31, 5)
+		expect(shownDates(days, dayNumbersShown(days, 8, measure))).toEqual(['4', '11', '18', '25'])
 	})
 
 	it('shows nothing but Mondays, whatever the weekday of the first day', () => {
 		const days = monthDays(30, 3)
-		const shown = dayNumbersShown(days, 10, measure)
+		const shown = dayNumbersShown(days, 8, measure)
 		days.forEach((day, index) => { if (shown[index]) expect(day.dayOfWeek).toBe(1) })
 	})
 
 	it('hides a Monday number that would run past the last column', () => {
-		const shown = dayNumbersShown(monthDays(29, 1), 10, measure) // day 29 is a Monday
+		const shown = dayNumbersShown(monthDays(29, 1), 8, measure) // day 29 is a Monday
 		expect(shown[28]).toBe(false)
 		expect(shown[0]).toBe(true)
 	})
 
 	it('hides a Monday number that would start before the first column', () => {
-		const shown = dayNumbersShown([{dayNumberText: '30', dayOfWeek: 1}, ...monthDays(29, 2)], 10, measure)
+		const shown = dayNumbersShown([{dayNumberText: '30', dayOfWeek: 1}, ...monthDays(29, 2)], 8, measure)
 		expect(shown[0]).toBe(false)
 	})
 
@@ -151,10 +160,18 @@ describe('header rows across every range width', () => {
 						const numberColumns = numbers.flatMap((shown, index) => shown ? [index] : [])
 						const weekdayColumns = weekdays.flatMap((label, index) => label ? [index] : [])
 
-						// Numbers: every column, none, or Mondays at one regular interval.
-						if (numberColumns.length !== days.length) {
-							numberColumns.forEach(index => expect(days[index].dayOfWeek, where).toBe(MONDAY))
-							expect(new Set(gaps(numberColumns)).size, where).toBeLessThanOrEqual(1)
+						// Numbers: every column, none, or one regular step: every second day, or Mondays
+						// every one, two or four weeks. No smaller step would have fitted the widest number.
+						if (numberColumns.length !== days.length && numberColumns.length > 1) {
+							const steps = new Set(gaps(numberColumns))
+							expect(steps.size, where).toBe(1)
+							const [step] = steps
+							expect([2, 7, 14, 28], where).toContain(step)
+							if (step >= 7) numberColumns.forEach(index => expect(days[index].dayOfWeek, where).toBe(MONDAY))
+							const widest = Math.max(...days.map(day => measureText(day.dayNumberText)))
+							for (const smaller of [1, 2, 7, 14].filter(candidate => candidate < step)) {
+								expect(widest + 3, where).toBeGreaterThan(smaller * dayWidth)
+							}
 						}
 
 						// Weekdays: none, or in the same columns as the numbers, or in every column
@@ -173,4 +190,39 @@ describe('header rows across every range width', () => {
 			})
 		}
 	}
+})
+
+// Every range of the phone and desktop sweeps: the month segments of the header add up to
+// exactly the timeline width, so the months row can never be wider than the days.
+describe('monthSegments', () => {
+	const LENGTHS = [...Array.from({length: 40}, (_, index) => index + 1), 45, 50, 60, 75, 90, 100, 120]
+	const FIRST = new Date(2026, 10, 1)
+	const LAST = new Date(2027, 11, 31)
+
+	function daysFrom(start: Date, count: number) {
+		return Array.from({length: count}, (_, index) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + index))
+	}
+
+	for (const panelWidth of [310, 1100]) {
+		it(`sums to the timeline width for every start date and length at ${panelWidth}px`, () => {
+			let checked = 0
+			for (let start = FIRST; start <= LAST; start = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1)) {
+				for (const length of LENGTHS) {
+					const dayWidth = panelWidth / length
+					const segments = monthSegments(daysFrom(start, length), dayWidth)
+					const where = `${start.toDateString()}, ${length} days`
+					expect(segments.reduce((sum, segment) => sum + segment.width, 0), where).toBeCloseTo(length * dayWidth, 9)
+					expect(segments.reduce((sum, segment) => sum + segment.dayCount, 0), where).toBe(length)
+					segments.forEach(segment => expect(segment.width, where).toBeCloseTo(segment.dayCount * dayWidth, 9))
+					checked++
+				}
+			}
+			expect(checked).toBe(426 * LENGTHS.length)
+		})
+	}
+
+	it('gives a month that only touches the range its one day', () => {
+		const segments = monthSegments(daysFrom(new Date(2027, 0, 31), 60), 310 / 60)
+		expect(segments.map(segment => segment.dayCount)).toEqual([1, 28, 31])
+	})
 })
