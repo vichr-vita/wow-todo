@@ -277,10 +277,11 @@ const {rangeStart, rangeEnd, pickDay} = useRangePick(
 	}
 }
 
+// A custom range is too long for a phone's control band on one line, so it wraps after "to".
 .date-range-menu__value {
 	min-inline-size: 0;
 	padding-inline-end: wow-px(4);
-	white-space: nowrap;
+	text-wrap: balance;
 }
 
 // The entries of a select menu: white names, a gold check before the chosen one.
