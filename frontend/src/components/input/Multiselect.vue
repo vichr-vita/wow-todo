@@ -209,7 +209,7 @@ const props = withDefaults(defineProps<{
 	creatable?: boolean
 	/**
 	 * Enter completes to the first matching result, and creates the query only when nothing matches.
-	 * Requires a synchronous search listener, such as local label filtering.
+	 * An asynchronous search listener must set `loading` while it fetches: Enter then waits for its results.
 	 */
 	confirmCreateOnEnter?: boolean
 	/** When set and `creatable` is false, shows a non-interactive hint row explaining why a non-matching query can't be added. */
@@ -633,6 +633,10 @@ async function createOrSelectOnEnter() {
 		localLoading.value = false
 		showSearchResults.value = true
 		await nextTick()
+		// The results on screen belong to an older query; picking or creating now could be wrong.
+		if (props.loading) {
+			return
+		}
 	}
 
 	if (!creatableAvailable.value && searchResults.value.length === 1) {

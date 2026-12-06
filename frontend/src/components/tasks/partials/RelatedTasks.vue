@@ -48,6 +48,7 @@
 						:show-empty="true"
 						label="title"
 						:creatable="true"
+						:confirm-create-on-enter="true"
 						:create-placeholder="$t('task.relation.createPlaceholder')"
 						@search="findTasks"
 						@create="createAndRelateTask"

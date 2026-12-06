@@ -439,4 +439,13 @@ describe('Multiselect.vue — Enter with confirmCreateOnEnter', () => {
 		expect(wrapper.emitted('create')).toBeUndefined()
 		wrapper.unmount()
 	})
+
+	it('waits on Enter while an asynchronous search is still loading', async () => {
+		const wrapper = mountMultiselect({creatable: true, confirmCreateOnEnter: true, loading: true, searchResults: [{title: 'Alpha'}]})
+		await typeAndEnter(wrapper, 'Al')
+
+		expect(wrapper.emitted('select')).toBeUndefined()
+		expect(wrapper.emitted('create')).toBeUndefined()
+		wrapper.unmount()
+	})
 })
