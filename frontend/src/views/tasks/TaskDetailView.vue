@@ -1333,6 +1333,12 @@ function setRelatedTasksActive() {
 .task-view-container {
 	padding-block-end: 0;
 
+	// The window itself takes focus only from script (tabindex -1), such as when a dialog over it closes,
+	// so it draws no focus ring around the whole frame; its controls keep theirs.
+	&:focus-visible {
+		box-shadow: none;
+	}
+
 	@media screen and (min-width: $desktop) {
 		padding-block-end: 1rem;
 	}
