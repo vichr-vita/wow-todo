@@ -428,7 +428,10 @@ async function createToken() {
 
 		<!-- Every right on its own, folded away like a collapsed quest log header. -->
 		<details class="doors">
-			<summary class="doors-toggle">
+			<summary
+				class="doors-toggle"
+				data-sound="click"
+			>
 				{{ $t('user.settings.apiTokens.fineTune') }}
 			</summary>
 			<div class="doors-list">

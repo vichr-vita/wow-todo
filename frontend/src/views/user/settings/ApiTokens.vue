@@ -149,6 +149,7 @@ function onTokenCreated(token: IApiToken) {
 
 		<Modal
 			:enabled="!!rotation"
+			escape-sound="menu-close"
 			@close="closeRotation"
 		>
 			<template #header>
@@ -203,6 +204,7 @@ function onTokenCreated(token: IApiToken) {
 
 		<Modal
 			:enabled="showDeleteModal"
+			escape-sound="menu-close"
 			@close="showDeleteModal = false"
 			@submit="deleteToken()"
 		>

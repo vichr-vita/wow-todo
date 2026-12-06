@@ -140,6 +140,7 @@ async function deleteToken() {
 		</template>
 		<Modal
 			:enabled="showDeleteModal"
+			escape-sound="menu-close"
 			@close="showDeleteModal = false"
 			@submit="deleteToken"
 		>

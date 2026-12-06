@@ -135,6 +135,7 @@ function expired(token: ApiToken) {
 					v-if="canRotate"
 					:shadow="false"
 					:wrap="false"
+					data-sound="menu-open"
 					@click="$emit('rotate', selected)"
 				>
 					{{ $t('user.settings.apiTokens.rotate.action') }}
@@ -142,6 +143,7 @@ function expired(token: ApiToken) {
 				<XButton
 					:shadow="false"
 					:wrap="false"
+					data-sound="menu-open"
 					@click="$emit('delete', selected)"
 				>
 					{{ $t('user.settings.apiTokens.destroy') }}
