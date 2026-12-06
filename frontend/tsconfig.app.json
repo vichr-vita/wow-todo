@@ -7,6 +7,7 @@
     "src/**/*",
     "src/**/*.vue",
     "src/**/*.json",
+    "scripts/wow-assets/manifest.json",
     "tailwind.config.js"
   ],
   "exclude": ["src/**/__tests__/*"],

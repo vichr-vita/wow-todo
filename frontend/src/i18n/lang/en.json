@@ -581,6 +581,8 @@
       "description": "Description",
       "descriptionPlaceholder": "What adventurers should know about this zone. Type / for more.",
       "color": "Color",
+      "icon": "Icon",
+      "noIcon": "No icon",
       "success": "Zone updated."
     },
     "share": {

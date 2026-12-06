@@ -84,6 +84,9 @@ export function normalizeUserSettings(data: UserGeneralSettings = {}): UserSetti
 			quick_add_default_reminders: Array.isArray(frontend.quick_add_default_reminders)
 				? frontend.quick_add_default_reminders.map(reminder => ({...reminder}))
 				: [],
+			project_icons: typeof frontend.project_icons === 'object' && frontend.project_icons !== null
+				? frontend.project_icons
+				: {},
 		},
 	}
 }
