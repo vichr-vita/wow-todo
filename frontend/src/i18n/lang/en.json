@@ -1795,6 +1795,7 @@
     "subscribeFeed": "Have your mail carried to a news reader",
     "feed": "Courier",
     "clearAll": "Delete All",
+    "clearAllConfirm": "Delete all letters?",
     "clearAllSuccess": "Mailbox emptied.",
     "loadMore": "Older",
     "text": {

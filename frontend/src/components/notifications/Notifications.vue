@@ -107,7 +107,8 @@
 						</XButton>
 						<XButton
 							v-if="notifications.length > 0"
-							@click="clearAll"
+							data-sound="menu-open"
+							@click="confirmingClear = true"
 						>
 							{{ $t('notification.clearAll') }}
 						</XButton>
@@ -123,6 +124,32 @@
 				</QuestLogFrame>
 			</div>
 		</CustomTransition>
+
+		<!-- The same Yes/No popup as Abandon: Delete All empties the whole mailbox. -->
+		<Modal
+			:enabled="confirmingClear"
+			escape-sound="menu-close"
+			@close="confirmingClear = false"
+			@submit="clearAll"
+		>
+			<template #header>
+				{{ $t('notification.clearAllConfirm') }}
+			</template>
+			<template #actions>
+				<XButton
+					v-cy="'modalPrimary'"
+					@click="clearAll"
+				>
+					{{ $t('misc.doit') }}
+				</XButton>
+				<XButton
+					data-sound="menu-close"
+					@click="confirmingClear = false"
+				>
+					{{ $t('misc.no') }}
+				</XButton>
+			</template>
+		</Modal>
 	</div>
 </template>
 
@@ -140,6 +167,7 @@ import {notificationDoer, notificationRoute, notificationText} from '@/helpers/n
 import {parseDateOrNull} from '@/helpers/parseDateOrNull'
 import BaseButton from '@/components/base/BaseButton.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
+import Modal from '@/components/misc/Modal.vue'
 import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 import WowScrollArea from '@/components/quest-log/WowScrollArea.vue'
 import {closeWhenClickedOutside} from '@/helpers/closeWhenClickedOutside'
@@ -183,12 +211,18 @@ const notifications = computed(() => loadedNotifications.value.flatMap(n => {
 type NotificationRow = typeof notifications.value[number]
 const unreadNotifications = computed(() => notifications.value.filter(n => !n.read).length)
 const showNotifications = ref(false)
+// The Delete All confirmation. While it is open, Escape belongs to it, not to Mail beneath it.
+const confirmingClear = ref(false)
 const popup = ref<HTMLElement | null>(null)
 
 onMounted(() => document.addEventListener('click', hidePopup))
 onUnmounted(() => document.removeEventListener('click', hidePopup))
 
+// A click inside the Delete All confirmation (a dialog teleported to the body) is not a click outside Mail.
 function hidePopup(e: MouseEvent) {
+	if (e.composedPath().some(target => target instanceof HTMLDialogElement)) {
+		return
+	}
 	if (showNotifications.value && popup.value !== null) {
 		closeWhenClickedOutside(e, popup.value, () => showNotifications.value = false)
 	}
@@ -199,7 +233,7 @@ const trigger = ref<InstanceType<typeof BaseButton> | null>(null)
 // Escape closes Mail and nothing else, the way the game peels off one window per press.
 // On the document, so it runs before the window-level useGameEscape sees the key.
 useEventListener(document, 'keydown', (e: KeyboardEvent) => {
-	if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented || !showNotifications.value) {
+	if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented || !showNotifications.value || confirmingClear.value) {
 		return
 	}
 	e.preventDefault()
@@ -220,7 +254,11 @@ async function to(n: NotificationRow) {
 }
 
 function markAllRead() { readAllMutation.mutate() }
-function clearAll() { clearMutation.mutate() }
+function clearAll() {
+	playSound('quest-abandon')
+	confirmingClear.value = false
+	clearMutation.mutate()
+}
 </script>
 
 <style lang="scss" scoped>
