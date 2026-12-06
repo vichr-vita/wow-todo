@@ -442,7 +442,17 @@ const openQuestCount = computed(() => allTasks.value.filter(task => !task.done).
 // The quest shown on the parchment: the clicked one, else the first in the list.
 const selectedTaskId = ref<number | undefined>()
 const selectedTask = computed(() => allTasks.value.find(task => task.id === selectedTaskId.value) ?? orderedTasks.value[0] ?? null)
-const canEditSelected = computed(() => selectedTask.value !== null && canWrite.value)
+// A saved filter or the tracked list mixes zones, so there a quest's own zone decides whether it can be abandoned or tracked.
+const canEditSelected = computed(() => {
+	const task = selectedTask.value
+	if (task === null) {
+		return false
+	}
+	if (!isPseudoProject.value) {
+		return canWrite.value
+	}
+	return (projectList.projects[task.project_id]?.max_permission ?? Permissions.READ) > Permissions.READ
+})
 watch([projectId, () => props.viewId], () => { selectedTaskId.value = undefined })
 
 const listPage = ref<HTMLElement | null>(null)
