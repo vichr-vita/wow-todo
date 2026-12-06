@@ -309,7 +309,7 @@
 				:x="getCaptionX(bar)"
 				:y="layout.captionTop"
 				class="gantt-bar-text is-outside"
-				:text-decoration="bar.meta?.isDone ? 'line-through' : 'none'"
+				:class="{'is-done': bar.meta?.isDone}"
 				aria-hidden="true"
 			>
 				<tspan
@@ -326,12 +326,11 @@
 				:y="BAR_Y + BAR_HEIGHT / 2 + 5"
 				:text-anchor="getBarLabel(bar).anchor"
 				class="gantt-bar-text"
-				:class="{'is-outside': !getBarLabel(bar).inside}"
+				:class="{'is-outside': !getBarLabel(bar).inside, 'is-done': bar.meta?.isDone}"
 				:fill="getBarTextColor(bar)"
-				:text-decoration="bar.meta?.isDone ? 'line-through' : 'none'"
 				aria-hidden="true"
 			>
-				{{ bar.meta?.label || bar.id }}<tspan
+				{{ getBarName(bar) }}<tspan
 					v-if="bar.meta?.projectTitle"
 					class="gantt-bar-project"
 					dx="6"
@@ -382,7 +381,7 @@ import type {GanttBarModel} from '@/composables/useGanttBar'
 import {getNaturalDayCount} from '@/helpers/time/roundToNaturalDayBoundary'
 
 import GanttBarPrimitive from './primitives/GanttBarPrimitive.vue'
-import {BAR_HEIGHT, CAPTION_LINE_HEIGHT, ganttRowLayout, measureLabel} from './ganttLabel'
+import {BAR_HEIGHT, CAPTION_LINE_HEIGHT, ganttRowLayout, measureLabel, questName} from './ganttLabel'
 import {difficultyColor} from '@/helpers/wowDifficulty'
 
 const props = defineProps<{
@@ -543,7 +542,7 @@ const getBarWidth = computed(() => (bar: GanttBarModel) => {
 // the left if not, the way a cast bar's text is never cut off. Parent bars keep clear of
 // their diamonds and of the collapse arrow on their left.
 const getBarLabel = computed(() => (bar: GanttBarModel): {x: number, anchor: 'start' | 'end', inside: boolean} => {
-	const label = [bar.meta?.label || bar.id, bar.meta?.projectTitle].filter(Boolean).join('  ')
+	const label = [getBarName(bar), bar.meta?.projectTitle].filter(Boolean).join('  ')
 	const labelWidth = measureLabel(label)
 	// A deadline marker is never wide enough for its name, which goes beside the diamond.
 	const markerCenter = getBarX.value(bar) + getBarWidth.value(bar) / 2
@@ -654,6 +653,11 @@ function getBarStrokeWidth(bar: GanttBarModel) {
 		return '1.5'
 	}
 	return '0'
+}
+
+// The name printed on the bar, with "(Complete)" after a finished quest.
+function getBarName(bar: GanttBarModel): string {
+	return questName(bar.meta?.label || bar.id, bar.meta?.isDone, t('task.attributes.done'))
 }
 
 // Status bar text is always white with a black outline; dateless placeholders read grey.
@@ -794,6 +798,11 @@ function startResize(bar: GanttBarModel, edge: 'start' | 'end', event: PointerEv
 .gantt-bar-text.is-outside {
 	fill: var(--wow-gold);
 	stroke-width: 5px;
+}
+
+// A finished quest is greyed out like a trivial one in the quest log, wherever its name sits.
+.gantt-bar-text.is-done {
+	fill: var(--wow-difficulty-trivial);
 }
 
 .gantt-bar-project {

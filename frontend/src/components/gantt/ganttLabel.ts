@@ -17,6 +17,12 @@ export function measureLabel(text: string): number {
 	return measureCtx.measureText(text).width
 }
 
+// A quest's name as printed on the chart. A finished quest gets "(Complete)" after it, the
+// way the quest log marks it; `doneText` is the translated "Complete".
+export function questName(label: string, isDone: boolean | undefined, doneText: string): string {
+	return isDone ? `${label} (${doneText})` : label
+}
+
 // Breaks a label into lines no wider than maxWidth, at spaces. A single word wider than
 // the line keeps a line of its own rather than being cut.
 export function wrapLabel(text: string, maxWidth: number): string[] {

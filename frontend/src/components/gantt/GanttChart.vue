@@ -101,6 +101,7 @@
 import {parseDateOrNull} from '@/helpers/parseDateOrNull'
 import {computed, ref, watch, toRefs, nextTick, onMounted, onBeforeUnmount, onUnmounted} from 'vue'
 import {useRouter} from 'vue-router'
+import {useI18n} from 'vue-i18n'
 import dayjs from 'dayjs'
 import {useDayjsLanguageSync} from '@/i18n/useDayjsLanguageSync'
 
@@ -124,7 +125,7 @@ import GanttTimelineHeader from '@/components/gantt/GanttTimelineHeader.vue'
 import GanttRelationArrows from '@/components/gantt/GanttRelationArrows.vue'
 import Loading from '@/components/misc/Loading.vue'
 import Nothing from '@/components/misc/Nothing.vue'
-import {BAR_HEIGHT, ganttRowLayout, wrapLabel} from '@/components/gantt/ganttLabel'
+import {BAR_HEIGHT, ganttRowLayout, questName, wrapLabel} from '@/components/gantt/ganttLabel'
 import {clampToTimeline} from '@/components/gantt/ganttBand'
 
 import {getCalendarDayDiff, getNaturalDayCount, roundToNaturalDayBoundary} from '@/helpers/time/roundToNaturalDayBoundary'
@@ -488,6 +489,7 @@ watch(
 const fontsLoaded = ref(false)
 onMounted(() => document.fonts?.ready.then(() => { fontsLoaded.value = true }))
 
+const {t} = useI18n({useScope: 'global'})
 const CAPTION_SIDE_PADDING = 8
 
 const captions = computed(() => {
@@ -496,7 +498,7 @@ const captions = computed(() => {
 	}
 	void fontsLoaded.value
 	return ganttBars.value.map(([bar]) => wrapLabel(
-		[bar?.meta?.label || bar?.id, bar?.meta?.projectTitle].filter(Boolean).join('  '),
+		[questName(bar?.meta?.label || bar?.id || '', bar?.meta?.isDone, t('task.attributes.done')), bar?.meta?.projectTitle].filter(Boolean).join('  '),
 		totalWidth.value - CAPTION_SIDE_PADDING,
 	))
 })
