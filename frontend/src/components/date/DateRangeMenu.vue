@@ -95,7 +95,7 @@ import CalendarMonth from '@/components/input/datepicker/CalendarMonth.vue'
 
 import {useRangePick} from '@/composables/useRangePick'
 import {formatDate} from '@/helpers/time/formatDate'
-import {isSameDayRange, resolvePreset, stepDayRange, toDayRange, type DateRangePreset, type DayRange} from './dayRange'
+import {isSameDayRange, rangeLabelFormats, resolvePreset, stepDayRange, toDayRange, type DateRangePreset, type DayRange} from './dayRange'
 
 // The Classic date range control of the Gantt and Upcoming frames: a UIDropDownMenu box
 // naming the range, with page arrows either side that step to the range before or after.
@@ -131,7 +131,8 @@ const activePreset = computed(() => {
 	}) ?? null
 })
 
-// "Dec 6 to Dec 13" in the current year, with years only when the range leaves it.
+// "Dec 6 – Dec 13" in the current year, with years only when the range leaves it. It is kept
+// short enough for one line in the box on a phone.
 const valueText = computed(() => {
 	if (activePreset.value) {
 		return activePreset.value.label
@@ -140,11 +141,10 @@ const valueText = computed(() => {
 	if (range === null) {
 		return t('task.show.select')
 	}
-	const year = new Date().getFullYear()
-	const format = range.start.getFullYear() === year && range.end.getFullYear() === year ? 'MMM D' : 'll'
-	return t('input.datepickerRange.fromto', {
-		from: formatDate(range.start, format),
-		to: formatDate(range.end, format),
+	const formats = rangeLabelFormats(range, new Date().getFullYear())
+	return t('input.datepickerRange.compactRange', {
+		from: formatDate(range.start, formats.start),
+		to: formatDate(range.end, formats.end),
 	})
 })
 
@@ -277,10 +277,13 @@ const {rangeStart, rangeEnd, pickDay} = useRangePick(
 	}
 }
 
-// A custom range is too long for a phone's control band on one line, so it wraps after "to".
+// The value is a little smaller than the menu entries so that "Next Three Months" and a
+// range across a year boundary fit the box on a phone. A name too long even then wraps
+// rather than being cut.
 .date-range-menu__value {
 	min-inline-size: 0;
 	padding-inline-end: wow-px(4);
+	font-size: .9em;
 	text-wrap: balance;
 }
 

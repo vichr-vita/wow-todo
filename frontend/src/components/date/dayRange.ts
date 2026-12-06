@@ -54,3 +54,16 @@ export function stepDayRange(range: DayRange, direction: -1 | 1): DayRange {
 	const days = Math.round((dayAfterEnd.getTime() - start.getTime()) / (24 * 60 * 60 * 1000))
 	return {start: addDays(start, direction * days), end: addDays(end, direction * days)}
 }
+
+const MONTH_AND_DAY = 'MMM D'
+const MONTH_DAY_AND_SHORT_YEAR = 'MMM D [\']YY'
+
+// The date formats for the two ends of a range label, short enough for one line on a phone.
+// The year is left out for a range inside `currentYear`, kept on the end of a range inside
+// another year, and kept on both ends when the range crosses a year boundary.
+export function rangeLabelFormats({start, end}: DayRange, currentYear: number): {start: string, end: string} {
+	if (start.getFullYear() !== end.getFullYear()) {
+		return {start: MONTH_DAY_AND_SHORT_YEAR, end: MONTH_DAY_AND_SHORT_YEAR}
+	}
+	return {start: MONTH_AND_DAY, end: end.getFullYear() === currentYear ? MONTH_AND_DAY : MONTH_DAY_AND_SHORT_YEAR}
+}

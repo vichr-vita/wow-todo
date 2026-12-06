@@ -202,7 +202,7 @@ test.describe('Project View Gantt', () => {
 		await expect(page.locator('.gantt-timeline-months')).toContainText('September 2022')
 		await expect(page.locator('.gantt-timeline-months')).toContainText('October 2022')
 		await expect(page.locator('.gantt-timeline-months')).toContainText('November 2022')
-		await expect(page.locator('.project-gantt .date-range-menu__value')).toHaveText('Sep 25, 2022 to Nov 5, 2022')
+		await expect(page.locator('.project-gantt .date-range-menu__value')).toHaveText('Sep 25 – Nov 5 \'22')
 	})
 
 	test('Should open a task when double clicked on it', async ({authenticatedPage: page}) => {

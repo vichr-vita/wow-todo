@@ -1265,6 +1265,7 @@
       "to": "To",
       "from": "From",
       "fromto": "{from} to {to}",
+      "compactRange": "{from} – {to}",
       "date": "Date",
       "earlier": "Earlier dates",
       "later": "Later dates",
