@@ -222,6 +222,8 @@ onBeforeUnmount(() => {
 		margin-inline-start: 0;
 		margin-inline-end: 0;
 		min-block-size: calc(100vh - 4rem);
+		// The header's system message line (AppHeader) takes the place of the top padding.
+		padding-block-start: 0;
 	}
 
 	@media screen and (min-width: $tablet) {

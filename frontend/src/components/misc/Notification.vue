@@ -144,14 +144,17 @@ function openPopupFrame() {
 	return frame?.getBoundingClientRect()
 }
 
-// The line prints under the header, or at the screen top once the header has scrolled away.
+// The line prints under the header, or in the line a phone header reserves for it.
 // With a popup open it moves above the popup's title plate or below its frame, and where
 // neither has room it turns invisible but is still announced, so it never covers a popup's
 // title or controls.
 function placeLine() {
 	const root = document.documentElement.style
-	const headerBottom = document.querySelector('.navbar')?.getBoundingClientRect().bottom
-	// On a scrolled phone page the header has scrolled away, so the line keeps to the screen top.
+	// A phone header sticks to the screen top and reserves its own bottom line for the text.
+	const reservedLine = document.querySelector('.system-text-line')?.getBoundingClientRect()
+	const headerBottom = reservedLine?.height
+		? reservedLine.top
+		: document.querySelector('.navbar')?.getBoundingClientRect().bottom
 	let top = headerBottom === undefined ? null : Math.max(headerBottom, 0)
 	let visible = true
 	const frame = openPopupFrame()

@@ -118,6 +118,12 @@
 				@click="soundMuted = !soundMuted"
 			/>
 		</div>
+
+		<!-- Phones: the header's bottom line, where Notification.vue prints system messages. -->
+		<div
+			class="system-text-line"
+			aria-hidden="true"
+		/>
 	</header>
 </template>
 
@@ -231,6 +237,19 @@ const adminPanelEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEA
 		&:hover {
 			color: var(--wow-white);
 		}
+	}
+}
+
+// The header sticks on a phone, so the system message line it carries never lands on a quest row.
+.system-text-line {
+	display: none;
+
+	@media screen and (max-width: $tablet) {
+		display: block;
+		flex: 0 0 100%;
+		// Below the zone name, which moves to its own line on a phone.
+		order: 2;
+		block-size: 1.5rem;
 	}
 }
 
