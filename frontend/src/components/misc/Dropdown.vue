@@ -181,8 +181,9 @@ function focusTrigger() {
 	}
 }
 
-// Lets a parent open the menu from somewhere other than its trigger, such as a tap on a chat line.
-defineExpose({show: () => { open.value = true }})
+// Lets a parent open the menu from somewhere other than its trigger, such as a tap on a chat line,
+// or close it without a sound, such as when the page changes beneath it.
+defineExpose({show: () => { open.value = true }, close})
 
 watch(open, (isOpen) => {
 	if (isOpen) {

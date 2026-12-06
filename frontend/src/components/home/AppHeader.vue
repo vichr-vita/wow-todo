@@ -5,6 +5,7 @@
 		class="navbar d-print-none"
 	>
 		<Dropdown
+			ref="gameMenu"
 			class="game-menu"
 			:toggle-sound="null"
 		>
@@ -131,7 +132,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
@@ -176,6 +177,10 @@ const pageTitle = computed(() => {
 	const title = route.meta.title as string | undefined
 	return title ? t(title) : ''
 })
+
+// Browser Back or Forward changes the page under an open Main Menu; the menu closes with it, silently.
+const gameMenu = ref<InstanceType<typeof Dropdown> | null>(null)
+watch(() => route.fullPath, () => gameMenu.value?.close())
 
 const authStore = useAuthStore()
 // A Classic character name is one word, so the name plate shows the first word of the
