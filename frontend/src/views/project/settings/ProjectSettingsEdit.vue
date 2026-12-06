@@ -58,6 +58,13 @@
 					</FormField>
 				</div>
 			</div>
+
+			<FormField
+				v-if="canSaveIcon"
+				:label="$t('project.edit.icon')"
+			>
+				<ProjectIconPicker v-model="icon" />
+			</FormField>
 		</template>
 	</CreateEdit>
 </template>
@@ -72,6 +79,7 @@ import CreateEdit from '@/components/misc/CreateEdit.vue'
 import FormField from '@/components/input/FormField.vue'
 import ProjectSearch from '@/components/tasks/partials/ProjectSearch.vue'
 import ErrorMessage from '@/components/misc/Error.vue'
+import ProjectIconPicker from '@/components/input/ProjectIconPicker.vue'
 
 import type {ProjectResponse} from '@/client/queries/projects'
 import {useUpdateProjectMutation} from '@/client/queries/projects'
@@ -80,6 +88,7 @@ import {useBaseStore} from '@/stores/base'
 import {useProjects} from '@/composables/useProjects'
 import {useProject} from '@/composables/useProject'
 import {useGoBack} from '@/composables/useGoBack'
+import {useProjectIcon, useSaveProjectIcon} from '@/composables/useProjectIcon'
 
 import {useTitle} from '@/composables/useTitle'
 import {PERMISSIONS} from '@/constants/permissions'
@@ -97,6 +106,13 @@ const {t} = useI18n({useScope: 'global'})
 
 const {project, isLoaded, isLoading, error: loadError} = useProject(() => props.projectId)
 const updateProject = useUpdateProjectMutation(t('project.edit.success'))
+
+const savedIcon = useProjectIcon(() => props.projectId)
+const {canSave: canSaveIcon, saveProjectIcon} = useSaveProjectIcon()
+const icon = ref<string | null>(null)
+watch(() => props.projectId, () => {
+	icon.value = savedIcon.value ?? null
+}, {immediate: true})
 
 const parentProject = ref<ProjectResponse | null>(null)
 const parentProjectChanged = ref(false)
@@ -148,6 +164,9 @@ async function save() {
 			project.value.parent_project_id = parentProject.value?.id ?? 0
 		}
 		await updateProject.mutateAsync(project.value)
+		if (canSaveIcon.value && icon.value !== (savedIcon.value ?? null)) {
+			await saveProjectIcon(props.projectId, icon.value)
+		}
 		useBaseStore().setCurrentProject(project.value)
 		goBack()
 	} finally {

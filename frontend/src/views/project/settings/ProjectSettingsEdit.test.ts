@@ -8,6 +8,18 @@ const state = vi.hoisted(() => ({
 	project: undefined as Ref<ProjectResponse> | undefined,
 	projects: undefined as Record<number, ProjectResponse> | undefined,
 	savedParentProjectIds: [] as number[],
+	savedIcon: undefined as string | undefined,
+	iconSaves: [] as [number, string | null][],
+}))
+
+vi.mock('@/composables/useProjectIcon', () => ({
+	useProjectIcon: () => ref(state.savedIcon),
+	useSaveProjectIcon: () => ({
+		canSave: ref(true),
+		saveProjectIcon: vi.fn(async (projectId: number, icon: string | null) => {
+			state.iconSaves.push([projectId, icon])
+		}),
+	}),
 }))
 
 vi.mock('@/components/input/AsyncEditor', () => ({default: defineComponent({name: 'AsyncEditor', render: () => null})}))
@@ -62,6 +74,39 @@ describe('ProjectSettingsEdit', () => {
 		state.project = ref(normalizeProject({id: 101, parent_project_id: 100}))
 		state.projects = reactive({})
 		state.savedParentProjectIds = []
+		state.savedIcon = undefined
+		state.iconSaves = []
+	})
+
+	function mountEdit() {
+		return shallowMount(ProjectSettingsEdit, {
+			props: {projectId: 101},
+			global: {
+				stubs: {CreateEdit: SlotStub, FormField: SlotStub},
+				mocks: {$t: (key: string) => key, $router: {push: vi.fn()}},
+				directives: {focus: () => {}, tooltip: () => {}},
+			},
+		})
+	}
+
+	it('saves a picked icon under the project id after the project', async () => {
+		state.savedIcon = 'inv_misc_book_09'
+		const wrapper = mountEdit()
+
+		wrapper.findComponent({name: 'ProjectIconPicker'}).vm.$emit('update:modelValue', null)
+		await (wrapper.vm as unknown as {save: () => Promise<void>}).save()
+
+		expect(state.savedParentProjectIds).toEqual([100])
+		expect(state.iconSaves).toEqual([[101, null]])
+	})
+
+	it('leaves the icon alone when it did not change', async () => {
+		state.savedIcon = 'inv_misc_book_09'
+		const wrapper = mountEdit()
+
+		await (wrapper.vm as unknown as {save: () => Promise<void>}).save()
+
+		expect(state.iconSaves).toEqual([])
 	})
 
 	it('preserves an inaccessible parent when saving without changing it', async () => {

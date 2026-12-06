@@ -87,6 +87,7 @@ import ProjectSettingsDropdown from '@/components/project/ProjectSettingsDropdow
 import {PERMISSIONS} from '@/constants/permissions'
 
 import {useProjectBackground} from '@/composables/useProjectBackground'
+import {projectIconUrl, useProjectIcon} from '@/composables/useProjectIcon'
 import {getProjectTitle} from '@/helpers/getProjectTitle'
 import {htmlToPreviewText} from '@/helpers/htmlToPreviewText'
 
@@ -104,8 +105,12 @@ const {background, blurHashUrl} = useProjectBackground(() => props.project)
 const ZONE_ART = ['easternkingdom', 'kalimdor', 'excavation', 'oldironforge', 'ruinsoflordaeron', 'zephrasisle', 'dalaran']
 const defaultArt = computed(() => `/wow/backgrounds/${ZONE_ART[Math.abs(props.project.id) % ZONE_ART.length]}.jpg`)
 
-// Saved filters and Tracked carry the same item icons as in the zone sidebar.
+// Zones, saved filters and Tracked carry the same item icons as in the zone sidebar.
+const customIcon = useProjectIcon(() => props.project.id)
 const listIcon = computed(() => {
+	if (customIcon.value) {
+		return projectIconUrl(customIcon.value)
+	}
 	if (isFavoritesPseudoProject(props.project)) {
 		return '/wow/textures/icons/inv_jewelry_talisman_01.png'
 	}

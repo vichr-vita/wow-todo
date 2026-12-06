@@ -35,7 +35,12 @@ export interface FrontendSettings {
 	quick_add_default_reminders: {relative_period?: number}[]
 	time_tracking_default_start?: string
 	default_due_time?: string
+	project_icons: ProjectIcons
 }
+
+// The WoW item icon each zone or saved filter shows, keyed by project id. The settings
+// PATCH is a JSON merge patch, so a null value removes that project's icon.
+export type ProjectIcons = {[projectId: string]: string | null}
 
 export function taskRemindersFromSettings(
 	reminders: Readonly<FrontendSettings['quick_add_default_reminders']> | undefined,
@@ -94,5 +99,6 @@ export function defaultFrontendSettings(): FrontendSettings {
 		default_due_time: undefined,
 		time_tracking_default_start: '09:00',
 		quick_add_default_reminders: [],
+		project_icons: {},
 	}
 }

@@ -30,8 +30,15 @@
 					class="collapse-project-button-placeholder"
 				/>
 				<div class="color-bubble-wrapper">
+					<span
+						v-if="customIcon"
+						class="saved-filter-icon icon menu-item-icon has-art"
+						:style="{'--menu-art': `url('${projectIconUrl(customIcon)}')`}"
+					>
+						<Icon :icon="project.id < -1 ? 'filter' : 'layer-group'" />
+					</span>
 					<ColorBubble
-						v-if="project.hex_color !== ''"
+						v-else-if="project.hex_color !== ''"
 						:color="project.hex_color"
 						:aria-label="$t('project.color')"
 					/>
@@ -101,6 +108,7 @@ import ColorBubble from '@/components/misc/ColorBubble.vue'
 import ProjectsNavigation from '@/components/home/ProjectsNavigation.vue'
 import {PERMISSIONS} from '@/constants/permissions'
 import {isFavoritesPseudoProject} from '@/client/queries/projects'
+import {projectIconUrl, useProjectIcon} from '@/composables/useProjectIcon'
 
 const props = defineProps<{
 	project: ProjectResponse,
@@ -110,6 +118,7 @@ const props = defineProps<{
 }>()
 
 const showLoading = useDelayedLoading(() => props.isLoading)
+const customIcon = useProjectIcon(() => props.project.id)
 
 const {draggedTask} = useTaskDragState()
 const isHoveredDuringDrag = ref(false)
