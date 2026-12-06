@@ -21,7 +21,6 @@ export type WowSound =
 	| 'pickup'
 	| 'drop'
 	| 'error'
-	| 'tell'
 	| 'login'
 	| 'enter-world'
 

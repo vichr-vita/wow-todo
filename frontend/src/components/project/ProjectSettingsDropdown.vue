@@ -14,7 +14,9 @@
 				</BaseButton>
 			</slot>
 		</template>
-		<!-- Every entry clicks like a UIDropDownMenu button, the same as the trigger. -->
+		<!-- Entries that open a window (Edit, Views, Share…) play the window sounds, and the confirm popups
+		(New Zone, Archive, Delete) the popup sounds, each paired with its own close. Track clicks like a
+		UIDropDownMenu button. -->
 		<template #default="{close}">
 			<DropdownItem
 				v-if="canToggleFavorite"
@@ -26,14 +28,14 @@
 			</DropdownItem>
 			<template v-if="isSavedFilterProject(project)">
 				<DropdownItem
-					data-sound="click"
+					data-sound="window-open"
 					:to="dialogLink('filter.settings.edit')"
 					icon="pen"
 				>
 					{{ $t('menu.edit') }}
 				</DropdownItem>
 				<DropdownItem
-					data-sound="click"
+					data-sound="window-open"
 					:to="dialogLink('project.settings.views')"
 					icon="eye"
 				>
@@ -41,7 +43,7 @@
 				</DropdownItem>
 				<slot name="before-delete" />
 				<DropdownItem
-					data-sound="click"
+					data-sound="menu-open"
 					:to="dialogLink('filter.settings.delete')"
 					icon="trash-alt"
 					class="has-text-danger"
@@ -52,7 +54,7 @@
 
 			<template v-else-if="project.is_archived">
 				<DropdownItem
-					data-sound="click"
+					data-sound="menu-open"
 					:to="dialogLink('project.settings.archive')"
 					icon="archive"
 				>
@@ -61,14 +63,14 @@
 			</template>
 			<template v-else>
 				<DropdownItem
-					data-sound="click"
+					data-sound="window-open"
 					:to="dialogLink('project.settings.edit')"
 					icon="pen"
 				>
 					{{ $t('menu.edit') }}
 				</DropdownItem>
 				<DropdownItem
-					data-sound="click"
+					data-sound="window-open"
 					:to="dialogLink('project.settings.views')"
 					icon="eye"
 				>
@@ -76,21 +78,21 @@
 				</DropdownItem>
 				<DropdownItem
 					v-if="backgroundsEnabled"
-					data-sound="click"
+					data-sound="window-open"
 					:to="dialogLink('project.settings.background')"
 					icon="image"
 				>
 					{{ $t('menu.setBackground') }}
 				</DropdownItem>
 				<DropdownItem
-					data-sound="click"
+					data-sound="window-open"
 					:to="dialogLink('project.settings.share')"
 					icon="share-alt"
 				>
 					{{ $t('menu.share') }}
 				</DropdownItem>
 				<DropdownItem
-					data-sound="click"
+					data-sound="window-open"
 					:to="dialogLink('project.settings.duplicate')"
 					icon="paste"
 				>
@@ -98,7 +100,7 @@
 				</DropdownItem>
 				<DropdownItem
 					v-tooltip="isDefaultProject ? $t('menu.cantArchiveIsDefault') : ''"
-					data-sound="click"
+					data-sound="menu-open"
 					:to="dialogLink('project.settings.archive')"
 					icon="archive"
 					:disabled="isDefaultProject"
@@ -114,14 +116,14 @@
 					@toggle="subscribed => { close(); subscriptionMutation.mutateAsync({projectId: project.id, subscribed}) }"
 				/>
 				<DropdownItem
-					data-sound="click"
+					data-sound="window-open"
 					:to="dialogLink('project.settings.webhooks')"
 					icon="bolt"
 				>
 					{{ $t('project.webhooks.title') }}
 				</DropdownItem>
 				<DropdownItem
-					data-sound="click"
+					data-sound="menu-open"
 					:to="{ name: 'project.createFromParent', params: { parentProjectId: project.id }, state: { backdropView: route.fullPath } }"
 					icon="layer-group"
 				>
@@ -131,7 +133,7 @@
 				<DropdownItem
 					v-if="forceAllActions || project.max_permission === PERMISSIONS.ADMIN"
 					v-tooltip="isDefaultProject ? $t('menu.cantDeleteIsDefault') : ''"
-					data-sound="click"
+					data-sound="menu-open"
 					:to="dialogLink('project.settings.delete')"
 					icon="trash-alt"
 					class="has-text-danger"

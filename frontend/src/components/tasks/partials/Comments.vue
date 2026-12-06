@@ -481,8 +481,8 @@ async function addComment() {
 	if (!newCommentText.value || creating.value) return
 	const taskId = props.taskId
 	const text = newCommentText.value
+	// Sending a whisper is silent in the game; only a received one sounds.
 	creating.value = true
-	playSound('tell')
 	try {
 		await createMutation.mutateAsync({taskId, comment: text})
 		if (props.taskId !== taskId) return

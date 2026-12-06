@@ -1,7 +1,6 @@
 <template>
 	<Modal
-		escape-sound="window-close"
-		@close="goBack()"
+		@close="closeDialog()"
 		@submit="deleteProject()"
 	>
 		<template #header>
@@ -54,6 +53,7 @@ import {useProjects} from '@/composables/useProjects'
 import {useTitle} from '@/composables/useTitle'
 import {success} from '@/message'
 import {playSound} from '@/helpers/wowSound'
+import {replaceWindow} from '@/router/windowOpener'
 
 const {t} = useI18n({useScope: 'global'})
 const projectList = useProjects()
@@ -94,6 +94,12 @@ const timeEntriesNotice = computed(() => t('project.delete.timeEntries', {
 	days: TRASH_RETENTION_DAYS,
 }))
 
+// Cancel, the close box and Escape close the confirm popup with the popup sound it opened with.
+function closeDialog() {
+	playSound('menu-close')
+	goBack()
+}
+
 async function deleteProject() {
 	if (!project.value || deleteMutation.isPending.value) {
 		return
@@ -106,7 +112,8 @@ async function deleteProject() {
 	} catch {
 		return
 	}
-	await router.push({name: 'home'})
+	// The zone is gone, so the popup is replaced by the Overview rather than closed back into the zone.
+	await replaceWindow(router, {name: 'home'})
 	success({message: t('project.delete.success')}, [{
 		title: t('task.undo'),
 		callback: () => restoreMutation.mutate(id),
