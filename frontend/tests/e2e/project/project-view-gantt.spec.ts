@@ -16,7 +16,7 @@ test.describe('Project View Gantt', () => {
 		}
 
 		function includeSubprojectsCheckbox(page: Page) {
-			return page.locator('label.base-checkbox__label').filter({hasText: 'Include subprojects'})
+			return page.locator('label.base-checkbox__label').filter({hasText: 'Include subzones'})
 		}
 
 		test('Stays checked after toggling it', async ({authenticatedPage: page}) => {
@@ -238,7 +238,7 @@ test.describe('Project View Gantt', () => {
 		await expect(page).toHaveURL(/\/tasks\//)
 
 		// Close the modal
-		await page.locator('dialog[open] .modal-container > .close').click()
+		await page.locator('dialog[open] .quest-frame__close:visible').first().click()
 
 		// Verify the date range query parameters are preserved
 		await expect(page).toHaveURL(/dateFrom=2022-09-25/)
