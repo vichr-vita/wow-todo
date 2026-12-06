@@ -51,10 +51,20 @@ export function dayNumbersShown(days: HeaderDay[], dayWidth: number, measureText
 }
 
 // The weekday label of each column: the names when the widest fits a column with a gap,
-// else their first letters, else none, uniformly for the whole row.
-export function weekdayLabelsShown(names: string[], dayWidth: number, measureText: MeasureText): string[] {
+// else their first letters, else none. The row is uniform, except that a weekday never sits
+// in a column without a day number when some columns do show one: it would take the top line
+// there and push the numbered columns' weekdays down onto a different baseline.
+export function weekdayLabelsShown(
+	names: string[],
+	dayWidth: number,
+	measureText: MeasureText,
+	numbersShown: boolean[],
+): string[] {
+	const anyNumberShown = numbersShown.some(Boolean)
 	for (const labels of [names, names.map(name => name.charAt(0))]) {
-		if (Math.max(0, ...labels.map(measureText)) + LABEL_GAP <= dayWidth) return labels
+		if (Math.max(0, ...labels.map(measureText)) + LABEL_GAP <= dayWidth) {
+			return labels.map((label, index) => !anyNumberShown || numbersShown[index] ? label : '')
+		}
 	}
 	return names.map(() => '')
 }

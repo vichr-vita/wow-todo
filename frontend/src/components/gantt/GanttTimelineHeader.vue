@@ -15,9 +15,10 @@
 				v-for="monthGroup in monthGroups"
 				:key="monthGroup.key"
 				class="timeunit-month"
+				:class="{'is-unlabelled': !monthGroup.label}"
 				:style="{ width: `${monthGroup.width}px` }"
 				role="columnheader"
-				:aria-label="$t('project.gantt.monthLabel', {month: monthGroup.label})"
+				:aria-label="$t('project.gantt.monthLabel', {month: monthGroup.fullLabel})"
 			>
 				<span class="month-label">{{ monthGroup.label }}</span>
 			</div>
@@ -76,8 +77,9 @@ const props = defineProps<{
 
 // On a phone the range is squeezed to fit, so labels drop out as the days get narrower:
 // first the weekday names shrink to initials and disappear, then the day numbers shrink to
-// the Mondays, then the month name shrinks from "December 2026" to "Dec" and finally disappears.
-// The day numbers and the weekdays each follow one rule for the whole row. Each label is measured in its
+// the Mondays, then the month name shrinks from "December 2026" to "Dec", to "D" and finally
+// disappears together with its frame. The day numbers follow one rule for the whole row, and a
+// weekday only shows in a column that also shows its day number (or when no numbers show). Each label is measured in its
 // rendered font and shows only when it fits, so none can widen the timeline or be cut.
 const headerElement = ref<HTMLElement | null>(null)
 // Bumped once the header is in the DOM and again when the web fonts load, so labels are
@@ -143,6 +145,7 @@ const weekdayLabels = computed(() => {
 		props.timelineData.map(date => weekDayFromDate.value(date)),
 		props.dayWidthPixels,
 		measurers.value.weekday,
+		dayNumbers.value,
 	)
 })
 
@@ -166,7 +169,7 @@ function monthLabel(date: Date, width: number) {
 	const space = monthLabelSpace()
 	if (!space) return ''
 	return fitMonthLabel(
-		[dayjs(date).format('MMMM YYYY'), dayjs(date).format('MMM')],
+		[dayjs(date).format('MMMM YYYY'), dayjs(date).format('MMM'), dayjs(date).format('MMM').charAt(0)],
 		width,
 		space.measureText,
 		space.chromeWidth,
@@ -204,7 +207,12 @@ const monthGroups = computed(() => {
 		[] as Array<{key: string; date: Date; width: number}>,
 	)
 
-	return groups.map(group => ({...group, label: monthLabel(group.date, group.width)}))
+	return groups.map(group => ({
+		...group,
+		label: monthLabel(group.date, group.width),
+		// What assistive technology reads, whatever the shortened label shows.
+		fullLabel: dayjs(group.date).format('MMMM YYYY'),
+	}))
 })
 </script>
 
@@ -235,6 +243,12 @@ const monthGroups = computed(() => {
 		white-space: nowrap;
 	}
 
+	// A segment too narrow for even a one-letter label draws no frame, so no empty box shows.
+	.timeunit-month.is-unlabelled {
+		border-color: transparent;
+		border-image: none;
+	}
+
 	// Stays at the visible edge while the timeline scrolls inside its panel.
 	.month-label {
 		position: sticky;
@@ -247,7 +261,11 @@ const monthGroups = computed(() => {
 	display: flex;
 	border-block-start: 1px solid rgba(107, 100, 87, .4);
 
+	// The wrapper fills the column, so the today highlight keeps its height in a column
+	// that shows no label.
 	.timeunit {
+		display: flex;
+
 		.timeunit-wrapper {
 			display: flex;
 			flex-direction: column;

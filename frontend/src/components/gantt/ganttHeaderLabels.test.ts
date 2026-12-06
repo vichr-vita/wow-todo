@@ -23,6 +23,11 @@ describe('fitMonthLabel', () => {
 		expect(fitMonthLabel(candidates, textOnly + CHROME, measure, CHROME)).toBe('Dec')
 	})
 
+	it('falls back to the first letter in a one-day segment', () => {
+		const withInitial = ['November 2026', 'Nov', 'N']
+		expect(fitMonthLabel(withInitial, measure('N') + CHROME, measure, CHROME)).toBe('N')
+	})
+
 	it('shows nothing in a segment too narrow for any candidate', () => {
 		expect(fitMonthLabel(candidates, 12, measure, CHROME)).toBe('')
 	})
@@ -84,16 +89,88 @@ describe('dayNumbersShown', () => {
 
 describe('weekdayLabelsShown', () => {
 	const names = ['Sun', 'Mon', 'Tue']
+	const all = [true, true, true]
 
 	it('keeps the names when every one fits a column with a gap', () => {
-		expect(weekdayLabelsShown(names, 24, measure)).toEqual(names)
+		expect(weekdayLabelsShown(names, 24, measure, all)).toEqual(names)
 	})
 
 	it('uses the first letters for the whole row when a name does not fit', () => {
-		expect(weekdayLabelsShown(names, 20, measure)).toEqual(['S', 'M', 'T'])
+		expect(weekdayLabelsShown(names, 20, measure, all)).toEqual(['S', 'M', 'T'])
 	})
 
 	it('shows none when not even the letters fit', () => {
-		expect(weekdayLabelsShown(names, 9, measure)).toEqual(['', '', ''])
+		expect(weekdayLabelsShown(names, 9, measure, all)).toEqual(['', '', ''])
 	})
+
+	it('shows weekdays in every column when no column has a number', () => {
+		expect(weekdayLabelsShown(names, 20, measure, [false, false, false])).toEqual(['S', 'M', 'T'])
+	})
+
+	it('leaves out the weekday of a column without a number when other columns have one', () => {
+		expect(weekdayLabelsShown(names, 20, measure, [false, true, false])).toEqual(['', 'M', ''])
+	})
+})
+
+// Every range of 1 to 120 days at the phone timeline width and at desktop panel widths, with
+// character widths from narrow to wide fonts: the rows never mix labels in a way that
+// breaks the baseline.
+describe('header rows across every range width', () => {
+	const MONDAY = 1
+	const NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+	// Mirrors GanttChart: a range narrower than 600px is squeezed to fit; wider panels keep
+	// columns of at least 30px and scroll a longer range.
+	function dayWidthFor(panelWidth: number, dayCount: number) {
+		if (panelWidth < 600 || panelWidth / dayCount >= 30) return panelWidth / dayCount
+		return panelWidth / Math.floor(panelWidth / 30)
+	}
+
+	// The days of a range that starts on `firstDayOfWeek` and day-of-month 20 of a 31-day month.
+	function range(dayCount: number, firstDayOfWeek: number): HeaderDay[] {
+		return Array.from({length: dayCount}, (_, index) => ({
+			dayNumberText: String(((19 + index) % 31) + 1),
+			dayOfWeek: (firstDayOfWeek + index) % 7,
+		}))
+	}
+
+	const gaps = (indexes: number[]) => indexes.slice(1).map((value, order) => value - indexes[order])
+
+	for (const [panelName, panelWidth] of [['phone 310px', 310], ['desktop 1100px', 1100], ['desktop 1800px', 1800]] as const) {
+		for (const charWidth of [5, 7, 9]) {
+			it(`keeps both rows regular for ${panelName} and ${charWidth}px characters`, () => {
+				const measureText = (text: string) => text.length * charWidth
+				for (let dayCount = 1; dayCount <= 120; dayCount++) {
+					for (let firstDayOfWeek = 0; firstDayOfWeek < 7; firstDayOfWeek++) {
+						const days = range(dayCount, firstDayOfWeek)
+						const dayWidth = dayWidthFor(panelWidth, dayCount)
+						const where = `${dayCount} days, week starting on ${firstDayOfWeek}, ${dayWidth}px columns`
+						const numbers = dayNumbersShown(days, dayWidth, measureText)
+						const weekdays = weekdayLabelsShown(days.map(day => NAMES[day.dayOfWeek]), dayWidth, measureText, numbers)
+
+						const numberColumns = numbers.flatMap((shown, index) => shown ? [index] : [])
+						const weekdayColumns = weekdays.flatMap((label, index) => label ? [index] : [])
+
+						// Numbers: every column, none, or Mondays at one regular interval.
+						if (numberColumns.length !== days.length) {
+							numberColumns.forEach(index => expect(days[index].dayOfWeek, where).toBe(MONDAY))
+							expect(new Set(gaps(numberColumns)).size, where).toBeLessThanOrEqual(1)
+						}
+
+						// Weekdays: none, or in the same columns as the numbers, or in every column
+						// when there are no numbers.
+						if (weekdayColumns.length > 0) {
+							expect(weekdayColumns, where).toEqual(numberColumns.length > 0 ? numberColumns : days.map((_, index) => index))
+						}
+						// A weekday label of one column and a number label of another never share a row.
+						weekdayColumns.forEach(index => {
+							if (numberColumns.length > 0) expect(numbers[index], where).toBe(true)
+						})
+						// All weekday labels in a row have the same form (all names or all letters).
+						expect(new Set(weekdays.filter(Boolean).map(label => label.length)).size, where).toBeLessThanOrEqual(1)
+					}
+				}
+			})
+		}
+	}
 })
