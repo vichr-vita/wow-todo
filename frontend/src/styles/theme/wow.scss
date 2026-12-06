@@ -423,6 +423,11 @@ label.label {
     grid-column: 1 / -1;
   }
 
+  // Text fields in an options panel are glue edit boxes.
+  > .field .input {
+    @include wow-edit-box;
+  }
+
   @media screen and (max-width: $mobile) {
     grid-template-columns: minmax(0, 1fr);
     row-gap: wow-px(3);
@@ -437,6 +442,51 @@ label.label {
     > .field > .help {
       grid-column: 1;
     }
+  }
+}
+
+// A rich text note (the Editor) as a glue edit box that grows with its text. The Format
+// menu button sits in its corner like the emote button of a chat edit box; Edit stays under
+// the text. Put it on the Editor.
+.wow-note-box {
+  position: relative;
+  border: wow-px(5) solid transparent;
+  border-width: wow-px(5) wow-px(6);
+  border-image: url('#{$wow-textures}/ui/glue-editbox.png') 6 7 fill stretch;
+
+  @at-root .no-wow-assets & {
+    border: 1px solid var(--wow-metal);
+    border-image: none;
+  }
+
+  .tiptap__wrapper {
+    background: none;
+    box-shadow: none;
+  }
+
+  .tiptap__editor,
+  .tiptap__editor.tiptap__editor-is-edit-enabled {
+    // Two lines, so a placeholder fits on a phone.
+    min-block-size: wow-px(58);
+    max-block-size: wow-px(160);
+    overflow-y: auto;
+  }
+
+  .ProseMirror {
+    padding: wow-px(4) wow-px(30) wow-px(4) wow-px(6);
+    color: var(--wow-white);
+    text-shadow: 1px 1px 0 #000;
+  }
+
+  .tiptap__edit-bar:not(:has(.done-edit)) {
+    position: absolute;
+    inset-block-end: wow-px(3);
+    inset-inline-end: wow-px(3);
+    margin: 0;
+  }
+
+  .tiptap__edit-bar:has(.done-edit) {
+    margin: wow-px(4);
   }
 }
 

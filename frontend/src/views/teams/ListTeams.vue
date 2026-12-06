@@ -10,7 +10,7 @@
 		>
 			<table
 				v-if="teams.length > 0"
-				class="roster"
+				class="roster guild-roster"
 			>
 				<thead>
 					<tr>
@@ -45,6 +45,12 @@
 				</tbody>
 			</table>
 			<p
+				v-if="teams.length > 0"
+				class="guilds-found"
+			>
+				{{ $t('team.found', {count: guildCount}, guildCount) }}
+			</p>
+			<p
 				v-else-if="!isFetching"
 				class="no-guilds"
 			>
@@ -67,6 +73,7 @@
 </template>
 
 <script setup lang="ts">
+import {computed} from 'vue'
 import { useI18n } from 'vue-i18n'
 import {useRouteQuery} from '@vueuse/router'
 
@@ -85,6 +92,7 @@ const page = useRouteQuery('page', '1', {transform: normalizePageNumber})
 const teamsPage = useTeamsPage(page)
 const {teams, totalPages, isFetching} = teamsPage
 useClampedPage(page, teamsPage)
+const guildCount = computed(() => teamsPage.data.value?.total || teams.value.length)
 const loading = useDelayedLoading(isFetching)
 </script>
 
@@ -92,6 +100,27 @@ const loading = useDelayedLoading(isFetching)
 .guild-list {
 	margin-inline: auto;
 	max-inline-size: 48rem;
+}
+
+// Compact rows with the member count centred, and the "N Guilds" line in gold under the
+// list, as in the Who list.
+.guild-roster {
+	td {
+		padding-block: wow-px(1);
+	}
+
+	.roster__count {
+		inline-size: 1%;
+		text-align: center;
+		white-space: nowrap;
+	}
+}
+
+.guilds-found {
+	@include wow-text-gold;
+	margin-block-start: wow-px(10);
+	font-size: .85em;
+	text-align: center;
 }
 
 .no-guilds {

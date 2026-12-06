@@ -52,19 +52,23 @@
 							class="actions"
 						>
 							<template v-if="m.id !== userInfo?.id">
-								<XButton
-									:loading="membersLoading"
+								<BaseButton
+									class="member-action"
+									:disabled="membersLoading"
+									data-sound="click"
 									@click="() => toggleUserType(m)"
 								>
 									{{ m.admin ? $t('team.edit.makeMember') : $t('team.edit.makeAdmin') }}
-								</XButton>
-								<XButton
-									:loading="membersLoading"
+								</BaseButton>
+								<BaseButton
+									class="member-action"
+									:disabled="membersLoading"
 									:aria-label="`${$t('team.edit.deleteUser.header')}: ${getDisplayName(m)}`"
+									data-sound="click"
 									@click="() => {memberToDelete = m; showUserDeleteModal = true}"
 								>
 									{{ $t('team.edit.remove') }}
-								</XButton>
+								</BaseButton>
 							</template>
 						</td>
 					</tr>
@@ -189,6 +193,7 @@
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
+import BaseButton from '@/components/base/BaseButton.vue'
 import Multiselect from '@/components/input/Multiselect.vue'
 import ProjectAccessCleanupList from '@/components/sharing/ProjectAccessCleanupList.vue'
 import EditTeamForm from '@/components/teams/EditTeamForm.vue'
@@ -310,35 +315,6 @@ async function leave() {
 	color: var(--wow-gold);
 }
 
-// On phones each roster row wraps, with its buttons on a line of their own.
-@media screen and (max-width: $tablet) {
-	.roster tr {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-	}
-
-	// Equal name and rank columns keep each rank under its header.
-	.roster th,
-	.roster td {
-		flex: 1 1 0;
-	}
-
-	// The actions header only carries screen reader text, so it gives up its tab.
-	.roster th:nth-child(3) {
-		position: absolute;
-		inline-size: 1px;
-		block-size: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-	}
-
-	.roster .actions {
-		flex-basis: 100%;
-		justify-content: flex-start;
-	}
-}
-
 .member-name {
 	color: var(--wow-white);
 	overflow-wrap: anywhere;
@@ -353,11 +329,40 @@ async function leave() {
 	color: var(--wow-green);
 }
 
+// Promote and Remove are small gold words at the end of the row, like Edit in the Tags
+// roster; they stack on a phone rather than widen the row.
 .actions {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: flex-end;
-	gap: .5rem;
+	inline-size: 1%;
+	text-align: end;
+	white-space: nowrap;
+
+	@media screen and (max-width: $tablet) {
+		white-space: normal;
+	}
+}
+
+.member-action {
+	display: inline-block;
+	color: var(--wow-gold);
+	font-size: .85em;
+	white-space: nowrap;
+
+	& + & {
+		margin-inline-start: wow-px(10);
+	}
+
+	&:hover,
+	&:focus-visible {
+		color: var(--wow-white);
+	}
+
+	&:disabled {
+		color: var(--wow-gray);
+	}
+}
+
+.roster td {
+	padding-block: wow-px(2);
 }
 
 // The "Add Member" edit box with its button, below the roster.
@@ -373,7 +378,19 @@ async function leave() {
 	}
 }
 
+// One glue edit box holds the search and its picked adventurer.
 .add-member__search {
 	flex: 1 1 12rem;
+
+	:deep(.input-wrapper) {
+		@include wow-edit-box;
+	}
+
+	:deep(.input-wrapper .input) {
+		border: 0;
+		border-image: none;
+		background: none;
+		box-shadow: none;
+	}
 }
 </style>

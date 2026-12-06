@@ -192,6 +192,19 @@ const showListLoading = useDelayedLoading(isFetching)
 	white-space: nowrap;
 }
 
+// On a phone the meta line starts under the quest title and the actions keep to the right
+// on the next line, like a mail line's sender and expiry.
+@media screen and (max-width: $tablet) {
+	.trashed-task-meta {
+		margin-inline-start: wow-px(20);
+		padding-inline: 0;
+	}
+
+	.trashed-task :deep(.trash-row-actions) {
+		margin-inline-start: auto;
+	}
+}
+
 .trash-empty {
 	padding-block: wow-px(24);
 	color: var(--wow-white);

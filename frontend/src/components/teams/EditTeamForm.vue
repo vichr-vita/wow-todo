@@ -1,6 +1,7 @@
 <template>
 	<!-- The guild's own details in a second frame under the roster, with the same title
-	     plate. Its corner button rolls it up like the guild info pane. -->
+	     plate, as option rows like the Guild Control frame. Its corner button rolls it up
+	     like the guild info pane. -->
 	<QuestLogFrame
 		class="guild-info"
 		:title="$t('team.edit.info')"
@@ -9,6 +10,7 @@
 	>
 		<form
 			:id="formId"
+			class="wow-option-rows"
 			@submit.prevent="save()"
 		>
 			<FormField
@@ -36,6 +38,7 @@
 				<Editor
 					id="teamdescription"
 					v-model="teamDraft.description"
+					class="wow-note-box"
 					:class="{ disabled: loading }"
 					:disabled="loading"
 				/>

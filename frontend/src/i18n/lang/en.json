@@ -1633,13 +1633,14 @@
   "team": {
     "title": "Guilds",
     "noTeams": "You are not in a guild.",
+    "found": "{count} Guild | {count} Guilds",
     "create": {
       "title": "Create a Guild",
       "success": "Guild created."
     },
     "edit": {
       "title": "Edit Guild \"{team}\"",
-      "members": "Guild Members",
+      "members": "Members",
       "info": "Guild Information",
       "search": "Adventurer name",
       "addUser": "Add Member",
@@ -1675,9 +1676,9 @@
       }
     },
     "attributes": {
-      "name": "Guild Name",
+      "name": "Name",
       "nameRequired": "Please specify a name.",
-      "description": "Description",
+      "description": "Note",
       "admin": "Officer",
       "member": "Member",
       "rank": "Rank",

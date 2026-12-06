@@ -32,7 +32,7 @@
 					<Editor
 						id="description"
 						v-model="filter.description"
-						class="saved-filter-note"
+						class="wow-note-box"
 						:class="{ 'disabled': disabled}"
 						:disabled="disabled"
 						:placeholder="$t('filters.attributes.descriptionPlaceholder')"
@@ -87,59 +87,6 @@ const filter = defineModel<SavedFilterDraft>({required: true})
 	--wow-option-label-min: 6.8em;
 
 	margin-block-end: wow-px(4);
-}
-
-.saved-filter-identity :deep(.input) {
-	@include wow-edit-box;
-}
-
-// The note is a glue edit box that grows with its text. The Format menu button sits in its
-// corner like the emote button of a chat edit box; Edit stays under it.
-.saved-filter-note {
-	position: relative;
-	border: wow-px(5) solid transparent;
-	border-width: wow-px(5) wow-px(6);
-	border-image: url('#{$wow-textures}/ui/glue-editbox.png') 6 7 fill stretch;
-
-	@at-root .no-wow-assets & {
-		border: 1px solid var(--wow-metal);
-		border-image: none;
-	}
-
-	:deep(.tiptap__wrapper) {
-		background: none;
-		box-shadow: none;
-	}
-
-	:deep(.tiptap__editor),
-	:deep(.tiptap__editor.tiptap__editor-is-edit-enabled) {
-		// Two lines, so the placeholder fits on a phone.
-		min-block-size: wow-px(58);
-		max-block-size: wow-px(120);
-		overflow-y: auto;
-	}
-
-	:deep(.ProseMirror) {
-		padding: wow-px(4) wow-px(30) wow-px(4) wow-px(6);
-		color: var(--wow-white);
-		text-shadow: 1px 1px 0 #000000;
-	}
-
-	:deep(p.is-editor-empty::before),
-	:deep(p[data-placeholder]::before) {
-		color: var(--wow-gray);
-	}
-
-	:deep(.tiptap__edit-bar:not(:has(.done-edit))) {
-		position: absolute;
-		inset-block-end: wow-px(3);
-		inset-inline-end: wow-px(3);
-		margin: 0;
-	}
-
-	:deep(.tiptap__edit-bar:has(.done-edit)) {
-		margin-block-start: wow-px(4);
-	}
 }
 </style>
 

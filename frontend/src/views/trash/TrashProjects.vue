@@ -248,6 +248,17 @@ function toggle(projectId: number) {
 	white-space: nowrap;
 }
 
+// On a phone the meta line starts at the left and the actions keep to the right.
+@media screen and (max-width: $tablet) {
+	.trashed-project__meta {
+		margin-inline-start: 0;
+	}
+
+	:deep(.trash-row-actions) {
+		margin-inline-start: auto;
+	}
+}
+
 .trashed-sub-projects {
 	list-style: none;
 	margin: 0 0 .5rem;

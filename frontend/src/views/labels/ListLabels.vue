@@ -113,7 +113,7 @@
 					<Editor
 						v-if="editorActive"
 						v-model="labelEditLabel.description"
-						class="tag-note"
+						class="wow-note-box"
 						:placeholder="$t('label.attributes.descriptionPlaceholder')"
 					/>
 				</FormField>
@@ -351,41 +351,6 @@ function showDeleteDialoge(label: Label) {
 
 .tag-edit-form {
 	padding-inline: wow-px(4);
-}
-
-// The note is a small glue edit box that grows with its text. The Format menu button sits
-// in its corner like the emote button of a chat edit box; Edit stays under it.
-.tag-note {
-	position: relative;
-	border: wow-px(5) solid transparent;
-	border-width: wow-px(5) wow-px(6);
-	border-image: url('#{$wow-textures}/ui/glue-editbox.png') 6 7 fill stretch;
-
-	@at-root .no-wow-assets & {
-		border: 1px solid var(--wow-metal);
-		border-image: none;
-	}
-
-	:deep(.tiptap__wrapper) {
-		background: none;
-		box-shadow: none;
-	}
-
-	:deep(.tiptap__editor),
-	:deep(.tiptap__editor.tiptap__editor-is-edit-enabled) {
-		min-block-size: wow-px(44);
-	}
-
-	:deep(.ProseMirror) {
-		padding: wow-px(4) wow-px(30) wow-px(4) wow-px(6);
-	}
-
-	:deep(.tiptap__edit-bar:not(:has(.done-edit))) {
-		position: absolute;
-		inset-block-end: wow-px(3);
-		inset-inline-end: wow-px(3);
-		margin: 0;
-	}
 }
 
 // Delete at the left end of the button row, Save at the right, as in the guild frame.
