@@ -1142,7 +1142,7 @@
       "warrior": "Warrior tan",
       "mana": "Mana blue",
       "other": "Mix another dye",
-      "custom": "Mixed dye {color}"
+      "custom": "Mixed dye"
     },
     "datepicker": {
       "today": "Today",

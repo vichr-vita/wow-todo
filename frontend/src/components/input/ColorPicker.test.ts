@@ -1,7 +1,12 @@
-import {describe, it, expect} from 'vitest'
+import {describe, it, expect, vi} from 'vitest'
 import {mount} from '@vue/test-utils'
 import {nextTick} from 'vue'
 import ColorPicker from './ColorPicker.vue'
+
+vi.mock('vue-i18n', async importOriginal => ({
+	...await importOriginal<typeof import('vue-i18n')>(),
+	useI18n: () => ({t: (key: string) => key}),
+}))
 
 function mountPicker(modelValue: string) {
 	const emitted: string[] = []
@@ -42,9 +47,10 @@ describe('ColorPicker', () => {
 
 	it('emits a preset when its swatch is chosen and marks it pressed', async () => {
 		const {wrapper, emitted} = mountPicker('')
-		const green = wrapper.find('button[aria-label="input.colors.green"]')
-		await green.trigger('click')
-		expect(emitted).toEqual(['#009e73'])
-		expect(green.attributes('aria-pressed')).toBe('true')
+		const epic = wrapper.find('button[aria-label="input.colors.epic"]')
+		await epic.trigger('click')
+		expect(emitted).toEqual(['#a335ee'])
+		expect(epic.attributes('aria-pressed')).toBe('true')
+		expect(wrapper.find('.dye-name').text()).toBe('input.colors.epic')
 	})
 })

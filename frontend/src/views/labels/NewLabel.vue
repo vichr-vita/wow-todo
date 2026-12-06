@@ -5,20 +5,22 @@
 		:primary-disabled="label.title === ''"
 		@create="newLabel()"
 	>
-		<FormField
-			id="labelTitle"
-			v-model="label.title"
-			v-focus
-			:label="$t('label.attributes.title')"
-			:disabled="showLoading"
-			:loading="loading"
-			type="text"
-			:error="showError && label.title === '' ? $t('label.create.titleRequired') : null"
-			@keyup.enter="newLabel()"
-		/>
-		<FormField :label="$t('label.attributes.color')">
-			<ColorPicker v-model="label.hex_color" />
-		</FormField>
+		<div class="new-tag-fields wow-option-rows">
+			<FormField
+				id="labelTitle"
+				v-model="label.title"
+				v-focus
+				:label="$t('label.attributes.title')"
+				:disabled="showLoading"
+				:loading="loading"
+				type="text"
+				:error="showError && label.title === '' ? $t('label.create.titleRequired') : null"
+				@keyup.enter="newLabel()"
+			/>
+			<FormField :label="$t('label.attributes.color')">
+				<ColorPicker v-model="label.hex_color" />
+			</FormField>
+		</div>
 	</CreateEdit>
 </template>
 

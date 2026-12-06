@@ -1,6 +1,6 @@
 <template>
 	<div
-		:class="{ 'is-loading': showLoading}"
+		:class="{ 'is-loading': showLoading, 'is-editing': isLabelEdit}"
 		class="loader-container tags-page"
 	>
 		<QuestLogFrame
@@ -11,24 +11,30 @@
 		>
 			<table
 				v-if="labels.length > 0"
-				class="roster"
+				class="roster tag-roster"
 			>
 				<thead>
 					<tr>
 						<th scope="col">
 							{{ $t('label.attributes.title') }}
 						</th>
-						<th scope="col">
-							{{ $t('label.owner') }}
+						<th
+							scope="col"
+							class="tag-count"
+						>
+							{{ $t('label.quests') }}
 						</th>
-						<th scope="col">
+						<th
+							scope="col"
+							class="tag-actions"
+						>
 							<span class="is-sr-only">{{ $t('label.edit.header') }}</span>
 						</th>
 					</tr>
 				</thead>
 				<tbody>
 					<tr
-						v-for="label in labels"
+						v-for="(label, index) in labels"
 						:key="label.id"
 						:class="{'is-selected': isLabelEdit && labelEditLabel.id === label.id}"
 					>
@@ -40,13 +46,19 @@
 							>
 								{{ label.title }}
 							</RouterLink>
+							<span
+								v-if="!isOwnLabel(label)"
+								class="tag-owner"
+							>
+								{{ $t('label.ownedBy', {owner: getDisplayName(label.created_by)}) }}
+							</span>
 						</td>
-						<td class="tag-owner">
-							{{ getDisplayName(label.created_by) }}
+						<td class="tag-count">
+							{{ questCountQueries[index]?.data?.total ?? '' }}
 						</td>
 						<td class="tag-actions">
 							<BaseButton
-								v-if="userInfo?.id === label.created_by?.id"
+								v-if="isOwnLabel(label)"
 								class="label-edit-button"
 								:aria-label="`${$t('label.edit.header')}: ${label.title}`"
 								data-sound="click"
@@ -58,6 +70,12 @@
 					</tr>
 				</tbody>
 			</table>
+			<p
+				v-if="labels.length > 0"
+				class="tags-found"
+			>
+				{{ $t('label.found', {count: labels.length}, labels.length) }}
+			</p>
 			<p
 				v-else
 				class="no-tags"
@@ -83,7 +101,7 @@
 			@close="() => isLabelEdit = false"
 		>
 			<form
-				class="tag-edit-form"
+				class="tag-edit-form wow-option-rows"
 				@submit.prevent="editLabelSubmit()"
 			>
 				<FormField
@@ -95,7 +113,8 @@
 					<Editor
 						v-if="editorActive"
 						v-model="labelEditLabel.description"
-						:placeholder="$t('label.attributes.description')"
+						class="tag-note"
+						:placeholder="$t('label.attributes.descriptionPlaceholder')"
 					/>
 				</FormField>
 				<FormField :label="$t('label.attributes.color')">
@@ -142,6 +161,7 @@
 <script setup lang="ts">
 import {computed, nextTick, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {useQueries} from '@tanstack/vue-query'
 
 import BaseButton from '@/components/base/BaseButton.vue'
 import Editor from '@/components/input/AsyncEditor'
@@ -158,6 +178,7 @@ import {readableOnDark} from '@/helpers/color/readableOnDark'
 import {useLabels} from '@/composables/useLabels'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import {
+	openQuestCountQuery,
 	type UpdateLabelInput,
 	useDeleteLabelMutation,
 	useUpdateLabelMutation,
@@ -178,6 +199,14 @@ const authStore = useAuthStore()
 const userInfo = computed(() => authStore.info)
 
 const {labels, isPending} = useLabels()
+const questCountQueries = useQueries({
+	queries: computed(() => labels.value.map(label => openQuestCountQuery(label.id ?? 0))),
+})
+
+// Tags from zones shared with you carry their owner's name; only your own can be edited.
+function isOwnLabel(label: Label) {
+	return label.created_by?.id === userInfo.value?.id
+}
 const updateLabelMutation = useUpdateLabelMutation()
 const deleteLabelMutation = useDeleteLabelMutation()
 const loading = computed(() => isPending.value || updateLabelMutation.isPending.value || deleteLabelMutation.isPending.value)
@@ -198,7 +227,7 @@ function editLabelSubmit() {
 }
 
 function editLabel(label: Label) {
-	if (typeof label.id === 'undefined' || label.created_by?.id !== userInfo.value?.id) {
+	if (typeof label.id === 'undefined' || !isOwnLabel(label)) {
 		return
 	}
 	labelEditLabel.value = {
@@ -244,6 +273,13 @@ function showDeleteDialoge(label: Label) {
 	flex: 1 1 20rem;
 }
 
+// A phone has no room beside the roster, so Edit Tag takes its place until it closes.
+@media screen and (max-width: $tablet) {
+	.tags-page.is-editing .tags-frame {
+		display: none;
+	}
+}
+
 .no-tags {
 	padding-block: wow-px(24);
 	color: var(--wow-white);
@@ -251,8 +287,14 @@ function showDeleteDialoge(label: Label) {
 	text-shadow: 1px 1px 0 #000000;
 }
 
-// Tag names keep their own colour, lifted to read on the dark frame, like class colours in the guild roster.
-.roster {
+// The roster of the Who list: column header tabs, compact rows, tag names in their own colour
+// lifted to read on the dark frame (like class colours), the count in white, and the
+// "N Tags" line in gold under the list.
+.tag-roster {
+	td {
+		padding-block: wow-px(1);
+	}
+
 	.is-selected {
 		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
 	}
@@ -268,13 +310,33 @@ function showDeleteDialoge(label: Label) {
 	}
 
 	.tag-owner {
-		color: var(--wow-white);
+		color: var(--wow-gray);
+		font-size: .85em;
+		white-space: nowrap;
+	}
+
+	.tag-count {
+		inline-size: 1%;
+		text-align: center;
+		white-space: nowrap;
 	}
 
 	.tag-actions {
 		inline-size: 1%;
 		text-align: end;
 	}
+
+	// The edit column has no header of its own, so it gets no tab.
+	thead th.tag-actions {
+		border-image: none;
+	}
+}
+
+.tags-found {
+	@include wow-text-gold;
+	margin-block-start: wow-px(10);
+	font-size: .85em;
+	text-align: center;
 }
 
 .label-edit-button {
@@ -289,6 +351,41 @@ function showDeleteDialoge(label: Label) {
 
 .tag-edit-form {
 	padding-inline: wow-px(4);
+}
+
+// The note is a small glue edit box that grows with its text. The Format menu button sits
+// in its corner like the emote button of a chat edit box; Edit stays under it.
+.tag-note {
+	position: relative;
+	border: wow-px(5) solid transparent;
+	border-width: wow-px(5) wow-px(6);
+	border-image: url('#{$wow-textures}/ui/glue-editbox.png') 6 7 fill stretch;
+
+	@at-root .no-wow-assets & {
+		border: 1px solid var(--wow-metal);
+		border-image: none;
+	}
+
+	:deep(.tiptap__wrapper) {
+		background: none;
+		box-shadow: none;
+	}
+
+	:deep(.tiptap__editor),
+	:deep(.tiptap__editor.tiptap__editor-is-edit-enabled) {
+		min-block-size: wow-px(44);
+	}
+
+	:deep(.ProseMirror) {
+		padding: wow-px(4) wow-px(30) wow-px(4) wow-px(6);
+	}
+
+	:deep(.tiptap__edit-bar:not(:has(.done-edit))) {
+		position: absolute;
+		inset-block-end: wow-px(3);
+		inset-inline-end: wow-px(3);
+		margin: 0;
+	}
 }
 
 // Delete at the left end of the button row, Save at the right, as in the guild frame.

@@ -389,6 +389,93 @@ label.label {
   }
 }
 
+// Option rows of the Interface Options and Guild Control frames: the gold label on the
+// left, its control beside it ("Rank Label: [ ]"). Put it on a form whose children are
+// FormFields; `.wow-option-wide` spans both columns. Labels stack above on phones.
+.wow-option-rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: wow-px(6) wow-px(10);
+
+  > .field {
+    display: contents;
+  }
+
+  > .field > .label,
+  > .wow-option-label {
+    @include wow-text-gold;
+    grid-column: 1;
+    margin: 0;
+    padding-block-start: wow-px(7);
+    font-weight: 400;
+    text-align: end;
+  }
+
+  > .field > .control,
+  > .field > .help {
+    grid-column: 2;
+    margin: 0;
+  }
+
+  > .wow-option-wide {
+    grid-column: 1 / -1;
+  }
+
+  @media screen and (max-width: $mobile) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: wow-px(3);
+
+    > .field > .label,
+    > .wow-option-label {
+      padding-block-start: wow-px(4);
+      text-align: start;
+    }
+
+    > .field > .control,
+    > .field > .help {
+      grid-column: 1;
+    }
+  }
+}
+
+// A box of options with its gold title over the top edge, as the Interface Options frame
+// groups its settings: the tooltip rim, dimmed, around a darker well. Use on a fieldset
+// with a legend.
+.wow-options-box {
+  position: relative;
+  min-inline-size: 0;
+  margin: wow-px(16) 0 0;
+  padding: wow-px(16) wow-px(12) wow-px(10);
+  border: 0;
+  background: rgba(0, 0, 0, .35);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: wow-px(4) solid transparent;
+    border-image: url('#{$wow-textures}/frames/tooltip-border.png') 16 / wow-px(16) round;
+    opacity: .6;
+    pointer-events: none;
+  }
+
+  > legend {
+    @include wow-text-gold;
+    position: absolute;
+    inset-block-start: wow-px(-13);
+    inset-inline-start: wow-px(10);
+    padding: 0 wow-px(4);
+    font-family: $wow-font;
+    font-size: var(--wow-font-size);
+  }
+
+  @at-root .no-wow-assets &::before {
+    border: 1px solid var(--wow-metal);
+    border-image: none;
+  }
+}
+
 // The small round arrow button that opens a drop-down menu (UIDropDownMenu's button).
 .wow-menu-button {
   flex: 0 0 auto;

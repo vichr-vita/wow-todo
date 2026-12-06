@@ -1,25 +1,22 @@
+<!--
+	A colour control for tags, zones and quests, drawn as a box of dye slots: sixteen
+	preset dyes named after item qualities and class colours, and under them one slot that
+	opens the colour dialog for any other dye. The chosen slot glows like a checked action button,
+	and the line under the slots names the dye. v-model is the hex colour, '' for none.
+-->
 <template>
-	<div class="color-picker-container">
-		<datalist :id="colorListID">
-			<option
-				v-for="defaultColor in DEFAULT_COLORS"
-				:key="defaultColor.value"
-				:value="defaultColor.value"
-			/>
-		</datalist>
-
-		<!-- The chat options' colour swatches: the common colours, then one more that opens the colour dialog. -->
-		<div
-			class="swatches"
-			role="group"
-			:aria-label="$t('input.projectColor')"
-		>
+	<div
+		class="dye-picker"
+		role="group"
+		:aria-label="$t('input.colors.palette')"
+	>
+		<div class="dye-slots">
 			<button
-				v-for="preset in DEFAULT_COLORS"
+				v-for="preset in DYES"
 				:key="preset.value"
 				v-tooltip="$t(`input.colors.${preset.name}`)"
 				type="button"
-				class="swatch"
+				class="dye-slot"
 				:class="{'is-selected': isSelected(preset.value)}"
 				:aria-label="$t(`input.colors.${preset.name}`)"
 				:aria-pressed="isSelected(preset.value)"
@@ -27,52 +24,53 @@
 				@click="choose(preset.value)"
 			>
 				<span
-					class="swatch__color"
-					:style="{'--swatch-color': preset.value}"
+					class="dye-slot__color"
+					:style="{'--dye': preset.value}"
 				/>
 			</button>
+		</div>
+		<div class="dye-status">
 			<div
 				v-tooltip="$t('input.colors.other')"
-				class="swatch is-custom"
-				:class="{'is-selected': !isEmpty && !isPreset}"
+				class="dye-slot is-custom"
+				:class="{'is-selected': isCustom}"
 			>
 				<span
-					class="swatch__color"
-					:class="{'is-empty': isEmpty || isPreset}"
-					:style="isEmpty || isPreset ? undefined : {'--swatch-color': color}"
+					class="dye-slot__color"
+					:style="isCustom ? {'--dye': color} : undefined"
 				/>
 				<input
-					:value="color || DEFAULT_COLORS[0].value"
-					class="picker__input"
+					:value="color || DYES[0].value"
+					class="dye-slot__input"
 					type="color"
-					:list="colorListID"
 					:aria-label="$t('input.colors.other')"
 					@input="onInput"
 				>
 			</div>
+			<span
+				class="dye-name"
+				:class="{'is-none': isEmpty}"
+				:style="isEmpty ? undefined : {color: readableOnDark(color)}"
+			>{{ chosenName }}</span>
+			<XButton
+				v-if="resettable && !isEmpty"
+				class="is-small dye-clear"
+				:shadow="false"
+				variant="secondary"
+				@click="reset"
+			>
+				{{ $t('input.resetColor') }}
+			</XButton>
 		</div>
-		<span
-			v-if="isEmpty"
-			class="picker__none"
-		>{{ $t('input.colorNone') }}</span>
-
-		<XButton
-			v-if="resettable && !isEmpty"
-			:disabled="isEmpty"
-			class="is-small"
-			:shadow="false"
-			variant="secondary"
-			@click="reset"
-		>
-			{{ $t('input.resetColor') }}
-		</XButton>
 	</div>
 </template>
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
-import {createRandomID} from '@/helpers/randomId'
+import {useI18n} from 'vue-i18n'
 import XButton from '@/components/input/Button.vue'
+import {readableOnDark} from '@/helpers/color/readableOnDark'
+import {DYES} from '@/helpers/color/randomColor'
 
 const {resettable = true} = defineProps<{
 	resettable?: boolean,
@@ -80,20 +78,10 @@ const {resettable = true} = defineProps<{
 
 const model = defineModel<string>({ required: true })
 
-// Okabe-Ito based (plus brand blue/purple): survives red-green colorblindness.
-const DEFAULT_COLORS = [
-	{name: 'blue', value: '#1973ff'},
-	{name: 'purple', value: '#7f23ff'},
-	{name: 'vermilion', value: '#d55e00'},
-	{name: 'orange', value: '#e69f00'},
-	{name: 'yellow', value: '#f0e442'},
-	{name: 'green', value: '#009e73'},
-	{name: 'sky', value: '#56b4e9'},
-	{name: 'pink', value: '#cc79a7'},
-] as const
+const {t} = useI18n({useScope: 'global'})
+
 
 const color = ref('')
-const colorListID = ref(createRandomID())
 
 watch(
 	model,
@@ -114,7 +102,16 @@ watch(
 
 const isEmpty = computed(() => color.value === '')
 const isSelected = (value: string) => color.value.toLowerCase() === value
-const isPreset = computed(() => DEFAULT_COLORS.some(preset => isSelected(preset.value)))
+const chosenPreset = computed(() => DYES.find(preset => isSelected(preset.value)))
+const isCustom = computed(() => !isEmpty.value && !chosenPreset.value)
+const chosenName = computed(() => {
+	if (isEmpty.value) {
+		return t('input.colorNone')
+	}
+	return chosenPreset.value
+		? t(`input.colors.${chosenPreset.value.name}`)
+		: t('input.colors.custom')
+})
 
 function choose(value: string) {
 	color.value = value
@@ -136,91 +133,116 @@ function update(force = false) {
 }
 
 function reset() {
-	// FIXME: I havn't found a way to make it clear to the user the color war reset.
-	//  Not sure if verte is capable of this - it does not show the change when setting this.color = ''
 	color.value = ''
 	update(true)
 }
 </script>
 
 <style lang="scss" scoped>
-.color-picker-container {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: .5rem;
-}
-
-.swatches {
-	display: flex;
-	flex-wrap: wrap;
-	gap: wow-px(4);
-}
-
-// A swatch button; the chosen one glows gold, as the game marks a chosen option.
-.swatch {
+// The slots sit in a dark box with the dimmed tooltip rim of an Interface Options group,
+// like the bag and bank slot grids.
+.dye-picker {
 	position: relative;
-	flex: 0 0 auto;
-	inline-size: wow-px(20);
-	block-size: wow-px(20);
-	padding: 0;
-	border: 0;
-	background: none;
-	cursor: pointer;
+	display: inline-flex;
+	flex-direction: column;
+	gap: wow-px(4);
+	box-sizing: border-box;
+	max-inline-size: 100%;
+	padding: wow-px(10) wow-px(12);
+	background: rgba(0, 0, 0, .55);
 
-	&:hover,
-	&:has(.picker__input:hover) {
-		filter: brightness(1.25);
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border: wow-px(4) solid transparent;
+		border-image: url('#{$wow-textures}/frames/tooltip-border.png') 16 / wow-px(16) round;
+		opacity: .6;
+		pointer-events: none;
 	}
 
-	&.is-selected {
-		filter: drop-shadow(0 0 2px var(--wow-gold)) drop-shadow(0 0 1px var(--wow-gold));
+	@at-root .no-wow-assets &::before {
+		border: 1px solid var(--wow-metal);
+		border-image: none;
+	}
+}
+
+// Two rows of eight preset slots.
+.dye-slots {
+	display: grid;
+	// The slots shrink rather than overflow when the control column is narrow.
+	grid-template-columns: repeat(8, minmax(0, wow-px(26)));
+	gap: wow-px(3);
+}
+
+// One slot: the dye fills the square inside the action button rim (Buttons/UI-Quickslot2).
+// The chosen slot glows with CheckButtonHilight, as a checked action button does.
+.dye-slot {
+	position: relative;
+	aspect-ratio: 1;
+	padding: 0;
+	border: 0;
+	background: url('#{$wow-textures}/buttons/ui-quickslot2.png') center / 142% 142% no-repeat;
+	cursor: pointer;
+
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+
+	&:hover::after,
+	&:has(.dye-slot__input:hover)::after {
+		background: url('#{$wow-textures}/buttons/buttonhilight-square.png') center / 100% 100% no-repeat;
+		mix-blend-mode: screen;
+	}
+
+	&.is-selected::after {
+		inset: wow-px(-3);
+		background: url('#{$wow-textures}/buttons/checkbuttonhilight.png') center / 100% 100% no-repeat;
+		mix-blend-mode: screen;
 	}
 
 	&:focus-visible,
-	&:has(.picker__input:focus-visible) {
-		box-shadow: 0 0 4px 1px rgba(255, 209, 0, .7);
+	&:has(.dye-slot__input:focus-visible) {
+		outline: 1px solid var(--wow-gold);
+		outline-offset: 1px;
 	}
-}
-
-// Interface/ChatFrame/ChatFrameColorSwatch: a white square in a grey rim that the game
-// tints with SetVertexColor. Multiplying it with the colour does the same; masked by the
-// texture so only the swatch shows. An unset colour is the bare dark slot.
-.swatch__color {
-	--swatch-color: #1a1a1a;
-
-	position: absolute;
-	inset: 0;
-	background: url('#{$wow-textures}/chatframe/chatframecolorswatch.png') center / 100% 100% no-repeat, var(--swatch-color);
-	background-blend-mode: multiply;
-	mask: url('#{$wow-textures}/chatframe/chatframecolorswatch.png') center / 100% 100% no-repeat;
 
 	@at-root .no-wow-assets & {
-		mask: none;
-		background: var(--swatch-color);
+		background: none;
 		box-shadow: 0 0 0 1px var(--wow-metal);
+
+		&.is-selected {
+			box-shadow: 0 0 0 2px var(--wow-gold);
+		}
 	}
 }
 
-// The last swatch, unset or holding a colour that is not a preset, marks "other" with a gold plus.
-.swatch.is-custom::after {
+.dye-slot__color {
+	--dye: transparent;
+
+	position: absolute;
+	inset: 12%;
+	background: linear-gradient(rgba(255, 255, 255, .18), transparent 45%, rgba(0, 0, 0, .3)), var(--dye);
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6);
+}
+
+// The other-dye slot shows a gold plus until it holds a colour that is not a preset.
+.dye-slot.is-custom:not(.is-selected) .dye-slot__color::after {
 	content: '+';
 	position: absolute;
 	inset: 0;
 	display: grid;
 	place-items: center;
-	pointer-events: none;
 	@include wow-text-gold;
-	font-size: .9em;
+	font-size: 1.1em;
 	line-height: 1;
 }
 
-.swatch.is-custom.is-selected::after {
-	content: none;
-}
-
 // Invisible, but it takes the clicks and opens the colour dialog.
-.picker__input {
+.dye-slot__input {
 	position: absolute;
 	inset: 0;
 	inline-size: 100%;
@@ -231,8 +253,30 @@ function reset() {
 	cursor: pointer;
 }
 
-.picker__none {
-	color: var(--wow-gray);
-	font-style: italic;
+// The other-dye slot, the chosen dye's name in its own colour, and Clear at the end of the line.
+.dye-status {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: wow-px(4) wow-px(8);
+	min-block-size: wow-px(26);
+
+	.dye-slot {
+		flex: 0 0 wow-px(26);
+	}
+}
+
+.dye-name {
+	@include wow-text-highlight;
+	font-size: calc(var(--wow-font-size) - 1px);
+	overflow-wrap: anywhere;
+
+	&.is-none {
+		color: var(--wow-gray);
+	}
+}
+
+.dye-clear {
+	margin-inline-start: auto;
 }
 </style>
