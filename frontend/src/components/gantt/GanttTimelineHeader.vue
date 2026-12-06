@@ -1,5 +1,6 @@
 <template>
 	<div
+		ref="headerElement"
 		class="gantt-timeline"
 		role="columnheader"
 		:aria-label="$t('project.gantt.timelineHeader')"
@@ -29,7 +30,7 @@
 			:aria-label="$t('project.gantt.daysRow')"
 		>
 			<div
-				v-for="date in timelineData"
+				v-for="(date, index) in timelineData"
 				:key="date.toISOString()"
 				class="timeunit"
 				:style="{ width: `${dayWidthPixels}px` }"
@@ -48,9 +49,9 @@
 					class="timeunit-wrapper"
 					:class="{'today': dateIsToday(date)}"
 				>
-					<span v-if="showsDayNumber(date)">{{ date.getDate() }}</span>
+					<span v-if="showsDayNumber(date, index)">{{ date.getDate() }}</span>
 					<span
-						v-if="dayWidthPixels >= WEEKDAY_MIN_PIXELS"
+						v-if="showsWeekday(date)"
 						class="weekday"
 					>
 						{{ weekDayFromDate(date) }}
@@ -62,7 +63,8 @@
 </template>
 
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, onMounted, ref} from 'vue'
+import {fitMonthLabel, showsDayNumber as showsDayNumberFor} from '@/components/gantt/ganttHeaderLabels'
 import {useGlobalNow} from '@/composables/useGlobalNow'
 import {useWeekDayFromDate} from '@/helpers/time/formatDate'
 import dayjs from 'dayjs'
@@ -73,19 +75,99 @@ const props = defineProps<{
 }>()
 
 // On a phone the range is squeezed to fit, so labels drop out as the days get narrower:
-// first the weekday, then every day number except Mondays, then the long month name.
-const WEEKDAY_MIN_PIXELS = 28
-const DAY_NUMBER_MIN_PIXELS = 16
-const LONG_MONTH_MIN_PIXELS = 130
-const SHORT_MONTH_MIN_PIXELS = 36
+// first the weekday, then every day number except Mondays, then the month name shrinks
+// from "December 2026" to "Dec" and finally disappears. Each label is measured in its
+// rendered font and shows only when it fits, so none can widen the timeline or be cut.
+const headerElement = ref<HTMLElement | null>(null)
+// Bumped once the header is in the DOM and again when the web fonts load, so labels are
+// measured with the real font instead of a fallback.
+const measureRevision = ref(0)
+onMounted(() => {
+	measureRevision.value++
+	document.fonts?.ready.then(() => measureRevision.value++)
+})
 
-function showsDayNumber(date: Date) {
-	return props.dayWidthPixels >= DAY_NUMBER_MIN_PIXELS || date.getDay() === 1
+// Must match the .weekday font-size in the style block.
+const WEEKDAY_FONT_SCALE = 0.8
+
+let measureContext: CanvasRenderingContext2D | null | undefined
+
+// The width of text in the font of a rendered header element, scaled by `fontScale`.
+function textMeasurerFor(element: Element, fontScale = 1): ((text: string) => number) | null {
+	measureContext ??= document.createElement('canvas').getContext('2d')
+	if (!measureContext) return null
+	const context = measureContext
+	const style = getComputedStyle(element)
+	const font = `${style.fontStyle} ${style.fontWeight} ${parseFloat(style.fontSize) * fontScale}px ${style.fontFamily}`
+	// The canvas is shared, so each measurement sets its own font.
+	return text => {
+		context.font = font
+		return context.measureText(text).width
+	}
+}
+
+function sumOf(style: CSSStyleDeclaration, ...properties: string[]) {
+	return properties.reduce((sum, property) => sum + (parseFloat(style.getPropertyValue(property)) || 0), 0)
+}
+
+// What the measurers read. The labels render even when empty, so there is always an element
+// to read; before the first render there is none and every label stays hidden.
+function dayMeasurers() {
+	void measureRevision.value
+	const wrapper = headerElement.value?.querySelector('.timeunit-wrapper')
+	if (!wrapper) return null
+	const number = textMeasurerFor(wrapper)
+	const weekday = textMeasurerFor(wrapper, WEEKDAY_FONT_SCALE)
+	return number && weekday ? {number, weekday} : null
+}
+
+const measurers = computed(() => {
+	void props.dayWidthPixels // re-measure whenever the columns change size
+	return dayMeasurers()
+})
+
+function showsDayNumber(date: Date, index: number) {
+	if (!measurers.value) return false
+	return showsDayNumberFor(
+		String(date.getDate()),
+		date.getDay(),
+		index,
+		props.timelineData.length,
+		props.dayWidthPixels,
+		measurers.value.number,
+	)
+}
+
+function showsWeekday(date: Date) {
+	if (!measurers.value) return false
+	return measurers.value.weekday(weekDayFromDate.value(date)) <= props.dayWidthPixels
+}
+
+// How much of a month segment is taken by the label's padding and the column tab borders.
+function monthLabelSpace(): {measureText: (text: string) => number, chromeWidth: number} | null {
+	void measureRevision.value
+	const label = headerElement.value?.querySelector<HTMLElement>('.month-label')
+	const tab = label?.parentElement
+	if (!label || !tab) return null
+	const measureText = textMeasurerFor(label)
+	if (!measureText) return null
+	return {
+		measureText,
+		chromeWidth:
+			sumOf(getComputedStyle(label), 'padding-left', 'padding-right') +
+			sumOf(getComputedStyle(tab), 'padding-left', 'padding-right', 'border-left-width', 'border-right-width'),
+	}
 }
 
 function monthLabel(date: Date, width: number) {
-	if (width >= LONG_MONTH_MIN_PIXELS) return dayjs(date).format('MMMM YYYY')
-	return width >= SHORT_MONTH_MIN_PIXELS ? dayjs(date).format('MMM') : ''
+	const space = monthLabelSpace()
+	if (!space) return ''
+	return fitMonthLabel(
+		[dayjs(date).format('MMMM YYYY'), dayjs(date).format('MMM')],
+		width,
+		space.measureText,
+		space.chromeWidth,
+	)
 }
 
 const weekDayFromDate = useWeekDayFromDate()
