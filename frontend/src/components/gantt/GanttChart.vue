@@ -125,7 +125,7 @@ import GanttTimelineHeader from '@/components/gantt/GanttTimelineHeader.vue'
 import GanttRelationArrows from '@/components/gantt/GanttRelationArrows.vue'
 import Loading from '@/components/misc/Loading.vue'
 import Nothing from '@/components/misc/Nothing.vue'
-import {BAR_HEIGHT, ganttRowLayout, questName, wrapLabel} from '@/components/gantt/ganttLabel'
+import {BAR_HEIGHT, COLLAPSE_TOGGLE_WIDTH, ganttRowLayout, questName, wrapLabel} from '@/components/gantt/ganttLabel'
 import {clampToTimeline} from '@/components/gantt/ganttBand'
 
 import {getCalendarDayDiff, getNaturalDayCount, roundToNaturalDayBoundary} from '@/helpers/time/roundToNaturalDayBoundary'
@@ -497,9 +497,10 @@ const captions = computed(() => {
 		return null
 	}
 	void fontsLoaded.value
+	// A parent's caption starts with its collapse arrow, so its lines are shorter.
 	return ganttBars.value.map(([bar]) => wrapLabel(
 		[questName(bar?.meta?.label || bar?.id || '', bar?.meta?.isDone, t('task.attributes.done')), bar?.meta?.projectTitle].filter(Boolean).join('  '),
-		totalWidth.value - CAPTION_SIDE_PADDING,
+		totalWidth.value - CAPTION_SIDE_PADDING - (bar?.meta?.isParent ? COLLAPSE_TOGGLE_WIDTH : 0),
 	))
 })
 const captionLineCount = computed(() => captions.value

@@ -44,6 +44,8 @@ export function wrapLabel(text: string, maxWidth: number): string[] {
 }
 
 export const BAR_HEIGHT = 22
+// The room a parent's collapse arrow takes before its name.
+export const COLLAPSE_TOGGLE_WIDTH = 16
 export const CAPTION_LINE_HEIGHT = 18
 const CAPTION_TOP = 3
 

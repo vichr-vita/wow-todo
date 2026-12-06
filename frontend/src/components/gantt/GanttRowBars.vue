@@ -229,16 +229,17 @@
 					:rx="3"
 					class="gantt-bar-border"
 				/>
-				<!-- Left diamond -->
+				<!-- The end diamonds, left out on a bar too short to show them apart from it. -->
 				<polygon
+					v-if="hasParentDiamonds(bar)"
 					:points="getLeftDiamondPoints(bar)"
 					:fill="getParentDiamondFill()"
 					:stroke="getBarFillAttr(bar)"
 					stroke-width="1"
 					:opacity="bar.meta?.isDone ? 0.5 : 1"
 				/>
-				<!-- Right diamond -->
 				<polygon
+					v-if="hasParentDiamonds(bar)"
 					:points="getRightDiamondPoints(bar)"
 					:fill="getParentDiamondFill()"
 					:stroke="getBarFillAttr(bar)"
@@ -306,7 +307,7 @@
 			     many lines as it needs. -->
 			<text
 				v-if="caption"
-				:x="getCaptionX(bar)"
+				:x="getCaptionX(bar) + captionIndent"
 				:y="layout.captionTop"
 				class="gantt-bar-text is-outside"
 				:class="{'is-done': bar.meta?.isDone}"
@@ -315,7 +316,7 @@
 				<tspan
 					v-for="(line, lineIndex) in caption"
 					:key="lineIndex"
-					:x="getCaptionX(bar)"
+					:x="getCaptionX(bar) + captionIndent"
 					:dy="CAPTION_LINE_HEIGHT"
 				>{{ line }}</tspan>
 			</text>
@@ -338,11 +339,12 @@
 			</text>
 		</GanttBarPrimitive>
 
-		<!-- Collapse/expand chevron for parent tasks — rendered after bars so it paints on top -->
+		<!-- Collapse/expand arrow for parent tasks: before the caption on a narrow chart, beside
+		     or just inside the bar on a wide one. Rendered after the bars so it paints on top. -->
 		<g
 			v-if="isParent && bars[0]"
 			class="gantt-collapse-toggle"
-			:transform="`translate(${Math.max(0, getBarX(bars[0]) - 14)}, ${BAR_Y + 5})`"
+			:transform="`translate(${collapseTogglePosition.x}, ${collapseTogglePosition.y})`"
 			role="button"
 			:aria-label="isCollapsed
 				? $t('project.gantt.expandGroup', { task: bars[0]?.meta?.label || '' })
@@ -381,7 +383,7 @@ import type {GanttBarModel} from '@/composables/useGanttBar'
 import {getNaturalDayCount} from '@/helpers/time/roundToNaturalDayBoundary'
 
 import GanttBarPrimitive from './primitives/GanttBarPrimitive.vue'
-import {BAR_HEIGHT, CAPTION_LINE_HEIGHT, ganttRowLayout, measureLabel, questName} from './ganttLabel'
+import {BAR_HEIGHT, CAPTION_LINE_HEIGHT, COLLAPSE_TOGGLE_WIDTH, ganttRowLayout, measureLabel, questName} from './ganttLabel'
 import {difficultyColor} from '@/helpers/wowDifficulty'
 
 const props = defineProps<{
@@ -428,10 +430,15 @@ const BAR_Y = computed(() => layout.value.barY)
 // The blue of the skill bars, for quests without a difficulty or colour.
 const SKILL_BAR_BLUE = '#2533b4'
 const LABEL_PADDING = 8
-// The collapse arrow drawn left of a parent bar.
-const COLLAPSE_TOGGLE_WIDTH = 16
 const DIAMOND_SIZE = 5
+// A parent bar narrower than three diamonds would vanish under its end diamonds.
+const PARENT_DIAMONDS_MIN_WIDTH = DIAMOND_SIZE * 2 * 3
+// The collapse arrow glyph is 10px square.
+const COLLAPSE_GLYPH_SIZE = 10
+const COLLAPSE_GLYPH_GAP = 2
 const DUE_MARKER_RADIUS = 13
+// How far the diamond's black outline reaches past its points; half the .gantt-due-marker-shadow stroke.
+const DUE_MARKER_OUTLINE = 2
 
 
 const OVERFLOW_FADE_WIDTH = 36
@@ -545,21 +552,25 @@ const getBarLabel = computed(() => (bar: GanttBarModel): {x: number, anchor: 'st
 	const label = [getBarName(bar), bar.meta?.projectTitle].filter(Boolean).join('  ')
 	const labelWidth = measureLabel(label)
 	// A deadline marker is never wide enough for its name, which goes beside the diamond.
-	const markerCenter = getBarX.value(bar) + getBarWidth.value(bar) / 2
+	const markerCenter = getDueMarkerCenter(bar)
 	const barStart = isDueOnly(bar) ? markerCenter - DUE_MARKER_RADIUS : getBarX.value(bar)
 	const barEnd = isDueOnly(bar) ? markerCenter + DUE_MARKER_RADIUS : barStart + getBarWidth.value(bar)
 	const visibleStart = Math.max(barStart, 0)
 	const visibleEnd = Math.min(barEnd, props.totalWidth)
 
-	if (!isDueOnly(bar) && labelWidth + LABEL_PADDING * 2 <= visibleEnd - visibleStart) {
+	// A collapse arrow inside the bar's start pushes the name along.
+	const toggleInside = bar.meta?.isParent && collapseTogglePosition.value.insideBar
+	const insideStart = toggleInside ? collapseTogglePosition.value.x + COLLAPSE_TOGGLE_WIDTH : visibleStart + LABEL_PADDING
+
+	if (!isDueOnly(bar) && labelWidth + LABEL_PADDING <= visibleEnd - insideStart) {
 		return bar.meta?.dateType === 'endOnly'
 			? {x: visibleEnd - LABEL_PADDING, anchor: 'end', inside: true}
-			: {x: visibleStart + LABEL_PADDING, anchor: 'start', inside: true}
+			: {x: insideStart, anchor: 'start', inside: true}
 	}
 
-	const outsideGap = LABEL_PADDING + (bar.meta?.isParent ? DIAMOND_SIZE * 2 : 0)
+	const outsideGap = LABEL_PADDING + (hasParentDiamonds(bar) ? DIAMOND_SIZE * 2 : 0)
 	const afterX = barEnd + outsideGap
-	const beforeX = barStart - outsideGap - (props.isParent ? COLLAPSE_TOGGLE_WIDTH : 0)
+	const beforeX = barStart - outsideGap - (props.isParent && !toggleInside ? COLLAPSE_TOGGLE_WIDTH : 0)
 	const roomAfter = props.totalWidth - afterX
 	if (roomAfter >= labelWidth) {
 		return {x: afterX, anchor: 'start', inside: false}
@@ -573,14 +584,42 @@ const getBarLabel = computed(() => (bar: GanttBarModel): {x: number, anchor: 'st
 })
 
 // A caption starts where the bar starts and slides left only as far as it must to end
-// inside the chart.
+// inside the chart. A parent's caption starts with its collapse arrow, which the text follows.
 function getCaptionX(bar: GanttBarModel): number {
-	const width = Math.max(...(props.caption ?? []).map(measureLabel))
-	const start = Math.max(getBarX.value(bar), 0) + (bar.meta?.isParent ? DIAMOND_SIZE : 0)
+	const width = captionIndent.value + Math.max(...(props.caption ?? []).map(measureLabel))
+	const start = Math.max(getBarX.value(bar), 0) + (hasParentDiamonds(bar) ? DIAMOND_SIZE : 0)
 	return Math.max(LABEL_PADDING / 2, Math.min(start, props.totalWidth - width - LABEL_PADDING / 2))
 }
 
+const captionIndent = computed(() => props.isParent ? COLLAPSE_TOGGLE_WIDTH : 0)
+
+// Where the parent's collapse arrow sits. On a narrow chart it leads the caption, so it never
+// lands on a short bar or its diamonds. On a wide chart it sits left of the bar and its start
+// diamond, or, when the bar starts too near the chart's left edge for that, just inside the
+// bar after its start diamond or overflow arrow.
+const collapseTogglePosition = computed((): {x: number, y: number, insideBar: boolean} => {
+	const bar = props.bars[0]
+	if (!bar) return {x: 0, y: 0, insideBar: false}
+	const barY = BAR_Y.value + (BAR_HEIGHT - COLLAPSE_GLYPH_SIZE) / 2
+	if (props.caption) {
+		// Level with the first caption line's lowercase letters.
+		const y = layout.value.captionTop + CAPTION_LINE_HEIGHT - COLLAPSE_GLYPH_SIZE - 1
+		return {x: getCaptionX(bar), y, insideBar: false}
+	}
+	const startDecoration = hasParentDiamonds(bar) ? DIAMOND_SIZE : 0
+	const besideX = getBarX.value(bar) - startDecoration - COLLAPSE_GLYPH_GAP - COLLAPSE_GLYPH_SIZE
+	if (besideX >= 0) return {x: besideX, y: barY, insideBar: false}
+	const afterStart = getOverflowEdges(bar).includes('start')
+		? 3 + OVERFLOW_ARROW_WIDTH
+		: getBarX.value(bar) + startDecoration
+	return {x: Math.max(afterStart, 0) + COLLAPSE_GLYPH_GAP + 1, y: barY, insideBar: true}
+})
+
 // Diamond endpoint helpers for parent summary bars
+
+function hasParentDiamonds(bar: GanttBarModel): boolean {
+	return Boolean(bar.meta?.isParent) && getBarWidth.value(bar) >= PARENT_DIAMONDS_MIN_WIDTH
+}
 
 function getLeftDiamondPoints(bar: GanttBarModel): string {
 	const x = getBarX.value(bar) - DIAMOND_SIZE
@@ -598,9 +637,17 @@ function getParentDiamondFill(): string {
 	return 'var(--wow-gold)'
 }
 
+// Where the deadline diamond is centred: on the due day, moved in just far enough that the
+// whole diamond and its outline stay inside the chart when the day is at either end.
+function getDueMarkerCenter(bar: GanttBarModel): number {
+	const center = getBarX.value(bar) + getBarWidth.value(bar) / 2
+	const reach = DUE_MARKER_RADIUS + DUE_MARKER_OUTLINE
+	return Math.min(Math.max(center, reach), Math.max(reach, props.totalWidth - reach))
+}
+
 // The deadline diamond, centred on the due day and a little taller than a bar.
 function getDueMarkerPoints(bar: GanttBarModel): string {
-	const cx = getBarX.value(bar) + getBarWidth.value(bar) / 2
+	const cx = getDueMarkerCenter(bar)
 	const cy = BAR_Y.value + BAR_HEIGHT / 2
 	const r = DUE_MARKER_RADIUS
 	return `${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`
