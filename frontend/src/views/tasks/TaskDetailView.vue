@@ -44,9 +44,9 @@
 						:user="task.created_by"
 						:size="60"
 					/>
-					<!-- Like the game's quest frame, the bar names who gave the quest. -->
+					<!-- The bar names the frame, as the quest log's detail pane does; the portrait shows who gave the quest. -->
 					<p class="quest-frame__title">
-						{{ task.created_by ? getDisplayName(task.created_by) : $t('task.detail.title') }}
+						{{ $t('task.detail.title') }}
 					</p>
 					<BaseButton
 						class="quest-frame__close d-print-none"
@@ -627,7 +627,6 @@ import BucketSelect from '@/components/tasks/partials/BucketSelect.vue'
 import Reactions from '@/components/input/Reactions.vue'
 
 import {getProjectTitle} from '@/helpers/getProjectTitle'
-import {getDisplayName} from '@/helpers/user'
 import {getDefaultProjectView, getProjectViewId} from '@/helpers/projectView'
 import {scrollIntoView} from '@/helpers/scrollIntoView'
 import {TASK_REPEAT_MODES} from '@/types/IRepeatMode'
