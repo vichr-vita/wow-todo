@@ -34,12 +34,13 @@
 							{{ $t('project.list.title') }}
 						</h2>
 
-						<RouterLink
+						<button
+							type="button"
 							class="quest-log__close"
-							:to="{name: 'home'}"
 							:aria-label="$t('project.list.close')"
 							data-sound="quest-log-close"
 							data-escape-close
+							@click="closeWindow(router)"
 						/>
 
 						<div class="quest-log__band">
@@ -275,6 +276,7 @@ import {useBaseStore} from '@/stores/base'
 import {useTaskDragState} from '@/composables/useTaskDragState'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import {playSound} from '@/helpers/wowSound'
+import {closeWindow} from '@/router/windowOpener'
 import {success} from '@/message'
 
 

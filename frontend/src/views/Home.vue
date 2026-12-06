@@ -40,7 +40,7 @@
 				:title="$t('home.lastViewed')"
 				portrait="/wow/textures/icons/inv_misc_map_01.png"
 				class="recent-zones"
-				:close-to="null"
+				collapsible
 			>
 				<ProjectCardGrid
 					v-cy="'projectCardGrid'"

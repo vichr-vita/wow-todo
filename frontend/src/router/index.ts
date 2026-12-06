@@ -9,6 +9,7 @@ import {getNextWeekDate} from '@/helpers/time/getNextWeekDate'
 import {LINK_SHARE_HASH_PREFIX} from '@/constants/linkShareHash'
 import {REDIRECT_HASH_PREFIX} from '@/constants/redirectHash'
 import {AUTH_ROUTE_NAMES} from '@/constants/authRouteNames'
+import {trackWindowOpeners} from './windowOpener'
 import {PRO_FEATURE} from '@/constants/proFeatures'
 import {i18n} from '@/i18n'
 import {error, success} from '@/message'
@@ -704,5 +705,7 @@ router.beforeEach(async (to, from) => {
 	}
 })
 
+
+trackWindowOpeners(router)
 
 export default router

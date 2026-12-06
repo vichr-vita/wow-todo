@@ -4,8 +4,8 @@
 	bottom button row. Views put their list in the default slot, filters and toggles in
 	#controls and red panel buttons in #footer. Without a footer the frame is the plain
 	character frame, which has no button row and no scroll bar channel. The close box
-	in the top right corner leaves for `closeTo`, and Escape presses it; with null the frame stays on the page
-	and the corner button rolls it up to its title bar instead. With `emitClose` the close box (and Escape)
+	in the top right corner closes the page back to the window it was opened over, and Escape presses it; a
+	`collapsible` frame stays on the page and the corner button rolls it up to its title bar instead. With `emitClose` the close box (and Escape)
 	emits `close` instead, for a frame the page opens and closes itself.
 -->
 <template>
@@ -35,13 +35,14 @@
 			data-escape-close
 			@click="$emit('close')"
 		/>
-		<RouterLink
-			v-else-if="closeTo"
+		<button
+			v-else-if="!collapsible"
+			type="button"
 			class="close-box"
-			:to="closeTo"
 			:aria-label="$t('misc.close')"
 			data-sound="quest-log-close"
 			data-escape-close
+			@click="closeWindow(router)"
 		/>
 		<button
 			v-else
@@ -79,18 +80,20 @@
 
 <script setup lang="ts">
 import {ref, useId} from 'vue'
-import type {RouteLocationRaw} from 'vue-router'
+import {useRouter} from 'vue-router'
+
+import {closeWindow} from '@/router/windowOpener'
 
 withDefaults(defineProps<{
 	title: string
 	portrait?: string
 	headingLevel?: 'h1' | 'h2'
-	closeTo?: RouteLocationRaw | null
+	collapsible?: boolean
 	emitClose?: boolean
 }>(), {
 	portrait: '/wow/textures/questframe/ui-questlog-bookicon.png',
 	headingLevel: 'h2',
-	closeTo: () => ({name: 'home'}),
+	collapsible: false,
 	emitClose: false,
 })
 
@@ -98,6 +101,7 @@ defineEmits<{
 	close: []
 }>()
 
+const router = useRouter()
 const titleId = useId()
 const bodyId = useId()
 const collapsed = ref(false)

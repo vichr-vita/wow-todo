@@ -2,6 +2,7 @@ import {useEventListener} from '@vueuse/core'
 import {useRoute, useRouter} from 'vue-router'
 
 import {playSound} from '@/helpers/wowSound'
+import {closeWindow} from '@/router/windowOpener'
 
 // Marks the close box that Escape presses for the page's frame (`data-escape-close`).
 export const ESCAPE_CLOSE_ATTRIBUTE = 'data-escape-close'
@@ -33,7 +34,8 @@ function lastVisible(selector: string) {
 // Escape as in the game, for the signed-in layout (ContentAuth). A dialog, popover, marked popup or menu
 // handles its own Escape. A text field takes Escape first: an editor saves and leaves edit mode, a plain field
 // with text loses focus and keeps it. Otherwise Escape closes the topmost window through its own close box, a page
-// without one returns to the Overview, and with no window open Escape opens the Main Menu.
+// without one returns to the window it was opened over (the Overview when entered directly), and with no window
+// open Escape opens the Main Menu.
 export function useGameEscape() {
 	const route = useRoute()
 	const router = useRouter()
@@ -82,7 +84,7 @@ export function useGameEscape() {
 
 		if (route.name !== 'home') {
 			playSound('window-close')
-			router.push({name: 'home'})
+			closeWindow(router)
 			return
 		}
 

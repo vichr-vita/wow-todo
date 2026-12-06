@@ -3,7 +3,7 @@
 		v-cy="'showTasks'"
 		:title="frameTitle"
 		class="show-tasks-frame"
-		:close-to="showAll ? null : undefined"
+		:collapsible="showAll"
 	>
 		<template #controls>
 			<span class="quest-count">

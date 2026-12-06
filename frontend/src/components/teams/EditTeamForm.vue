@@ -6,7 +6,7 @@
 		class="guild-info"
 		:title="$t('team.edit.info')"
 		portrait="/wow/textures/icons/inv_misc_note_01.png"
-		:close-to="null"
+		collapsible
 	>
 		<form
 			:id="formId"
