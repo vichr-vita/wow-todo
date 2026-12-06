@@ -115,9 +115,41 @@
 				</mask>
 			</defs>
 
+			<!-- A quest with only a deadline: a diamond on its due day in the difficulty colour,
+			     shaded with the status bar texture and rimmed in gold like the parent diamonds. -->
+			<g
+				v-if="isDueOnly(bar)"
+				class="gantt-due-marker"
+			>
+				<polygon
+					:points="getDueMarkerPoints(bar)"
+					class="gantt-due-marker-shadow"
+				/>
+				<polygon
+					v-tooltip="getBarTooltip(bar)"
+					:points="getDueMarkerPoints(bar)"
+					:fill="getBarFill(bar)"
+					:opacity="bar.meta?.isDone ? 0.5 : 1"
+					class="gantt-bar"
+					role="button"
+					:aria-label="getBarAriaLabel(bar)"
+					:aria-pressed="isRowFocused"
+					@pointerdown="handleBarPointerDown(bar, $event)"
+				/>
+				<polygon
+					:points="getDueMarkerPoints(bar)"
+					:fill="`url(#statusbar-${rowId})`"
+					class="gantt-bar-texture"
+				/>
+				<polygon
+					:points="getDueMarkerPoints(bar)"
+					class="gantt-due-marker-rim"
+				/>
+			</g>
+
 			<!-- Main bar (regular task) -->
 			<rect
-				v-if="!bar.meta?.isParent"
+				v-else-if="!bar.meta?.isParent"
 				v-tooltip="getBarTooltip(bar)"
 				:x="getBarX(bar)"
 				:y="BAR_Y"
@@ -136,7 +168,7 @@
 				@pointerdown="handleBarPointerDown(bar, $event)"
 			/>
 			<rect
-				v-if="!bar.meta?.isParent && !isDateless(bar)"
+				v-if="!bar.meta?.isParent && !isDateless(bar) && !isDueOnly(bar)"
 				:x="getBarX(bar)"
 				:y="BAR_Y"
 				:width="getBarWidth(bar)"
@@ -148,7 +180,7 @@
 				class="gantt-bar-texture"
 			/>
 			<rect
-				v-if="!bar.meta?.isParent && !isDateless(bar)"
+				v-if="!bar.meta?.isParent && !isDateless(bar) && !isDueOnly(bar)"
 				:x="getBarX(bar)"
 				:y="BAR_Y"
 				:width="getBarWidth(bar)"
@@ -215,9 +247,9 @@
 				/>
 			</g>
 
-			<!-- Left resize handle (hidden for endOnly bars) -->
+			<!-- Left resize handle (hidden for endOnly bars and deadline markers) -->
 			<rect
-				v-if="bar.meta?.dateType !== 'endOnly'"
+				v-if="bar.meta?.dateType !== 'endOnly' && !isDueOnly(bar)"
 				:x="getBarX(bar) - RESIZE_HANDLE_OFFSET"
 				:y="BAR_Y"
 				:width="6"
@@ -232,9 +264,9 @@
 				@pointerdown="startResize(bar, 'start', $event)"
 			/>
 
-			<!-- Right resize handle (hidden for startOnly bars) -->
+			<!-- Right resize handle (hidden for startOnly bars and deadline markers) -->
 			<rect
-				v-if="bar.meta?.dateType !== 'startOnly'"
+				v-if="bar.meta?.dateType !== 'startOnly' && !isDueOnly(bar)"
 				:x="getBarX(bar) + getBarWidth(bar) - RESIZE_HANDLE_OFFSET"
 				:y="BAR_Y"
 				:width="6"
@@ -400,6 +432,7 @@ const LABEL_PADDING = 8
 // The collapse arrow drawn left of a parent bar.
 const COLLAPSE_TOGGLE_WIDTH = 16
 const DIAMOND_SIZE = 5
+const DUE_MARKER_RADIUS = 13
 
 
 const OVERFLOW_FADE_WIDTH = 36
@@ -422,7 +455,7 @@ function getBarTooltip(bar: GanttBarModel): string {
 // The chart edges a bar runs past. A partial-date bar already fades out on its open end,
 // and a dateless placeholder has no real dates, so neither gets a marker there.
 function getOverflowEdges(bar: GanttBarModel): ('start' | 'end')[] {
-	if (isDateless(bar)) {
+	if (isDateless(bar) || isDueOnly(bar)) {
 		return []
 	}
 	const start = getBarX.value(bar)
@@ -512,12 +545,14 @@ const getBarWidth = computed(() => (bar: GanttBarModel) => {
 const getBarLabel = computed(() => (bar: GanttBarModel): {x: number, anchor: 'start' | 'end', inside: boolean} => {
 	const label = [bar.meta?.label || bar.id, bar.meta?.projectTitle].filter(Boolean).join('  ')
 	const labelWidth = measureLabel(label)
-	const barStart = getBarX.value(bar)
-	const barEnd = barStart + getBarWidth.value(bar)
+	// A deadline marker is never wide enough for its name, which goes beside the diamond.
+	const markerCenter = getBarX.value(bar) + getBarWidth.value(bar) / 2
+	const barStart = isDueOnly(bar) ? markerCenter - DUE_MARKER_RADIUS : getBarX.value(bar)
+	const barEnd = isDueOnly(bar) ? markerCenter + DUE_MARKER_RADIUS : barStart + getBarWidth.value(bar)
 	const visibleStart = Math.max(barStart, 0)
 	const visibleEnd = Math.min(barEnd, props.totalWidth)
 
-	if (labelWidth + LABEL_PADDING * 2 <= visibleEnd - visibleStart) {
+	if (!isDueOnly(bar) && labelWidth + LABEL_PADDING * 2 <= visibleEnd - visibleStart) {
 		return bar.meta?.dateType === 'endOnly'
 			? {x: visibleEnd - LABEL_PADDING, anchor: 'end', inside: true}
 			: {x: visibleStart + LABEL_PADDING, anchor: 'start', inside: true}
@@ -564,12 +599,24 @@ function getParentDiamondFill(): string {
 	return 'var(--wow-gold)'
 }
 
+// The deadline diamond, centred on the due day and a little taller than a bar.
+function getDueMarkerPoints(bar: GanttBarModel): string {
+	const cx = getBarX.value(bar) + getBarWidth.value(bar) / 2
+	const cy = BAR_Y.value + BAR_HEIGHT / 2
+	const r = DUE_MARKER_RADIUS
+	return `${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`
+}
+
 function isPartialDate(bar: GanttBarModel) {
 	return bar.meta?.dateType === 'startOnly' || bar.meta?.dateType === 'endOnly'
 }
 
+function isDueOnly(bar: GanttBarModel) {
+	return bar.meta?.dateType === 'dueOnly'
+}
+
 function isDateless(bar: GanttBarModel) {
-	return !bar.meta?.hasActualDates && !isPartialDate(bar)
+	return !bar.meta?.hasActualDates && !isPartialDate(bar) && !isDueOnly(bar)
 }
 
 // Bars are tinted like the game tints its status bars: the quest's own colour when it has
@@ -624,6 +671,8 @@ function getBarAriaLabel(bar: GanttBarModel): string {
 		dateType = t('project.gantt.partialDatesStart')
 	} else if (bar.meta?.dateType === 'endOnly') {
 		dateType = t('project.gantt.partialDatesEnd')
+	} else if (isDueOnly(bar)) {
+		dateType = t('project.gantt.deadlineOnly')
 	} else if (bar.meta?.hasActualDates) {
 		dateType = t('project.gantt.scheduledDates')
 	} else {
@@ -699,6 +748,23 @@ function startResize(bar: GanttBarModel, edge: 'start' | 'end', event: PointerEv
 
 .gantt-bar-texture {
 	mix-blend-mode: multiply;
+	pointer-events: none;
+}
+
+// The deadline diamond: a black outline under a gold rim, so it reads on every row shade.
+.gantt-due-marker-shadow {
+	fill: none;
+	stroke: #000000;
+	stroke-width: 4;
+	stroke-linejoin: round;
+	pointer-events: none;
+}
+
+.gantt-due-marker-rim {
+	fill: none;
+	stroke: var(--wow-gold);
+	stroke-width: 1.5;
+	stroke-linejoin: round;
 	pointer-events: none;
 }
 

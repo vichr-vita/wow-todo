@@ -302,6 +302,12 @@ function transformTaskToGanttBar(node: GanttTaskTreeNode): GanttBarModel {
 		defaultEnd.setDate(defaultEnd.getDate() + DEFAULT_SPAN_DAYS)
 		endDate = getRoundedDate(defaultEnd, defaultEnd, false)
 		dateType = 'startOnly'
+	} else if (!effectiveStartDate && effectiveEndDate && !parseDateOrNull(t.end_date) && !node.isParent) {
+		// Only a deadline: a marker on the due day rather than a bar.
+		startDate = getRoundedDate(effectiveEndDate, effectiveEndDate, true)
+		endDate = new Date(startDate)
+		endDate.setHours(23, 59, 59, 999)
+		dateType = 'dueOnly'
 	} else if (!effectiveStartDate && effectiveEndDate) {
 		endDate = getRoundedDate(effectiveEndDate, effectiveEndDate, false)
 		const defaultStart = new Date(endDate)
