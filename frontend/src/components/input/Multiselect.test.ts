@@ -400,3 +400,43 @@ describe('Multiselect.vue — capped results hint', () => {
 		wrapper.unmount()
 	})
 })
+
+describe('Multiselect.vue — Enter with confirmCreateOnEnter', () => {
+	beforeEach(() => {
+		vi.useFakeTimers()
+	})
+
+	afterEach(() => {
+		vi.useRealTimers()
+		document.body.innerHTML = ''
+	})
+
+	async function typeAndEnter(wrapper: VueWrapper, text: string) {
+		const input = wrapper.find('input[role="combobox"]')
+		await input.setValue(text)
+		await input.trigger('keydown', {key: 'a'})
+		await input.trigger('keyup', {key: 'a'})
+		vi.advanceTimersByTime(300)
+		await nextTick()
+		await input.trigger('keydown', {key: 'Enter'})
+		await input.trigger('keyup', {key: 'Enter'})
+		await nextTick()
+	}
+
+	it('creates the typed value on the first Enter when nothing matches', async () => {
+		const wrapper = mountMultiselect({creatable: true, confirmCreateOnEnter: true, searchResults: []})
+		await typeAndEnter(wrapper, 'Bounty')
+
+		expect(wrapper.emitted('create')).toEqual([['Bounty']])
+		wrapper.unmount()
+	})
+
+	it('completes to the first match on Enter instead of creating', async () => {
+		const wrapper = mountMultiselect({creatable: true, confirmCreateOnEnter: true, searchResults: [{title: 'Alpha'}]})
+		await typeAndEnter(wrapper, 'Al')
+
+		expect(wrapper.emitted('select')).toEqual([[{title: 'Alpha'}]])
+		expect(wrapper.emitted('create')).toBeUndefined()
+		wrapper.unmount()
+	})
+})

@@ -208,7 +208,7 @@ const props = withDefaults(defineProps<{
 	/** If true, will provide an 'add this as a new value' entry which  fires an @create event when clicking on it. */
 	creatable?: boolean
 	/**
-	 * Enter selects a matching result or focuses the create option for confirmation.
+	 * Enter completes to the first matching result, and creates the query only when nothing matches.
 	 * Requires a synchronous search listener, such as local label filtering.
 	 */
 	confirmCreateOnEnter?: boolean
@@ -650,12 +650,9 @@ async function createOrSelectOnEnter() {
 		return
 	}
 
-	if (props.confirmCreateOnEnter) {
-		if (filteredSearchResults.value.length > 0) {
-			select(filteredSearchResults.value[0])
-		} else {
-			preSelect(0)
-		}
+	// Complete a partial match; arrow down still reaches the create option.
+	if (props.confirmCreateOnEnter && filteredSearchResults.value.length > 0) {
+		select(filteredSearchResults.value[0])
 		return
 	}
 
