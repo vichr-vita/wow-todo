@@ -25,6 +25,8 @@ vi.mock('vue-i18n', async importOriginal => ({
 }))
 
 vi.mock('@/i18n/lang/en.json', () => ({default: {}}))
+const playSound = vi.hoisted(() => vi.fn())
+vi.mock('@/helpers/wowSound', () => ({playSound}))
 
 import {ApiError} from '@/client/problem'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -93,6 +95,29 @@ async function mountDetail(taskId = 1, {visited = [], backdropView, stubs = {}}:
 	await flushPromises()
 	return wrapper
 }
+
+describe('TaskDetailView open sound', () => {
+	beforeEach(() => {
+		playSound.mockClear()
+		sdk.tasksRead.mockReset()
+		sdk.tasksRead.mockImplementation(async ({path}: {path: {task: number}}) => ({data: serverTask(path.task)}))
+	})
+
+	it('plays the quest log open sound once when a quest opens', async () => {
+		await mountDetail()
+
+		expect(playSound.mock.calls.filter(([name]) => name === 'quest-log-open')).toHaveLength(1)
+	})
+
+	it('plays it again when the window switches to another quest', async () => {
+		const wrapper = await mountDetail()
+		playSound.mockClear()
+
+		await wrapper.setProps({taskId: 2})
+
+		expect(playSound).toHaveBeenCalledExactlyOnceWith('quest-log-open')
+	})
+})
 
 describe('TaskDetailView draft', () => {
 	beforeEach(() => {

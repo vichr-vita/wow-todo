@@ -163,7 +163,6 @@
 							<XButton
 								class="quest-log__action is-edit"
 								:disabled="selectedTask === null"
-								data-sound="quest-log-open"
 								@click="openSelected"
 							>
 								{{ $t('project.list.editQuest') }}

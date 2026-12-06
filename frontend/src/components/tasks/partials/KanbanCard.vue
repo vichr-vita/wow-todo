@@ -255,7 +255,6 @@ async function toggleTaskDone(task: TaskResponse) {
 }
 
 function openTaskDetail() {
-	playSound('quest-log-open')
 	router.push({
 		name: 'task.detail',
 		params: {id: props.task.id},

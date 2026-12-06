@@ -516,7 +516,6 @@ const router = useRouter()
 
 // The touch handle on a card's item slot opens the quest like a tap on the card.
 function openTask(task: TaskResponse) {
-	playSound('quest-log-open')
 	router.push({
 		name: 'task.detail',
 		params: {id: task.id},

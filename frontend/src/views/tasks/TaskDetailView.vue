@@ -671,6 +671,11 @@ const router = useRouter()
 const route = useRoute()
 const {t} = useI18n({useScope: 'global'})
 
+// Every way of opening a quest (a view, Mail, quick actions, a link) ends at this window, so the quest
+// log's open sound plays here once, and again when the window switches to another quest.
+onMounted(() => playSound('quest-log-open'))
+watch(() => props.taskId, () => playSound('quest-log-open'))
+
 const projectList = useProjects()
 const updateTask = useUpdateTaskMutation()
 const favoriteTask = useFavoriteTaskMutation()
