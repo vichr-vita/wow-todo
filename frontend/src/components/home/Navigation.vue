@@ -11,7 +11,7 @@
 			>
 				<RouterLink
 					:to="{name: 'home'}"
-					:data-sound="linkSound('tab')"
+					data-sound="tab"
 					class="logo"
 					:aria-label="$t('navigation.home')"
 				>
@@ -25,7 +25,7 @@
 						<RouterLink
 							v-shortcut="SHORTCUTS.navigation.overview"
 							:to="{ name: 'home'}"
-							:data-sound="linkSound('tab')"
+							data-sound="tab"
 						>
 							<span
 								class="menu-item-icon icon has-art"
@@ -42,7 +42,7 @@
 						<RouterLink
 							v-shortcut="SHORTCUTS.navigation.upcoming"
 							:to="{ name: 'tasks.range'}"
-							:data-sound="linkSound('tab')"
+							data-sound="tab"
 						>
 							<span
 								class="menu-item-icon icon has-art"
@@ -59,7 +59,7 @@
 						<RouterLink
 							v-shortcut="SHORTCUTS.navigation.projects"
 							:to="{ name: 'projects.index'}"
-							:data-sound="linkSound('tab')"
+							data-sound="tab"
 						>
 							<span
 								class="menu-item-icon icon has-art"
@@ -76,7 +76,7 @@
 						<RouterLink
 							v-shortcut="SHORTCUTS.navigation.labels"
 							:to="{ name: 'labels.index'}"
-							:data-sound="linkSound('tab')"
+							data-sound="tab"
 						>
 							<span
 								class="menu-item-icon icon has-art"
@@ -93,7 +93,7 @@
 						<RouterLink
 							v-shortcut="SHORTCUTS.navigation.teams"
 							:to="{ name: 'teams.index'}"
-							:data-sound="linkSound('tab')"
+							data-sound="tab"
 						>
 							<span
 								class="menu-item-icon icon has-art"
@@ -109,7 +109,7 @@
 					<li v-if="timeTrackingEnabled">
 						<RouterLink
 							:to="{ name: 'time-tracking'}"
-							:data-sound="linkSound('tab')"
+							data-sound="tab"
 						>
 							<span
 								class="menu-item-icon icon has-art"
@@ -125,7 +125,7 @@
 					<li>
 						<RouterLink
 							:to="{ name: 'trash'}"
-							:data-sound="linkSound('tab')"
+							data-sound="tab"
 							:class="{'router-link-exact-active': $route.name === 'trash.tasks' || $route.name === 'trash.projects'}"
 						>
 							<span
@@ -206,7 +206,6 @@ import {useConfigStore} from '@/stores/config'
 import {PRO_FEATURE} from '@/constants/proFeatures'
 import ProjectsNavigation from '@/components/home/ProjectsNavigation.vue'
 import {useSidebarResize} from '@/composables/useSidebarResize'
-import type {WowSound} from '@/helpers/wowSound'
 
 const baseStore = useBaseStore()
 const projectList = useProjects()
@@ -215,11 +214,6 @@ const configStore = useConfigStore()
 const timeTrackingEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEATURE.TIME_TRACKING))
 
 const {sidebarWidthStyle, isResizing, startResize, isMobile} = useSidebarResize()
-
-// On a phone the menu is a drawer that a pick closes, so the pick sounds like the log closing.
-function linkSound(name: WowSound): WowSound {
-	return isMobile.value ? 'quest-log-close' : name
-}
 
 const projects = computed(() => projectList.notArchivedRootProjects)
 const favoriteProjects = computed(() => projectList.favoriteProjects)
