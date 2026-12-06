@@ -18,6 +18,9 @@
 		<div class="home-block import-hint">
 			<ImportHint v-if="tasksLoaded" />
 		</div>
+		<div class="home-block import-hint">
+			<AddToHomeScreen />
+		</div>
 		<div class="home-windows">
 			<ShowTasks
 				v-if="projectList.hasProjects"
@@ -61,6 +64,7 @@ import ShowTasks from '@/views/tasks/ShowTasks.vue'
 import ProjectCardGrid from '@/components/project/partials/ProjectCardGrid.vue'
 import AddTask from '@/components/tasks/AddTask.vue'
 import ImportHint from '@/components/home/ImportHint.vue'
+import AddToHomeScreen from '@/components/home/AddToHomeScreen.vue'
 
 import {getHistory} from '@/modules/projectHistory'
 import {parseDateOrNull} from '@/helpers/parseDateOrNull'

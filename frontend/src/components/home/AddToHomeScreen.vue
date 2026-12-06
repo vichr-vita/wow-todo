@@ -2,76 +2,63 @@
 	<div
 		v-if="shouldShowMessage"
 		class="add-to-home-screen"
+		role="note"
 	>
-		<Icon
-			icon="arrow-up-from-bracket"
-			class="add-icon"
-		/>
 		<p>
 			{{ $t('home.addToHomeScreen') }}
 		</p>
-		<BaseButton
-			:aria-label="$t('misc.closeBanner')"
-			class="hide-button"
-			@click="() => hideMessage = true"
+		<XButton
+			:shadow="false"
+			data-sound="menu-close"
+			@click="dismiss"
 		>
-			<Icon icon="x" />
-		</BaseButton>
+			{{ $t('misc.okay') }}
+		</XButton>
 	</div>
 </template>
 
 <script lang="ts" setup>
-import BaseButton from '@/components/base/BaseButton.vue'
+// Offers to pin the quest log to a phone's home screen. It sits in the flow of the Overview, like
+// a StaticPopup with its one red button, so it never covers a window's controls, and stays
+// dismissed once the player has pressed Okay.
 import {useLocalStorage} from '@vueuse/core'
 import {computed} from 'vue'
+
+import {useIsMobile} from '@/composables/useIsMobile'
 import {useAuthStore} from '@/stores/auth'
 
 const authStore = useAuthStore()
+const isMobile = useIsMobile()
 
 const hideMessage = useLocalStorage('hideAddToHomeScreenMessage', false)
 
 const shouldShowMessage = computed(() => {
-	if (!authStore.authenticated) {
+	if (!authStore.authenticated || !isMobile.value || hideMessage.value) {
 		return false
 	}
 
-	if (hideMessage.value) {
-		return false
-	}
-
-	if (typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches) {
-		return false
-	}
-
-	return true
+	return !(typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches)
 })
+
+function dismiss() {
+	hideMessage.value = true
+}
 </script>
 
 <style lang="scss" scoped>
 .add-to-home-screen {
-	max-inline-size: calc(100% - 1.5rem);
-	margin: 0 .75rem .75rem;
-
+	@include wow-dialog;
 	display: flex;
+	flex-direction: column;
 	align-items: center;
-	justify-content: space-between;
-	gap: 1rem;
-	padding: .35rem .75rem;
-	@include wow-tooltip;
-	font-size: .9rem;
+	gap: .75rem;
+	padding: wow-px(6) wow-px(12);
 	color: var(--wow-white);
+	text-align: center;
+	text-shadow: 1px 1px 0 #000000;
 
-	@media screen and (min-width: $tablet) {
-		display: none;
+	p {
+		margin: 0;
 	}
-}
-
-.add-icon {
-	color: var(--wow-gold);
-}
-
-.hide-button {
-	padding: .25rem .5rem;
-	cursor: pointer;
 }
 </style>
