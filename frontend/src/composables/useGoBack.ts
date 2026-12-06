@@ -1,18 +1,16 @@
 import {useRoute, useRouter} from 'vue-router'
 
-// router.back() does nothing when the page is the tab's first history entry (new tab, bookmark).
+import {closeWindow} from '@/router/windowOpener'
+
+// Leaves a dialog or page for the window it was opened over. Entered directly (new tab, bookmark), it closes
+// into the zone it belongs to, or the Overview.
 export function useGoBack() {
 	const router = useRouter()
 	const route = useRoute()
 
 	return function goBack() {
-		if (router.options.history.state.back) {
-			router.back()
-			return
-		}
-
 		const projectId = Number(route.params.projectId)
-		router.push(projectId
+		return closeWindow(router, projectId
 			? {name: 'project.index', params: {projectId}}
 			: {name: 'home'})
 	}

@@ -1,14 +1,13 @@
 import {computed, defineAsyncComponent, h, shallowRef, type VNode, type AsyncComponentLoader, watchEffect} from 'vue'
-import {useRoute, useRouter, type RouteLocationNormalizedGeneric} from 'vue-router'
+import {useRoute, useRouter, type RouteLocationNormalizedGeneric, type RouteLocationRaw} from 'vue-router'
 import {useBaseStore} from '@/stores/base'
-import {useProjects} from '@/composables/useProjects'
+import {closeWindow, replaceWindow} from '@/router/windowOpener'
 
 export function useRouteWithModal() {
 	const router = useRouter()
 	const route = useRoute()
 	const backdropView = computed(() => route.fullPath ? window.history.state?.backdropView : undefined)
 	const baseStore = useBaseStore()
-	const projectList = useProjects()
 
 	const routeWithModal = computed(() => {
 		return backdropView.value
@@ -63,64 +62,25 @@ export function useRouteWithModal() {
 		currentModal.value = h(component, routeProps)
 	})
 
-	const historyState = computed(() => route.fullPath ? window.history.state : undefined)
-
+	// Closes the quest window back to the view it was opened over. A quest moved to another zone while open
+	// closes into that zone instead, in place of the quest's history entry.
 	function closeModal() {
-		// If the current project was changed because the user moved the currently opened task while coming from kanban,
-		// we need to reflect that change in the route when they close the task modal.
-		// The last route is only available as resolved string, therefore we need to use a regex for matching here
-		const routeMatch = new RegExp('\\/projects\\/\\d+\\/(\\d+)', 'g')
-		const match = historyState.value?.back
-			? routeMatch.exec(historyState.value.back)
-			: null
-		if (match !== null && baseStore.currentProjectId !== 0) {
-			let viewId: string | number | undefined = match[1]
-
-			if (!viewId) {
-				const project = projectList.projects[baseStore.currentProjectId]
-				viewId = project?.views?.[0]?.id
-			}
-
-			// Only navigate if we have a valid project and view
-			if (viewId) {
-				// Preserve query parameters (e.g., date range) from the backdrop view
-				const backdropRoute = historyState.value?.backdropView && router.resolve(historyState.value.backdropView)
-				const newRoute = {
-					name: 'project.view',
-					params: {
-						projectId: baseStore.currentProjectId,
-						viewId,
-					},
-					query: backdropRoute?.query || {},
-				}
-
-				router.push(newRoute)
-				return
-			}
-		}
-
-		// Try browser history first
-		if (historyState.value?.back) {
-			router.back()
+		const backdropRoute = backdropView.value ? router.resolve(backdropView.value) : undefined
+		const backdropProjectId = Number(backdropRoute?.params.projectId)
+		const currentProjectId = baseStore.currentProjectId
+		if (backdropRoute?.name === 'project.view' && currentProjectId > 0 && backdropProjectId !== currentProjectId) {
+			replaceWindow(router, {name: 'project.index', params: {projectId: currentProjectId}})
 			return
 		}
 
-		// Try backdrop view
-		const backdropRoute = historyState.value?.backdropView && router.resolve(historyState.value.backdropView)
+		// Entered directly, the window closes into its backdrop, else the current zone, else the Overview.
+		let fallback: RouteLocationRaw = {name: 'home'}
 		if (backdropRoute && backdropRoute.params?.projectId !== '0') {
-			router.push(backdropRoute)
-			return
+			fallback = backdropRoute.fullPath
+		} else if (currentProjectId !== 0) {
+			fallback = {name: 'project.index', params: {projectId: currentProjectId}}
 		}
-
-		// Fallback to current project or home
-		if (baseStore.currentProjectId !== 0) {
-			router.push({
-				name: 'project.index',
-				params: {projectId: baseStore.currentProjectId},
-			})
-		} else {
-			router.push({ name: 'home' })
-		}
+		closeWindow(router, fallback)
 	}
 
 	return {routeWithModal, currentModal, dialogOverBackdrop, closeModal}

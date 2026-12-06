@@ -577,6 +577,7 @@
 import {parseDateOrNull} from '@/helpers/parseDateOrNull'
 import {ref, reactive, computed, watch, nextTick, onBeforeUnmount, onMounted, useTemplateRef, type ComponentPublicInstance} from 'vue'
 import {useRouter, useRoute, type RouteLocation, onBeforeRouteLeave} from 'vue-router'
+import {closeWindow} from '@/router/windowOpener'
 import {useI18n} from 'vue-i18n'
 import {unrefElement, useDebounceFn, useElementSize, useIntersectionObserver, useMutationObserver} from '@vueuse/core'
 import {klona} from 'klona/lite'
@@ -1248,12 +1249,9 @@ async function markDoneAndGoBack() {
 	goBack()
 }
 
+// Closes the quest page back to the window it was opened over, or into its zone when entered directly.
 function goBack() {
-	if (lastProject.value) {
-		router.back()
-		return
-	}
-	router.push(projectRoute.value)
+	closeWindow(router, projectRoute.value)
 }
 
 async function changeProject(project: ProjectResponse | null) {

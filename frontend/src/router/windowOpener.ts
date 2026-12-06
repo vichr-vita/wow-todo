@@ -1,4 +1,4 @@
-import type {RouteLocationNormalized, Router} from 'vue-router'
+import type {RouteLocationNormalized, RouteLocationRaw, Router} from 'vue-router'
 
 import {AUTH_ROUTE_NAMES} from '@/constants/authRouteNames'
 
@@ -59,17 +59,23 @@ export function trackWindowOpeners(router: Router) {
 	})
 }
 
-// Closes the window shown now, as its close box or Escape does: back to the window underneath it,
-// through history so Back does not reopen it, or to the Overview when it was entered directly.
-export function closeWindow(router: Router) {
+// Closes the window shown now, as its close box or Escape does: back through history to the window underneath
+// it, so Back does not reopen it. A window entered directly (a new tab, a bookmark, a reload of the first page)
+// has nothing behind it to go back to, so it is replaced by `fallback`, the Overview unless the caller names a
+// closer window such as a quest's zone.
+export function closeWindow(router: Router, fallback: RouteLocationRaw = {name: 'home'}) {
 	const opener = currentWindowOpener()
-	if (opener === null) {
-		return router.push({name: 'home'})
-	}
-	const steps = opener.position - historyPosition(window.history.state)
+	const steps = opener === null ? 0 : opener.position - historyPosition(window.history.state)
 	if (steps < 0) {
 		router.go(steps)
-		return
+		return Promise.resolve()
 	}
-	return router.push(opener.path)
+	return replaceWindow(router, opener?.path ?? fallback)
+}
+
+// Shows another window in place of the one shown now, in the same history entry. The entry drops the closed
+// window's opener and backdrop, so the next Escape goes on to the Overview instead of back to the closed window.
+export function replaceWindow(router: Router, to: RouteLocationRaw) {
+	const location = typeof to === 'string' ? {path: to} : to
+	return router.replace({...location, state: {[STATE_KEY]: null, backdropView: undefined}})
 }
