@@ -4,6 +4,7 @@ import {useBaseStore} from '@/stores/base'
 import {onBeforeUnmount, onMounted} from 'vue'
 import {eventToShortcutString} from '@/helpers/shortcut'
 import {isAppleDevice} from '@/helpers/isAppleDevice'
+import {playSound} from '@/helpers/wowSound'
 
 const baseStore = useBaseStore()
 
@@ -30,14 +31,16 @@ onBeforeUnmount(() => {
 })
 
 function openQuickActions() {
+	playSound('menu-open')
 	baseStore.setQuickActionsActive(true)
 }
 </script>
 
 <template>
 	<BaseButton
+		v-tooltip="$t('keyboardShortcuts.quickSearch')"
 		class="trigger-button"
-		:title="$t('keyboardShortcuts.quickSearch')"
+		:aria-label="$t('keyboardShortcuts.quickSearch')"
 		@click="openQuickActions"
 	>
 		<Icon icon="search" />

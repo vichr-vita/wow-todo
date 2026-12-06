@@ -31,10 +31,10 @@ const onSelect = () => emit('select', props.id)
 
 <style scoped>
 .bg-row {
-	background: hsla(var(--white-h), var(--white-s), var(--white-l), .15); 
+	background: transparent;
 }
 
 .bg-row-alt {
-	background: hsla(var(--grey-100-hsl), .5); 
+	background: rgba(255, 255, 255, .03);
 }
 </style>

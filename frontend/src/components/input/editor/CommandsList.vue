@@ -1,5 +1,11 @@
 <template>
 	<div class="items">
+		<p
+			class="items__title"
+			aria-hidden="true"
+		>
+			{{ $t('input.editor.format') }}
+		</p>
 		<template v-if="items.length">
 			<button
 				v-for="(item, index) in items"
@@ -8,18 +14,14 @@
 				:class="{ 'is-selected': index === selectedIndex }"
 				@click="selectItem(index)"
 			>
-				<Icon :icon="item.icon" />
-				<div class="description">
-					<p>{{ item.title }}</p>
-					<p>{{ item.description }}</p>
-				</div>
+				{{ item.title }}
 			</button>
 		</template>
 		<div
 			v-else
-			class="item"
+			class="item no-results"
 		>
-			No result
+			{{ $t('input.editor.noCommand') }}
 		</div>
 	</div>
 </template>
@@ -27,12 +29,11 @@
 <script lang="ts">
 /* eslint-disable vue/component-api-style */
 import type {PropType} from 'vue'
-import type {IconProp} from '@fortawesome/fontawesome-svg-core'
 
+// The `/` command list: a Classic drop-down menu of the formatting commands,
+// filtered by what follows the slash and driven by the arrow keys and Enter.
 interface CommandItem {
-	icon: IconProp
 	title: string
-	description: string
 	command: () => void
 }
 
@@ -108,55 +109,56 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+// A UIDropDownMenu: tooltip box, gold title row, white entries a button high,
+// the highlight bar on the selected entry.
 .items {
-	padding: 0.2rem;
+	padding: wow-px(4) wow-px(2);
 	position: relative;
-	border-radius: 0.5rem;
-	background: var(--white);
-	color: var(--grey-900);
-	overflow: hidden;
-	font-size: 0.9rem;
-	box-shadow: var(--shadow-md);
+	@include wow-tooltip;
+	background: rgb(10, 10, 22) padding-box;
+	color: var(--wow-white);
+	font-family: $wow-font;
+	text-shadow: 1px 1px 0 #000000;
+	font-size: .85rem;
+	min-inline-size: 10rem;
+}
+
+.items__title,
+.item {
+	margin: 0;
+	padding: 0 1rem 0 .75rem;
+	line-height: wow-px(16);
+}
+
+.items__title {
+	@include wow-text-gold;
 }
 
 .item {
-	display: flex;
-	align-items: center;
-	margin: 0;
+	display: block;
 	inline-size: 100%;
 	text-align: start;
 	background: transparent;
-	border-radius: $radius;
+	border-radius: 0;
 	border: 0;
-	padding: 0.2rem 0.4rem;
-	transition: background-color $transition;
+	color: inherit;
+	font-family: inherit;
+	font-size: inherit;
+	cursor: pointer;
 
-	&.is-selected, &:hover {
-		background: var(--grey-100);
-		cursor: pointer;
+	&.is-selected {
+		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
 	}
-	
-	> svg {
-		box-sizing: border-box;
-		inline-size: 2rem;
-		block-size: 2rem;
-		border: 1px solid var(--grey-300);
-		padding: .5rem;
-		margin-inline-end: .5rem;
-		border-radius: $radius;
-		color: var(--grey-700);
-	}
-}
 
-.description {
-	display: flex;
-	flex-direction: column;
-	font-size: .9rem;
-	color: var(--grey-800);
-	
-	p:last-child {
-		font-size: .75rem;
-		color: var(--grey-500);
+	&:hover:not(.is-selected, .no-results) {
+		// The game tints this grey texture with the row's colour; multiply does the same here.
+		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat var(--wow-gold);
+		background-blend-mode: multiply;
+	}
+
+	&.no-results {
+		color: var(--wow-gray);
+		cursor: default;
 	}
 }
 </style>

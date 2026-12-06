@@ -85,6 +85,15 @@ function mountAttachments() {
 	return wrapper
 }
 
+// Opens the item's drop-down menu and picks the entry with the given label.
+async function chooseMenuItem(wrapper: VueWrapper, label: string) {
+	await wrapper.find('.attachment-menu .dropdown-trigger').trigger('click')
+	await nextTick()
+	const item = wrapper.findAll('.dropdown-item').find(entry => entry.text() === label)
+	if (item === undefined) throw new Error(`no menu entry ${label}`)
+	await item.trigger('click')
+}
+
 afterEach(() => {
 	mounted.splice(0).forEach(wrapper => wrapper.unmount())
 	renderErrors.length = 0
@@ -101,7 +110,7 @@ describe('Attachments delete modal', () => {
 		const wrapper = mountAttachments()
 		await flushPromises()
 
-		await wrapper.find('.attachment-actions [aria-label="task.attachment.deleteTooltip"]').trigger('click')
+		await chooseMenuItem(wrapper, 'task.attachment.delete')
 		await nextTick()
 
 		expect(document.body.innerHTML).toContain('task.attachment.deleteText1')
@@ -147,7 +156,7 @@ describe('Attachments download', () => {
 		const wrapper = mountAttachments()
 		await flushPromises()
 
-		await wrapper.find('.attachment-actions [aria-label="task.attachment.downloadTooltip"]').trigger('click')
+		await chooseMenuItem(wrapper, 'task.attachment.download')
 		await flushPromises()
 
 		expect(errorMessage).toHaveBeenCalledTimes(1)
@@ -159,7 +168,7 @@ describe('Attachments download', () => {
 		const wrapper = mountAttachments()
 		await flushPromises()
 
-		await wrapper.find('.attachment-actions [aria-label="task.attachment.downloadTooltip"]').trigger('click')
+		await chooseMenuItem(wrapper, 'task.attachment.download')
 		await flushPromises()
 
 		expect(errorMessage).not.toHaveBeenCalled()
@@ -304,7 +313,7 @@ describe('Attachments upload', () => {
 		const wrapper = mountAttachments()
 		await flushPromises()
 
-		await wrapper.find('.attachment-actions [aria-label="task.attachment.deleteTooltip"]').trigger('click')
+		await chooseMenuItem(wrapper, 'task.attachment.delete')
 		await nextTick()
 		wrapper.findComponent(Modal).vm.$emit('submit')
 		await flushPromises()
@@ -372,18 +381,5 @@ describe('Attachments layout', () => {
 		await flushPromises()
 
 		expect(wrapper.find('.attachment').exists()).toBe(true)
-	})
-
-	it('switches between the detailed, list and gallery views', async () => {
-		const wrapper = mountAttachments()
-		await flushPromises()
-		expect(wrapper.find('.files').classes()).toContain('is-detailed')
-
-		await wrapper.find('[aria-label="task.attachment.viewList"]').trigger('click')
-		expect(wrapper.find('.files').classes()).toContain('is-list')
-
-		await wrapper.find('[aria-label="task.attachment.viewGallery"]').trigger('click')
-		expect(wrapper.find('.files').classes()).toContain('is-gallery')
-		expect(localStorage.getItem('taskAttachmentsViewMode')).toBe('gallery')
 	})
 })

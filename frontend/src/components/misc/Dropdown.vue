@@ -12,7 +12,7 @@
 			:open="open"
 		>
 			<BaseButton
-				class="dropdown-trigger is-flex"
+				class="dropdown-trigger wow-menu-button"
 				:aria-label="triggerLabel"
 				:aria-expanded="open"
 				@click="toggleOpen"
@@ -32,7 +32,16 @@
 				class="dropdown-menu"
 				:style="dropdownMenuStyle"
 			>
-				<div class="dropdown-content">
+				<div
+					class="dropdown-content"
+					@click="closeAfterNavigation"
+				>
+					<div
+						v-if="title"
+						class="dropdown-title"
+					>
+						{{ title }}
+					</div>
 					<slot :close="close" />
 				</div>
 			</div>
@@ -48,10 +57,17 @@ import type {IconProp} from '@fortawesome/fontawesome-svg-core'
 
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import {playSound, type WowSound} from '@/helpers/wowSound'
 
-defineProps({
+const props = defineProps({
 	triggerIcon: {type: [String, Array, Object] as PropType<IconProp>, default: 'ellipsis-h'},
 	triggerLabel: {type: String, default: undefined},
+	// Printed in gold as the first row, like the unit name on top of a right-click menu.
+	title: {type: String, default: undefined},
+	// Played when the trigger toggles the menu: the check button click of the game's
+	// UIDropDownMenu. null leaves the trigger's sound to the trigger. Escape always plays
+	// menu-close, as it does for every other popup.
+	toggleSound: {type: String as PropType<WowSound | null>, default: 'click'},
 })
 
 const emit = defineEmits<{
@@ -127,6 +143,9 @@ const dropdownMenuStyle = computed(() => ({
 }))
 
 function toggleOpen() {
+	if (props.toggleSound) {
+		playSound(props.toggleSound)
+	}
 	open.value = !open.value
 }
 
@@ -137,8 +156,17 @@ function onKeydown(e: KeyboardEvent) {
 	// preventDefault cancels a wrapping native <dialog>'s Escape close request.
 	e.preventDefault()
 	e.stopPropagation()
+	playSound('menu-close')
 	close()
 	focusTrigger()
+}
+
+// An entry that leads somewhere else (a page or a popup route) closes the menu, so it
+// does not stay open behind what it opened.
+function closeAfterNavigation(event: MouseEvent) {
+	if ((event.target as Element).closest('a[href]')) {
+		close()
+	}
 }
 
 // Return focus to the trigger, which is the first focusable element that lives
@@ -152,6 +180,10 @@ function focusTrigger() {
 		}
 	}
 }
+
+// Lets a parent open the menu from somewhere other than its trigger, such as a tap on a chat line,
+// or close it without a sound, such as when the page changes beneath it.
+defineExpose({show: () => { open.value = true }, close})
 
 watch(open, (isOpen) => {
 	if (isOpen) {
@@ -187,21 +219,30 @@ onClickOutside(dropdown, (e) => {
 	display: block;
 }
 
+// Drop-down menus use the tooltip box, like the game's right-click menus.
 .dropdown-content {
+	@include wow-tooltip;
+	// Opaque, so the frame behind the menu does not show through its entries.
+	background: #09090e padding-box;
 	max-block-size: var(--dropdown-max-height, none);
 	overflow-y: auto;
-	background-color: var(--scheme-main);
-	border-radius: $radius;
-	padding-block-end: .5rem;
-	padding-block-start: .5rem;
-	box-shadow: var(--shadow-md);
+	padding-block: .35rem;
+}
+
+.dropdown-title {
+	@include wow-text-gold;
+	padding: .1rem 1rem .2rem;
+	font-family: $wow-font;
+	font-size: 0.875rem;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
 }
 
 .dropdown-content :deep(.dropdown-divider) {
-	background-color: var(--border);
+	background-color: rgba(107, 100, 87, .6);
 	border: none;
 	display: block;
 	block-size: 1px;
-	margin: 0.5rem 0;
+	margin: 0.35rem 0;
 }
 </style>

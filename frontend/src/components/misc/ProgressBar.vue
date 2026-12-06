@@ -26,29 +26,28 @@ withDefaults(defineProps<{
 </script>
 
 <style lang="scss" scoped>
+// A Classic status bar: the flat status bar texture tinted by colour inside the thin
+// stone border of the skill bars. An unknown value shows an empty bar, never a looping one.
 .progress-bar {
-	--progress-height: #{$size-normal};
-	--progress-bar-background-color: var(--border-light, #{$border-light});
-	--progress-value-background-color: var(--grey-500, #{$text});
-	--progress-border-radius: #{$radius};
-	--progress-indeterminate-duration: 1.5s;
+	--progress-height: #{wow-px(14)};
+	--progress-value-background-color: #0050ff;
 
 	appearance: none;
-	border: none;
-	border-radius: var(--progress-border-radius);
+	box-sizing: border-box;
+	border-style: solid;
+	border-color: transparent;
+	border-width: wow-px(4);
+	border-image: url('#{$wow-textures}/ui/skill-bar-border.png') 5 stretch;
+	border-radius: 0;
 	block-size: var(--progress-height);
-	overflow: hidden;
 	padding: 0;
 	min-inline-size: 6vw;
+	background: rgba(0, 0, 0, .75) padding-box;
+	color: transparent;
 
 	inline-size: 50px;
 	margin: 0 .5rem 0 0;
 	flex: 3 1 auto;
-
-	&::-moz-progress-bar,
-	&::-webkit-progress-value {
-		background: var(--progress-value-background-color);
-	}
 
 	@media screen and (max-width: $tablet) {
 		margin: 0.5rem 0 0;
@@ -57,78 +56,31 @@ withDefaults(defineProps<{
 	}
 
 	&::-webkit-progress-bar {
-		background-color: var(--progress-bar-background-color);
+		background: transparent;
 	}
 
 	&::-webkit-progress-value {
-		background-color: var(--progress-value-background-color);
+		background: url('#{$wow-textures}/targetingframe/ui-statusbar.png') 0 0 / 100% 100%, var(--progress-value-background-color);
+		background-blend-mode: multiply;
 	}
 
 	&::-moz-progress-bar {
-		background-color: var(--progress-value-background-color);
+		background: url('#{$wow-textures}/targetingframe/ui-statusbar.png') 0 0 / 100% 100%, var(--progress-value-background-color);
+		background-blend-mode: multiply;
 	}
 
-	&::-ms-fill {
-		background-color: var(--progress-value-background-color);
-		border: none;
-	}
-
-	// Colors
-	@each $name, $pair in $colors {
-		// stylelint-disable-next-line function-no-unknown
-		$color: nth($pair, 1);
-		&.is-#{$name} {
-			--progress-value-background-color: var(--#{$name}, #{$color});
-
-			&:indeterminate {
-				background-image: linear-gradient(
-						to right,
-						var(--#{$name}, #{$color}) 30%,
-						var(--progress-bar-background-color) 30%
-				);
-			}
-		}
-	}
-
-	&:indeterminate {
-		animation-duration: var(--progress-indeterminate-duration);
-		animation-iteration-count: infinite;
-		animation-name: move-indeterminate;
-		animation-timing-function: linear;
-		background-color: var(--progress-bar-background-color);
-		background-image: linear-gradient(
-				to right,
-				var(--text, #{$text}) 30%,
-				var(--progress-bar-background-color) 30%
-		);
-		background-position: top left;
-		background-repeat: no-repeat;
-		background-size: 150% 150%;
-
-		&::-webkit-progress-bar {
-			background-color: transparent;
-		}
-
-		&::-moz-progress-bar {
-			background-color: transparent;
-		}
-
-		&::-ms-fill {
-			animation-name: none;
-		}
+	&.is-primary {
+		--progress-value-background-color: var(--wow-gold);
 	}
 
 	&.is-small {
-		--progress-height: #{$size-small};
+		--progress-height: #{wow-px(11)};
+		border-width: wow-px(3);
 	}
-}
 
-@keyframes move-indeterminate {
-	from {
-		background-position: 200% 0;
-	}
-	to {
-		background-position: -200% 0;
+	@at-root .no-wow-assets & {
+		border: 1px solid var(--wow-metal);
+		border-image: none;
 	}
 }
 </style>

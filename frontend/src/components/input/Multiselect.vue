@@ -30,12 +30,12 @@
 						>
 							<span
 								:key="`item${key}`"
-								class="tag mis-2 mbs-2"
+								class="tag selected-item"
 							>
 								{{ label !== '' ? item[label] : item }}
 								<BaseButton
 									v-if="!disabled"
-									class="delete is-small"
+									class="close-mark"
 									:aria-label="$t('input.multiselect.removeItem')"
 									@click="() => remove(item)"
 								/>
@@ -69,14 +69,12 @@
 					@keydown.esc="handleEscape"
 					@focus="handleFocus"
 				>
-				<BaseButton 
+				<BaseButton
 					v-if="removalAvailable && !disabled"
-					class="removal-button"
+					class="removal-button close-mark"
 					:aria-label="$t('input.multiselect.clear')"
 					@click="resetSelectedValue"
-				>
-					<Icon icon="times" />
-				</BaseButton>
+				/>
 			</div>
 		</div>
 
@@ -133,10 +131,6 @@
 					@click.prevent.stop="create"
 				>
 					<span>
-						<Icon
-							icon="plus"
-							class="create-icon"
-						/>
 						<slot
 							name="createOption"
 							:query="query"
@@ -190,11 +184,11 @@ import {autoUpdate, computePosition, flip, size} from '@floating-ui/dom'
 import {useI18n} from 'vue-i18n'
 
 import {closeWhenClickedOutside} from '@/helpers/closeWhenClickedOutside'
+import {playSound} from '@/helpers/wowSound'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 
 import BaseButton from '@/components/base/BaseButton.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
-import Icon from '@/components/misc/Icon'
 
 const props = withDefaults(defineProps<{
 	/** The object with the value, updated every time an entry is selected */
@@ -214,8 +208,8 @@ const props = withDefaults(defineProps<{
 	/** If true, will provide an 'add this as a new value' entry which  fires an @create event when clicking on it. */
 	creatable?: boolean
 	/**
-	 * Enter selects a matching result or focuses the create option for confirmation.
-	 * Requires a synchronous search listener, such as local label filtering.
+	 * Enter completes to the first matching result, and creates the query only when nothing matches.
+	 * An asynchronous search listener must set `loading` while it fetches: Enter then waits for its results.
 	 */
 	confirmCreateOnEnter?: boolean
 	/** When set and `creatable` is false, shows a non-interactive hint row explaining why a non-matching query can't be added. */
@@ -495,6 +489,7 @@ function handleEscape(e: KeyboardEvent) {
 	// preventDefault cancels a wrapping native <dialog>'s Escape close request.
 	e.preventDefault()
 	e.stopPropagation()
+	playSound('menu-close')
 	closeSearchResults()
 }
 
@@ -520,6 +515,7 @@ function refocusInput() {
 function closeAndRefocus(e: KeyboardEvent) {
 	e.preventDefault()
 	e.stopPropagation()
+	playSound('menu-close')
 	closeSearchResults()
 	refocusInput()
 }
@@ -637,6 +633,10 @@ async function createOrSelectOnEnter() {
 		localLoading.value = false
 		showSearchResults.value = true
 		await nextTick()
+		// The results on screen belong to an older query; picking or creating now could be wrong.
+		if (props.loading) {
+			return
+		}
 	}
 
 	if (!creatableAvailable.value && searchResults.value.length === 1) {
@@ -654,12 +654,9 @@ async function createOrSelectOnEnter() {
 		return
 	}
 
-	if (props.confirmCreateOnEnter) {
-		if (filteredSearchResults.value.length > 0) {
-			select(filteredSearchResults.value[0])
-		} else {
-			preSelect(0)
-		}
+	// Complete a partial match; arrow down still reaches the create option.
+	if (props.confirmCreateOnEnter && filteredSearchResults.value.length > 0) {
+		select(filteredSearchResults.value[0])
 		return
 	}
 
@@ -706,14 +703,9 @@ function focus() {
 
 .input-wrapper {
 	padding: 0;
-	background: var(--white);
-	border-color: var(--grey-200);
+	background-color: var(--input-background-color);
 	flex-wrap: wrap;
 	block-size: auto;
-
-	&:hover {
-		border-color: var(--grey-300) !important;
-	}
 
 	.input {
 		display: flex;
@@ -739,53 +731,20 @@ function focus() {
 	}
 
 	&:focus-within {
-		border-color: var(--primary) !important;
-		background: var(--white) !important;
-	}
-
-	// doesn't seem to be used. maybe inside the slot?
-	.loader {
-		margin: 0 .5rem;
+		box-shadow: 0 0 0 1px rgba(255, 209, 0, .55);
 	}
 }
 
-.has-search-results .input-wrapper {
-	border-radius: $radius $radius 0 0;
-	border-color: var(--primary) !important;
-	background: var(--white) !important;
-
-	&, &:focus-within {
-		border-block-end-color: var(--grey-200) !important;
-	}
-}
-
-.has-search-results.opens-upwards .input-wrapper {
-	border-radius: 0 0 $radius $radius;
-
-	&, &:focus-within {
-		border-block-start-color: var(--grey-200) !important;
-		border-block-end-color: var(--primary) !important;
-	}
-}
-
+// The result list drops down as a tooltip box, like the game's drop-down menus.
 .search-results {
-	background: var(--white);
-	border-radius: 0 0 $radius $radius;
-	border: 1px solid var(--primary);
-	border-block-start: none;
-
+	@include wow-tooltip;
+	background: rgb(10, 10, 22) padding-box;
+	padding-block: wow-px(3);
 	max-block-size: 50vh;
 	overflow: hidden auto;
 	position: fixed;
 	z-index: 100;
 	box-sizing: border-box;
-	clip-path: inset(0);
-
-	.opens-upwards & {
-		border-radius: $radius $radius 0 0;
-		border-block-start: 1px solid var(--primary);
-		border-block-end: none;
-	}
 }
 
 .search-results-inline {
@@ -798,12 +757,15 @@ function focus() {
 	box-shadow: none;
 	border-radius: 0;
 	text-transform: none;
-	font-family: $family-sans-serif;
+	font-family: $wow-font;
 	font-weight: normal;
-	padding: .5rem;
+	padding: 0 .75rem;
+	min-block-size: wow-px(16);
+	line-height: wow-px(16);
 	border: none;
 	cursor: pointer;
-	color: var(--grey-800);
+	color: var(--wow-white);
+	text-shadow: 1px 1px 0 #000000;
 
 	display: flex;
 	align-items: center;
@@ -820,24 +782,20 @@ function focus() {
 
 	&:focus,
 	&:hover {
-		background: var(--grey-100);
+		background: url('#{$wow-textures}/questframe/ui-questtitlehighlight.png') center / 100% 100% no-repeat;
+		background-blend-mode: screen;
 		box-shadow: none !important;
 
 		.hint-text {
-			color: var(--text);
+			color: var(--wow-gold);
 		}
-	}
-
-	&:active {
-		background: var(--grey-200);
 	}
 }
 
 .search-result {
-	white-space: nowrap;
-	text-overflow: ellipsis;
-	overflow: hidden;
-	padding: .5rem .75rem;
+	display: block;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
 }
 
 
@@ -864,10 +822,38 @@ function focus() {
 	font-size: .85rem;
 }
 
-.create-icon {
-	color: var(--success);
-	margin-inline-end: .25rem;
-	font-size: .75rem;
+// Selected entries print as plain white text, each with a frame's small red close button.
+.tag.selected-item {
+	display: inline-flex;
+	align-items: center;
+	gap: .2rem;
+	block-size: auto;
+	margin: .2rem .35rem .2rem 0;
+	padding: 0;
+	background: none;
+	font-size: inherit;
+	@include wow-text-highlight;
+	white-space: nowrap;
+}
+
+.close-mark {
+	flex: 0 0 auto;
+	inline-size: wow-px(14);
+	block-size: wow-px(14);
+	background: url('#{$wow-textures}/ui/close-up.png') center / 100% 100% no-repeat;
+
+	&:hover {
+		filter: brightness(1.3);
+	}
+
+	&:active {
+		background-image: url('#{$wow-textures}/ui/close-down.png');
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+		outline-offset: 1px;
+	}
 }
 
 .has-removal-button {
@@ -877,6 +863,7 @@ function focus() {
 .removal-button {
 	position: absolute;
 	inset-inline-end: .5rem;
-	color: var(--danger);
+	inset-block-start: 50%;
+	transform: translateY(-50%);
 }
 </style>

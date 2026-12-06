@@ -1,6 +1,6 @@
 <template>
 	<Modal
-		@close="goBack()"
+		@close="closeDialog()"
 		@submit="remove()"
 	>
 		<template #header>
@@ -22,6 +22,8 @@ import {useRouter} from 'vue-router'
 
 import {useIsAlive} from '@/composables/useIsAlive'
 import {useGoBack} from '@/composables/useGoBack'
+import {playSound} from '@/helpers/wowSound'
+import {replaceWindow} from '@/router/windowOpener'
 
 import ErrorMessage from '@/components/misc/Error.vue'
 
@@ -40,6 +42,12 @@ const filterId = computed(() => getSavedFilterIdFromProjectId(props.projectId))
 const alive = useIsAlive()
 const deleteMutation = useDeleteSavedFilterMutation(id => alive.value && filterId.value === id)
 
+// Cancel, the close box and Escape close the confirm popup with the popup sound it opened with.
+function closeDialog() {
+	playSound('menu-close')
+	goBack()
+}
+
 async function remove() {
 	const id = props.projectId
 	if (!(filterId.value > 0)) {
@@ -55,6 +63,7 @@ async function remove() {
 	if (!alive.value || props.projectId !== id) {
 		return
 	}
-	await router.push({name: 'projects.index'})
+	// The filter is gone, so the popup is replaced by the zones rather than closed back into the filter.
+	await replaceWindow(router, {name: 'projects.index'})
 }
 </script>

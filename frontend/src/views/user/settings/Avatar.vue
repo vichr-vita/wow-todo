@@ -9,20 +9,33 @@
 		</Message>
 
 		<template v-else>
-			<div class="control mbe-4">
-				<label
-					v-for="(label, providerId) in AVATAR_PROVIDERS"
-					:key="providerId"
-					class="radio"
+			<div class="portrait-choice mbe-4">
+				<!-- The current portrait in a gold ring, beside the choices, like the character frame. -->
+				<span class="portrait-ring">
+					<UserAvatar
+						:user="authStore.info"
+						:size="128"
+					/>
+				</span>
+				<div
+					class="control portrait-options"
+					role="radiogroup"
+					:aria-label="$t('user.settings.avatar.title')"
 				>
-					<input
-						v-model="avatarProvider"
-						name="avatarProvider"
-						type="radio"
-						:value="providerId"
+					<label
+						v-for="(label, providerId) in AVATAR_PROVIDERS"
+						:key="providerId"
+						class="radio"
 					>
-					{{ label }}
-				</label>
+						<input
+							v-model="avatarProvider"
+							name="avatarProvider"
+							type="radio"
+							:value="providerId"
+						>
+						{{ label }}
+					</label>
+				</div>
 			</div>
 
 			<template v-if="avatarProvider === 'upload'">
@@ -87,6 +100,7 @@ import {avatarProviderQuery, useUpdateAvatarProviderMutation, useUploadAvatarMut
 import {useTitle} from '@/composables/useTitle'
 import {useAuthStore} from '@/stores/auth'
 import Message from '@/components/misc/Message.vue'
+import UserAvatar from '@/components/misc/UserAvatar.vue'
 
 defineOptions({name: 'UserSettingsAvatar'})
 
@@ -178,6 +192,46 @@ function cropAvatar() {
 </style>
 
 <style lang="scss" scoped>
+.portrait-choice {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: wow-px(12) wow-px(20);
+}
+
+.portrait-ring {
+	position: relative;
+	flex: none;
+	inline-size: wow-px(72);
+	block-size: wow-px(72);
+	border-radius: 50%;
+	overflow: hidden;
+	background: #1a1410;
+	box-shadow: inset 0 0 wow-px(6) #000000;
+
+	:deep(img) {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+	}
+
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: url('#{$wow-textures}/common/ringborder.png') center / 100% 100% no-repeat;
+		pointer-events: none;
+	}
+}
+
+// One choice per line, as in the interface options.
+.portrait-options {
+	display: flex;
+	flex-direction: column;
+	gap: wow-px(4);
+}
+
 // Ported from bulma-css-variables/sass/form/checkbox-radio.sass
 // (the %checkbox-radio placeholder), scoped to this component so we can
 // drop the global Bulma import.

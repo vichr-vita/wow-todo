@@ -8,6 +8,7 @@ import {useI18n} from 'vue-i18n'
 import {nextTick, ref, useId} from 'vue'
 import Popup from '@/components/misc/Popup.vue'
 import {useAuthStore} from '@/stores/auth'
+import {playSound} from '@/helpers/wowSound'
 
 type ReactionSubject = {
 	entityKind: 'tasks',
@@ -21,9 +22,12 @@ const props = withDefaults(defineProps<ReactionSubject & {
 	entityId: number,
 	modelValue?: ReactionUsers,
 	disabled?: boolean,
+	// The add button stays out of sight; a menu entry opens the picker through openEmojiPicker.
+	hideAddButton?: boolean,
 }>(), {
 	modelValue: undefined,
 	disabled: false,
+	hideAddButton: false,
 })
 
 const authStore = useAuthStore()
@@ -58,6 +62,7 @@ async function setReaction(value: string, remove: boolean) {
 	} catch {
 		return
 	}
+	if (!remove) playSound('click')
 	if (props.entityId !== input.id || props.entityKind !== input.kind) return
 	if (showEmojiPicker.value) closeEmojiPicker()
 }
@@ -97,10 +102,25 @@ const showEmojiPicker = ref(false)
 const emojiPickerButtonRef = ref<InstanceType<typeof BaseButton> | null>(null)
 const pickerId = useId()
 
+// Opened from a chat line's React entry, with the sound the picker's own button makes.
+function openEmojiPicker() {
+	if (props.disabled || showEmojiPicker.value) return
+	playSound('menu-open')
+	showEmojiPicker.value = true
+}
+
+defineExpose({openEmojiPicker})
+
 async function closeEmojiPicker() {
 	showEmojiPicker.value = false
 	await nextTick()
 	emojiPickerButtonRef.value?.$el?.focus()
+}
+
+// Escape in the picker closes it with the menu sound.
+function dismissEmojiPicker() {
+	playSound('menu-close')
+	closeEmojiPicker()
 }
 
 function hasCurrentUserReactedWithEmoji(value: string | number): boolean {
@@ -132,7 +152,8 @@ async function toggleReaction(value: string | number) {
 			:aria-pressed="hasCurrentUserReactedWithEmoji(value)"
 			@click="toggleReaction(value)"
 		>
-			{{ value }} {{ users?.length }}
+			<span class="reaction-button__emoji">{{ value }}</span>
+			<span class="reaction-button__count">{{ users?.length }}</span>
 		</BaseButton>
 		<Popup
 			v-if="!disabled"
@@ -144,13 +165,15 @@ async function toggleReaction(value: string | number) {
 				<BaseButton
 					ref="emojiPickerButtonRef"
 					v-tooltip="$t('reaction.add')"
-					class="reaction-button"
+					class="reaction-add"
+					:class="{'is-open': showEmojiPicker, 'is-out-of-sight': hideAddButton}"
+					:tabindex="hideAddButton ? -1 : undefined"
+					:aria-hidden="hideAddButton || undefined"
 					:aria-expanded="showEmojiPicker"
 					:aria-controls="showEmojiPicker ? pickerId : undefined"
 					@click.stop="toggle"
 				>
 					<span class="is-sr-only">{{ $t('reaction.add') }}</span>
-					<Icon :icon="['far', 'face-laugh']" />
 				</BaseButton>
 			</template>
 			<template #content>
@@ -158,7 +181,7 @@ async function toggleReaction(value: string | number) {
 					v-if="showEmojiPicker"
 					:id="pickerId"
 					@select="addReaction"
-					@keydown.esc.stop.prevent="closeEmojiPicker"
+					@keydown.esc.stop.prevent="dismissEmojiPicker"
 				/>
 			</template>
 		</Popup>
@@ -166,18 +189,89 @@ async function toggleReaction(value: string | number) {
 </template>
 
 <style scoped lang="scss">
-.reaction-button {
-	margin-inline-end: .25rem;
-	margin-block-end: .25rem;
-	padding: .175rem .5rem .15rem;
-	border: 1px solid var(--grey-400);
-	background: var(--grey-100);
-	border-radius: 100px;
-	font-size: .75rem;
+// Reactions sit in a row of Classic item slots: the emoji as the item, the number of
+// people as its stack count, your own reaction lit like a checked action button.
+// The chat frame's emote button adds one; it stays dim until the row is pointed at or focused.
+.reactions {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: wow-px(4);
+}
 
-	&.current-user-has-reacted {
-		border-color: var(--primary);
-		background-color: hsla(var(--primary-h), var(--primary-s), var(--primary-light-l), 0.5);
+.reaction-button {
+	position: relative;
+	display: inline-grid;
+	place-items: center;
+	inline-size: wow-px(26);
+	block-size: wow-px(26);
+	background: url('#{$wow-textures}/buttons/ui-quickslot2.png') center / 142% 142% no-repeat;
+
+	&:hover::after,
+	&.current-user-has-reacted::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: url('#{$wow-textures}/buttons/checkbuttonhilight.png') center / 100% 100% no-repeat;
+		mix-blend-mode: screen;
+		pointer-events: none;
+	}
+
+	&:hover:not(.current-user-has-reacted)::after {
+		background-image: url('#{$wow-textures}/buttons/buttonhilight-square.png');
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+		outline-offset: 1px;
+	}
+}
+
+.reaction-button__emoji {
+	font-size: wow-px(14);
+	line-height: 1;
+}
+
+// The stack count: small white numerals with a hard black outline in the bottom corner.
+.reaction-button__count {
+	position: absolute;
+	inset-block-end: wow-px(1);
+	inset-inline-end: wow-px(3);
+	font-family: $wow-font;
+	font-size: wow-px(10);
+	line-height: 1;
+	color: var(--wow-white);
+	text-shadow: -1px -1px 0 #000000, 1px -1px 0 #000000, -1px 1px 0 #000000, 1px 1px 0 #000000;
+}
+
+.reaction-add {
+	inline-size: wow-px(26);
+	block-size: wow-px(26);
+	background: url('#{$wow-textures}/chatframe/ui-chaticon-chat-up.png') center / 100% 100% no-repeat;
+	opacity: .55;
+	transition: opacity $transition;
+
+	.reactions:hover &,
+	.reactions:focus-within &,
+	&.is-open {
+		opacity: 1;
+	}
+
+	&:active,
+	&.is-open {
+		background-image: url('#{$wow-textures}/chatframe/ui-chaticon-chat-down.png');
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+		outline-offset: 1px;
+	}
+
+	// Still laid out, so the picker has a place to open from.
+	&.is-out-of-sight {
+		position: absolute;
+		visibility: hidden;
 	}
 }
 </style>

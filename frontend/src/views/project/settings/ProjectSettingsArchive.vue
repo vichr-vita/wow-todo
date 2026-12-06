@@ -1,6 +1,6 @@
 <template>
 	<Modal
-		@close="goBack()"
+		@close="closeDialog()"
 		@submit="archiveProject()"
 	>
 		<template #header>
@@ -21,6 +21,7 @@ import {useI18n} from 'vue-i18n'
 import {useUpdateProjectMutation} from '@/client/queries/projects'
 import {useTitle} from '@/composables/useTitle'
 import {useGoBack} from '@/composables/useGoBack'
+import {playSound} from '@/helpers/wowSound'
 
 import {useBaseStore} from '@/stores/base'
 import {useProjects} from '@/composables/useProjects'
@@ -36,6 +37,12 @@ const route = useRoute()
 const project = computed(() => projectList.projects[Number(route.params.projectId)])
 useTitle(() => project.value?.title ? t('project.archive.title', {project: project.value.title}) : '')
 
+// The confirm popup closes with the popup sound, whether cancelled or confirmed, as it opened with one.
+function closeDialog() {
+	playSound('menu-close')
+	goBack()
+}
+
 async function archiveProject() {
 	if (!project.value) {
 		return
@@ -48,7 +55,7 @@ async function archiveProject() {
 		})
 		useBaseStore().setCurrentProject(newProject)
 	} finally {
-		goBack()
+		closeDialog()
 	}
 }
 </script>

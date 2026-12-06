@@ -40,19 +40,19 @@
 				v-focus
 				:label="$t('user.auth.totpTitle')"
 				autocomplete="one-time-code"
-				:placeholder="$t('user.auth.totpPlaceholder')"
 				required
 				type="text"
 				inputmode="numeric"
 			/>
-			<XButton
-				:loading="loading"
-				:disabled="!totpPasscode"
-				class="mbs-2"
-				@click="submitTotpAndRestart"
-			>
-				{{ $t('user.auth.openIdTotpSubmit') }}
-			</XButton>
+			<div class="glue-buttons mbs-2">
+				<XButton
+					:loading="loading"
+					:disabled="!totpPasscode"
+					@click="submitTotpAndRestart"
+				>
+					{{ $t('user.auth.openIdTotpSubmit') }}
+				</XButton>
+			</div>
 		</form>
 	</div>
 </template>
@@ -65,6 +65,7 @@ import {useRoute} from 'vue-router'
 import {useI18n} from 'vue-i18n'
 
 import {getErrorText} from '@/message'
+import {playSound} from '@/helpers/wowSound'
 import Message from '@/components/misc/Message.vue'
 import FormField from '@/components/input/FormField.vue'
 import {useRedirectToLastVisited} from '@/composables/useRedirectToLastVisited'
@@ -154,6 +155,7 @@ async function authenticateWithCode() {
 			totpPasscode: pendingPasscode,
 		})
 
+		playSound('enter-world')
 		redirectIfSaved()
 	} catch (e) {
 		if ((e as VikunjaErrorModel)?.code === ERROR_CODE_TOTP_REQUIRED) {

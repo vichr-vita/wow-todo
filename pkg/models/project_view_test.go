@@ -54,9 +54,9 @@ func TestProjectView_Update(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, buckets, 3)
 
-		assert.Equal(t, "To-Do", buckets[0].Title)
-		assert.Equal(t, "Doing", buckets[1].Title)
-		assert.Equal(t, "Done", buckets[2].Title)
+		assert.Equal(t, "Available", buckets[0].Title)
+		assert.Equal(t, "In Progress", buckets[1].Title)
+		assert.Equal(t, "Complete", buckets[2].Title)
 
 		assert.Equal(t, buckets[0].ID, view.DefaultBucketID)
 		assert.Equal(t, buckets[2].ID, view.DoneBucketID)

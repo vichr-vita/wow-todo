@@ -5,30 +5,31 @@
 		:primary-disabled="team.name === ''"
 		@create="createTeam()"
 	>
-		<FormField
-			id="teamName"
-			v-model="team.name"
-			v-focus
-			:label="$t('team.attributes.name')"
-			:disabled="creating"
-			:loading="createTeamMutation.isPending.value"
-			:placeholder="$t('team.attributes.namePlaceholder')"
-			type="text"
-			:error="showError && team.name === '' ? $t('team.attributes.nameRequired') : null"
-			@keyup.enter="createTeam"
-		/>
-		<FormField
-			v-if="configStore.public_teams_enabled"
-			:label="$t('team.attributes.isPublic')"
-		>
-			<FancyCheckbox
-				v-model="team.is_public"
-				:class="{ 'disabled': creating }"
+		<div class="wow-option-rows">
+			<FormField
+				id="teamName"
+				v-model="team.name"
+				v-focus
+				:label="$t('team.attributes.name')"
 				:disabled="creating"
+				:loading="createTeamMutation.isPending.value"
+				type="text"
+				:error="showError && team.name === '' ? $t('team.attributes.nameRequired') : null"
+				@keyup.enter="createTeam"
+			/>
+			<FormField
+				v-if="configStore.public_teams_enabled"
+				:label="$t('team.attributes.isPublic')"
 			>
-				{{ $t('team.attributes.isPublicDescription') }}
-			</FancyCheckbox>
-		</FormField>
+				<FancyCheckbox
+					v-model="team.is_public"
+					:class="{ 'disabled': creating }"
+					:disabled="creating"
+				>
+					{{ $t('team.attributes.isPublicDescription') }}
+				</FancyCheckbox>
+			</FormField>
+		</div>
 	</CreateEdit>
 </template>
 
@@ -47,6 +48,7 @@ import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import {useRouter} from 'vue-router'
 
 import {useConfigStore} from '@/stores/config'
+import {playSound} from '@/helpers/wowSound'
 
 defineOptions({name: 'NewTeam'})
 
@@ -91,6 +93,7 @@ async function createTeam() {
 	} finally {
 		isSubmitting.value = false
 	}
+	playSound('button')
 	router.push({
 		name: 'teams.edit',
 		params: { id: response.id },

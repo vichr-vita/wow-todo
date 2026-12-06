@@ -129,12 +129,14 @@ describe('General user settings', () => {
 		await flushPromises()
 
 		expect((nameInput.element as HTMLInputElement).value).toBe('Newer')
-		expect(wrapper?.find('.sticky-save button').exists()).toBe(true)
+		expect(wrapper?.find('.options-save button').exists()).toBe(true)
 	})
 
 	it('sends only what changed since the last save', async () => {
 		const {nameInput, release} = await startPendingSave()
-		await wrapper!.find('input[type="time"]').setValue('17:30')
+		// The default deadline time starts unset: Set it, then pick the 17:00 preset.
+		await wrapper!.findAll('.time-field button').find(button => button.text() === 'Set')!.trigger('click')
+		await wrapper!.findAll('.time-control__preset').find(button => button.text().includes('17'))!.trigger('click')
 		release()
 		await flushPromises()
 
@@ -142,7 +144,7 @@ describe('General user settings', () => {
 		await flushPromises()
 
 		expect(sdk.patchUserSettingsRead).toHaveBeenCalledTimes(2)
-		expect(sdk.patchUserSettingsRead.mock.calls[1][0].body).toStrictEqual({frontend_settings: {default_due_time: '17:30'}})
+		expect(sdk.patchUserSettingsRead.mock.calls[1][0].body).toStrictEqual({frontend_settings: {default_due_time: '17:00'}})
 	})
 
 	it('ignores a submit while a save is in flight', async () => {
@@ -155,7 +157,7 @@ describe('General user settings', () => {
 
 		expect(sdk.patchUserSettingsRead).toHaveBeenCalledOnce()
 		expect((nameInput.element as HTMLInputElement).value).toBe('Old')
-		expect(wrapper?.find('.sticky-save button').exists()).toBe(true)
+		expect(wrapper?.find('.options-save button').exists()).toBe(true)
 	})
 })
 

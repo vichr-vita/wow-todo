@@ -1,43 +1,38 @@
 <template>
-	<div class="content">
-		<h1>{{ $t('migrate.title') }}</h1>
+	<!-- The Import category: the services to import from, listed like a trainer's
+	entries, each with an item icon for the way it imports (file, sign-in, key, CSV). -->
+	<Card :title="$t('migrate.title')">
 		<p>{{ $t('migrate.description') }}</p>
-		<div
-			ref="servicesContainer"
-			class="migration-services"
-		>
-			<div
-				v-for="(row, index) in migratorRows"
-				:key="index"
-				class="migration-services-row"
+		<ul class="migration-services">
+			<li
+				v-for="{name, id, kind} in availableMigrators"
+				:key="id"
 			>
 				<RouterLink
-					v-for="{name, id, icon, kind} in row"
-					:key="id"
-					class="migration-service-link"
+					class="migration-service-link wow-row"
 					:to="kind === 'csv' ? {name: 'migrate.csv'} : {name: 'migrate.service', params: {service: id}}"
+					data-sound="click"
 				>
 					<img
-						class="migration-service-image"
-						:alt="name"
-						:src="icon"
+						class="migration-service-icon"
+						alt=""
+						:src="MIGRATION_KIND_ICONS[kind]"
 					>
 					{{ name }}
 				</RouterLink>
-			</div>
-		</div>
-	</div>
+			</li>
+		</ul>
+	</Card>
 </template>
 
 <script setup lang="ts">
-import {computed, ref, useTemplateRef} from 'vue'
+import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {useResizeObserver} from '@vueuse/core'
 
-import {MIGRATORS, type Migrator} from './migrators'
+import Card from '@/components/misc/Card.vue'
+import {MIGRATORS, MIGRATION_KIND_ICONS, type Migrator} from './migrators'
 import {useTitle} from '@/composables/useTitle'
 import {useConfigStore} from '@/stores/config'
-import {balancedRows} from '@/helpers/balancedRows'
 
 const {t} = useI18n({useScope: 'global'})
 
@@ -48,53 +43,29 @@ const availableMigrators = computed(() => configStore.available_migrators
 	.filter((id): id is keyof typeof MIGRATORS => Object.prototype.hasOwnProperty.call(MIGRATORS, id))
 	.map((id): Migrator => MIGRATORS[id]),
 )
-
-// Keep in sync with the link size and row gap in the styles below.
-const LINK_WIDTH_PX = 100
-const GAP_PX = 16
-
-const servicesContainer = useTemplateRef('servicesContainer')
-const containerWidth = ref(0)
-useResizeObserver(servicesContainer, ([entry]) => {
-	// Re-rendering rows within the observer callback throws "ResizeObserver loop completed"
-	requestAnimationFrame(() => containerWidth.value = entry.contentRect.width)
-})
-const migratorRows = computed(() => {
-	// Not measured yet on first render
-	const maxPerRow = containerWidth.value === 0
-		? availableMigrators.value.length
-		: Math.floor((containerWidth.value + GAP_PX) / (LINK_WIDTH_PX + GAP_PX))
-	return balancedRows(availableMigrators.value, maxPerRow)
-})
 </script>
 
 <style lang="scss" scoped>
 .migration-services {
-	display: flex;
-	flex-direction: column;
-	gap: 1rem;
-	text-align: center;
-}
-
-.migration-services-row {
-	display: flex;
-	justify-content: center;
-	gap: 1rem;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(wow-px(150), 1fr));
+	gap: wow-px(2) wow-px(10);
+	margin: wow-px(10) 0 0;
+	list-style: none;
 }
 
 .migration-service-link {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    inline-size: 100px;
-    text-transform: capitalize;
+	gap: wow-px(6);
+	padding-block: wow-px(3);
+	text-decoration: none;
 }
 
-.migration-service-image {
-	display: block;
-	max-block-size: 80px;
-	inline-size: auto;
-	margin-block-end: 0.5rem;
+// An item icon in its dark slot edge, as in a trainer or merchant list.
+.migration-service-icon {
+	inline-size: wow-px(26);
+	block-size: wow-px(26);
+	flex: none;
+	border: 1px solid rgba(0, 0, 0, .9);
+	box-shadow: 0 0 0 1px rgba(107, 100, 87, .6);
 }
 </style>

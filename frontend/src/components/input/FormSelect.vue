@@ -152,8 +152,8 @@ function handleChange(event: Event) {
 		}
 
 		&:focus-visible {
-			border-color: var(--primary);
-			@include focus-ring;
+			border-color: var(--input-focus-border-color);
+			box-shadow: 0 0 0 1px var(--input-focus-border-color);
 		}
 	}
 }

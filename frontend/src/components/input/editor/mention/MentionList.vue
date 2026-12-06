@@ -8,22 +8,11 @@
 				:class="{ 'is-selected': index === selectedIndex }"
 				@click="selectItem(index)"
 			>
-				<UserAvatar
-					:user="item"
-					:size="32"
-					class="mention-avatar"
-				/>
-				<div class="mention-info">
-					<p class="mention-name">
-						{{ item.label }}
-					</p>
-					<p
-						v-if="item.label !== item.username"
-						class="mention-username"
-					>
-						@{{ item.username }}
-					</p>
-				</div>
+				<span class="mention-name">{{ item.label }}</span>
+				<span
+					v-if="item.label !== item.username"
+					class="mention-username"
+				>{{ item.username }}</span>
 			</button>
 		</template>
 		<div
@@ -40,7 +29,6 @@
 import type {PropType} from 'vue'
 import type {MentionNodeAttrs} from '@tiptap/extension-mention'
 
-import UserAvatar from '@/components/misc/UserAvatar.vue'
 
 interface MentionItem extends MentionNodeAttrs {
 	id: string
@@ -49,8 +37,6 @@ interface MentionItem extends MentionNodeAttrs {
 }
 
 export default {
-	components: {UserAvatar},
-
 	props: {
 		items: {
 			type: Array as PropType<MentionItem[]>,
@@ -122,73 +108,63 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+// A UIDropDownMenu of party members: tooltip box, white names a button high with the
+// account name in grey, the highlight bar on the selected entry.
 .mention-items {
-	padding: 0.2rem;
+	padding: wow-px(4) wow-px(2);
 	position: relative;
-	border-radius: 0.5rem;
-	background: var(--white);
-	color: var(--grey-900);
-	overflow: hidden;
-	font-size: 0.9rem;
-	box-shadow: var(--shadow-md);
-	min-inline-size: 200px;
+	@include wow-tooltip;
+	background: rgb(10, 10, 22) padding-box;
+	color: var(--wow-white);
+	font-family: $wow-font;
+	text-shadow: 1px 1px 0 #000000;
+	font-size: .85rem;
+	min-inline-size: 10rem;
 	max-block-size: 300px;
 	overflow-y: auto;
 }
 
 .mention-item {
 	display: flex;
-	align-items: center;
+	align-items: baseline;
+	gap: .5rem;
 	margin: 0;
 	inline-size: 100%;
 	text-align: start;
 	background: transparent;
-	border-radius: $radius;
+	border-radius: 0;
 	border: 0;
-	padding: 0.4rem 0.6rem;
-	transition: background-color $transition;
+	padding: 0 1rem 0 .75rem;
+	line-height: wow-px(16);
+	color: inherit;
+	font-family: inherit;
+	font-size: inherit;
+	cursor: pointer;
 
-	&.is-selected, &:hover {
-		background: var(--grey-100);
-		cursor: pointer;
+	&.is-selected {
+		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
 	}
-	
+
+	&:hover:not(.is-selected, .no-results) {
+		// The game tints this grey texture with the row's colour; multiply does the same here.
+		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat var(--wow-gold);
+		background-blend-mode: multiply;
+	}
+
 	&.no-results {
-		color: var(--grey-500);
+		color: var(--wow-gray);
 		cursor: default;
 	}
 }
 
-.mention-avatar {
-	inline-size: 32px;
-	block-size: 32px;
-	border-radius: 50%;
-	margin-inline-end: 0.75rem;
-	flex-shrink: 0;
-}
-
-.mention-info {
-	display: flex;
-	flex-direction: column;
-	min-inline-size: 0;
-	flex: 1;
-	
-	p {
-		margin: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-}
-
 .mention-name {
-	font-size: 0.9rem;
-	color: var(--grey-800);
-	font-weight: 500;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
 }
 
 .mention-username {
-	font-size: 0.75rem;
-	color: var(--grey-500);
+	flex-shrink: 0;
+	font-size: .75rem;
+	color: var(--wow-gray);
 }
 </style>

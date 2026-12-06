@@ -1,19 +1,18 @@
 <script setup lang="ts">
 import {useQuery} from '@tanstack/vue-query'
 import {apiTokensQuery, useDeleteApiTokenMutation, useRotateApiTokenMutation} from '@/client/queries/apiTokens'
-import {isApiTokenExpired} from '@/helpers/apiToken'
 import {computed, onMounted, ref} from 'vue'
 import {useRoute} from 'vue-router'
 import {useRouteQuery} from '@vueuse/router'
 import {normalizePageNumber} from '@/client/queries/pagination'
 import {useClampedPage} from '@/composables/useClampedPage'
-import {formatDateSince, formatDisplayDate} from '@/helpers/time/formatDate'
 import XButton from '@/components/input/Button.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import Message from '@/components/misc/Message.vue'
 import Pagination from '@/components/misc/Pagination.vue'
 import type {ApiToken as IApiToken} from '@/client/generated'
 import ApiTokenForm from '@/components/token/ApiTokenForm.vue'
+import KeyRing from '@/components/token/KeyRing.vue'
 import {useCopyToClipboard} from '@/composables/useCopyToClipboard'
 import {getApiBaseUrl} from '@/helpers/apiUrl'
 
@@ -88,10 +87,6 @@ async function deleteToken() {
 	} catch { /* Mutation reports the error. */ }
 }
 
-function formatPermissionTitle(title: string): string {
-	return title.replaceAll('_', ' ')
-}
-
 function onTokenCreated(token: IApiToken) {
 	createdToken.value = token.token ?? ''
 	showCreateForm.value = false
@@ -120,76 +115,15 @@ function onTokenCreated(token: IApiToken) {
 			<BaseButton :href="apiDocsUrl">
 				{{ $t('user.settings.apiTokens.apiDocs') }}
 			</BaseButton>
-			.
 		</p>
 
-		<div
-			v-if="tokens.length > 0"
-			class="has-horizontal-overflow"
-		>
-			<table class="table">
-				<thead>
-					<tr>
-						<th>{{ $t('misc.id') }}</th>
-						<th>{{ $t('user.settings.apiTokens.attributes.title') }}</th>
-						<th>{{ $t('user.settings.apiTokens.attributes.permissions') }}</th>
-						<th>{{ $t('user.settings.apiTokens.attributes.expiresAt') }}</th>
-						<th>{{ $t('misc.created') }}</th>
-						<th class="has-text-end">
-							{{ $t('misc.actions') }}
-						</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr
-						v-for="tk in tokens"
-						:key="tk.id"
-					>
-						<td>{{ tk.id }}</td>
-						<td>{{ tk.title }}</td>
-						<td class="is-capitalized">
-							<template
-								v-for="(v, p) in tk.permissions"
-								:key="'permission-' + p"
-							>
-								<strong>{{ formatPermissionTitle(p) }}:</strong>
-								{{ (v ?? []).map(formatPermissionTitle).join(', ') }}
-								<br>
-							</template>
-						</td>
-						<td>
-							{{ formatDisplayDate(tk.expires_at) }}
-							<p
-								v-if="isApiTokenExpired(tk)"
-								class="has-text-danger"
-							>
-								{{ $t('user.settings.apiTokens.expired', {ago: formatDateSince(tk.expires_at)}) }}
-							</p>
-						</td>
-						<td>{{ formatDisplayDate(tk.created) }}</td>
-						<td class="has-text-end">
-							<div class="is-inline-flex">
-								<XButton
-									variant="secondary"
-									:wrap="false"
-									class="mie-2"
-									@click="rotation = {step: 'confirm', token: tk}"
-								>
-									{{ $t('user.settings.apiTokens.rotate.action') }}
-								</XButton>
-								<XButton
-									variant="secondary"
-									:wrap="false"
-									@click="() => {tokenToDelete = tk; showDeleteModal = true}"
-								>
-									{{ $t('misc.delete') }}
-								</XButton>
-							</div>
-						</td>
-					</tr>
-				</tbody>
-			</table>
-		</div>
+		<KeyRing
+			v-if="!showCreateForm"
+			:tokens="tokens"
+			can-rotate
+			@rotate="token => rotation = {step: 'confirm', token}"
+			@delete="token => {tokenToDelete = token; showDeleteModal = true}"
+		/>
 
 		<Pagination
 			:total-pages="totalPages"
@@ -206,8 +140,7 @@ function onTokenCreated(token: IApiToken) {
 
 		<XButton
 			v-else
-			icon="plus"
-			class="mbe-4"
+			class="key-new"
 			:loading="isFetching || deleteMutation.isPending.value"
 			@click="() => showCreateForm = true"
 		>
@@ -216,6 +149,7 @@ function onTokenCreated(token: IApiToken) {
 
 		<Modal
 			:enabled="!!rotation"
+			escape-sound="menu-close"
 			@close="closeRotation"
 		>
 			<template #header>
@@ -270,6 +204,7 @@ function onTokenCreated(token: IApiToken) {
 
 		<Modal
 			:enabled="showDeleteModal"
+			escape-sound="menu-close"
 			@close="showDeleteModal = false"
 			@submit="deleteToken()"
 		>
@@ -288,7 +223,9 @@ function onTokenCreated(token: IApiToken) {
 </template>
 
 <style lang="scss" scoped>
-.preset-buttons {
-	margin-block-start: 1rem;
+// "New" sits at the bottom right of the key ring, like the macro window's button row.
+.key-new {
+	display: flex;
+	margin-inline-start: auto;
 }
 </style>

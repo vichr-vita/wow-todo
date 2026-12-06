@@ -3,6 +3,13 @@
 		class="datepicker-popup"
 		:class="{'datepicker-popup--no-shortcuts': !showShortcuts}"
 	>
+		<p
+			v-if="title !== ''"
+			class="datepicker-popup__title"
+			aria-hidden="true"
+		>
+			{{ title }}
+		</p>
 		<DatepickerInline
 			:model-value="modelValue"
 			:show-shortcuts="showShortcuts"
@@ -15,13 +22,9 @@
 
 		<div class="datepicker-popup__footer">
 			<div class="datepicker-popup__summary">
-				<Icon
-					:icon="['far', 'calendar-check']"
-					class="datepicker-popup__summary-icon"
-				/>
 				<span>{{ modelValue === null ? $t('input.datepicker.noDate') : formatDate(modelValue, summaryFormat) }}</span>
 			</div>
-			<!-- On mobile the sheet header carries Clear. -->
+			<!-- On a phone the popup's header carries Clear. -->
 			<XButton
 				v-if="!isMobile"
 				variant="secondary"
@@ -58,10 +61,13 @@ const props = withDefaults(defineProps<{
 	showShortcuts?: boolean,
 	minDate?: Date | null,
 	confirmDisabled?: boolean,
+	// Printed on the header plate; the phone popup has its own plate instead.
+	title?: string,
 }>(), {
 	showShortcuts: true,
 	minDate: null,
 	confirmDisabled: false,
+	title: '',
 })
 
 const emit = defineEmits<{
@@ -82,13 +88,12 @@ function confirm() {
 </script>
 
 <style lang="scss" scoped>
+// The picker is a Classic dialog: the dark stone box of StaticPopup with its title on the
+// stone header plate. On a phone the popup around it is that frame.
 .datepicker-popup {
 	position: relative;
-	background: var(--white);
-	border: 1px solid var(--grey-200);
-	border-radius: $radius-large;
-	box-shadow: var(--shadow-md);
-	overflow: hidden;
+	@include wow-dialog;
+	color: var(--wow-white);
 	inline-size: 548px;
 	max-inline-size: calc(100vw - 2rem);
 
@@ -100,26 +105,36 @@ function confirm() {
 		inline-size: 100%;
 		max-inline-size: none;
 		border: 0;
-		border-radius: 0;
-		box-shadow: none;
+		border-image: none;
+		background: transparent;
+	}
+}
+
+.datepicker-popup__title {
+	inline-size: wow-px(160);
+	max-inline-size: 100%;
+	margin: 0 auto;
+	padding: wow-px(9) .5rem wow-px(8);
+	background: url('#{$wow-textures}/ui/dialog-header.png') center / 100% 100% no-repeat;
+	text-align: center;
+	font-family: $wow-font;
+	font-size: var(--wow-font-size);
+	line-height: 1.2;
+	@include wow-text-gold;
+	overflow-wrap: anywhere;
+
+	.bottom-sheet & {
+		display: none;
 	}
 }
 
 .datepicker-popup__footer {
 	display: flex;
 	align-items: center;
-	gap: .75rem;
-	padding: .75rem 1rem;
-	border-block-start: 1px solid var(--grey-200);
-	background: var(--grey-50);
-
-	.bottom-sheet & {
-		flex-direction: column;
-		align-items: stretch;
-		gap: .5rem;
-		padding-block-end: 1rem;
-		background: var(--white);
-	}
+	gap: .5rem;
+	padding: .5rem .75rem;
+	border-block-start: 1px solid rgba(107, 100, 87, .6);
+	flex-wrap: wrap;
 }
 
 .datepicker-popup__summary {
@@ -128,22 +143,9 @@ function confirm() {
 	gap: .5rem;
 	flex: 1;
 	min-inline-size: 0;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	font-size: .85rem;
-	font-weight: 600;
-	color: var(--grey-700);
+	flex-wrap: wrap;
+	font-size: .9rem;
+	@include wow-text-highlight;
 	font-variant-numeric: tabular-nums;
-}
-
-.datepicker-popup__summary-icon {
-	color: var(--primary);
-}
-
-.datepicker__close-button {
-	.bottom-sheet & {
-		min-block-size: 44px;
-	}
 }
 </style>

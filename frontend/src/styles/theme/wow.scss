@@ -1,0 +1,576 @@
+// The Classic WoW skin for plain elements and Bulma classes. Components with scoped
+// styles carry their own skin; the shared pieces (frames, borders, ink) are mixins
+// in wow-mixins.scss.
+
+html {
+  background: var(--site-background);
+}
+
+body {
+  font-family: $wow-font;
+  font-size: var(--wow-font-size);
+  color: var(--text);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: $wow-font;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.title,
+.subtitle {
+  color: var(--wow-heading);
+  text-shadow: 1px 1px 0 #000;
+}
+
+strong {
+  color: inherit;
+}
+
+::selection {
+  background: rgba(255, 209, 0, .35);
+}
+
+hr {
+  height: wow-px(8);
+  border: 0;
+  background: url('#{$wow-textures}/dialogframe/ui-dialogbox-divider.png') 0 0 / wow-px(256) wow-px(32) repeat-x;
+}
+
+// Edit boxes: a dark well inside the thin stone border of InputBoxTemplate.
+.input,
+.textarea,
+.select select {
+  background-color: var(--input-background-color);
+  background-clip: padding-box;
+  color: var(--input-color);
+  border: wow-px(3) solid transparent;
+  border-image: url('#{$wow-textures}/ui/input-border.png') 3 4 fill stretch;
+  border-radius: 0;
+  font-size: var(--wow-font-size);
+  text-shadow: 1px 1px 0 #000;
+  box-shadow: none;
+
+  &::placeholder {
+    color: var(--input-placeholder-color);
+  }
+
+  &:hover {
+    border-color: transparent;
+  }
+
+  &:focus,
+  &.is-focused,
+  &:active {
+    border-color: transparent;
+    box-shadow: 0 0 0 1px rgba(255, 209, 0, .55);
+  }
+
+  &[disabled],
+  &[readonly] {
+    background-color: rgba(0, 0, 0, .3);
+    color: var(--wow-gray);
+    border-color: transparent;
+  }
+
+  @at-root .no-wow-assets & {
+    border: 1px solid var(--wow-metal);
+    border-image: none;
+  }
+}
+
+// Number boxes are plain edit boxes: the game has no spin buttons, and arrow keys still step the value.
+input[type='number'] {
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
+.input.is-danger,
+.textarea.is-danger {
+  box-shadow: 0 0 0 1px var(--wow-red);
+}
+
+.select:not(.is-multiple):not(.is-loading)::after {
+  border: 0;
+  width: wow-px(12);
+  height: wow-px(12);
+  margin-block-start: wow-px(-5);
+  transform: none;
+  background: url('#{$wow-textures}/buttons/arrow-down-up.png') center / contain no-repeat;
+}
+
+.select select {
+  cursor: pointer;
+
+  option {
+    background: var(--wow-surface);
+    color: var(--wow-white);
+  }
+}
+
+// Where the browser can style the list of a select, it opens as a Classic dropdown menu:
+// a tooltip box, white entries, the gold bar under the pointer. Elsewhere the native list shows.
+@supports (appearance: base-select) {
+  .select select:not([multiple]),
+  .select select:not([multiple])::picker(select) {
+    appearance: base-select;
+  }
+
+  .select select:not([multiple]) {
+    align-items: center;
+
+    &::picker-icon {
+      display: none;
+    }
+
+    &::picker(select) {
+      @include wow-tooltip;
+      // Nearly opaque, so the form behind the list does not show through its entries.
+      background: rgba(10, 10, 22, .97) padding-box;
+      margin-block: wow-px(2);
+      padding: wow-px(3);
+      font-family: $wow-font;
+      font-size: var(--wow-font-size);
+    }
+
+    option {
+      min-block-size: 1.7em;
+      padding: .1em .7em;
+      background: transparent;
+      @include wow-text-highlight;
+
+      &::checkmark {
+        display: none;
+      }
+
+      &:checked {
+        color: var(--wow-gold);
+      }
+
+      &:hover,
+      &:focus-visible {
+        background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
+        outline: none;
+      }
+    }
+  }
+}
+
+// Check buttons and radio buttons, drawn from the option frame's textures.
+input[type='checkbox'],
+input[type='radio'] {
+  appearance: none;
+  flex: 0 0 auto;
+  margin: 0;
+  vertical-align: middle;
+  cursor: pointer;
+  background: center / 100% 100% no-repeat;
+
+  &:disabled {
+    cursor: not-allowed;
+    filter: grayscale(1) brightness(.8);
+  }
+
+  @at-root .no-wow-assets & {
+    appearance: auto;
+    accent-color: var(--wow-gold);
+  }
+}
+
+input[type='checkbox'] {
+  inline-size: 22px;
+  block-size: 19px;
+  background-image: url('#{$wow-textures}/ui/checkbox.png');
+
+  &:checked {
+    background-image: url('#{$wow-textures}/ui/checkbox-check.png'), url('#{$wow-textures}/ui/checkbox.png');
+  }
+
+  &:indeterminate {
+    background-image: linear-gradient(var(--wow-gold), var(--wow-gold)), url('#{$wow-textures}/ui/checkbox.png');
+    background-size: 8px 2px, 100% 100%;
+  }
+}
+
+input[type='radio'] {
+  inline-size: 16px;
+  block-size: 16px;
+  background-image: url('#{$wow-textures}/buttons/ui-radiobutton.png');
+  background-size: 400% 100%;
+  background-position: 0 0;
+
+  &:checked {
+    background-position: 33.333% 0;
+  }
+}
+
+.label,
+label.label {
+  @include wow-text-gold;
+  font-weight: 400;
+}
+
+.help {
+  color: var(--text-light);
+
+  &.is-danger {
+    color: var(--wow-red);
+  }
+}
+
+.field.has-addons .button {
+  height: auto;
+}
+
+// The inline title editors keep their own size but lose the box until focused.
+.input.title {
+  border-image: none;
+  border-color: transparent;
+  color: var(--wow-heading);
+  box-shadow: none;
+}
+
+// Roster style tables (Who list, guild roster, auction browse).
+.table {
+  background: transparent;
+  color: var(--wow-white);
+
+  thead th,
+  th {
+    @include wow-text-gold;
+    font-weight: 400;
+    border-color: rgba(107, 100, 87, .5);
+  }
+
+  td {
+    border-color: rgba(107, 100, 87, .25);
+    text-shadow: 1px 1px 0 #000;
+  }
+
+  &.is-striped tbody tr:not(.is-selected):nth-child(even) {
+    background: rgba(255, 255, 255, .03);
+  }
+
+  &.is-hoverable tbody tr:not(.is-selected):hover,
+  &.is-hoverable.is-striped tbody tr:not(.is-selected):hover {
+    background: rgba(255, 209, 0, .12);
+  }
+}
+
+.table.has-actions {
+  border-block-start: 0;
+  border-radius: 0;
+}
+
+.box {
+  @include wow-tooltip;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--text);
+}
+
+.content {
+  blockquote {
+    background-color: rgba(0, 0, 0, .25);
+    border-inline-start: 2px solid var(--wow-metal);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--wow-heading);
+    font-weight: 400;
+  }
+
+  code,
+  pre {
+    background: rgba(0, 0, 0, .4);
+    color: var(--wow-white);
+    font-family: $wow-font-chat;
+  }
+}
+
+.tag:not(body) {
+  border-radius: 0;
+  font-family: $wow-font;
+  text-shadow: none;
+}
+
+.menu-label {
+  @include wow-text-gold;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+// Text printed on parchment anywhere in the app.
+.wow-parchment {
+  @include wow-parchment-ink;
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .title {
+    font-family: $wow-font-quest;
+    color: #000;
+    text-shadow: none;
+  }
+
+  .input,
+  .textarea,
+  .select select,
+  .table td,
+  .label {
+    text-shadow: none;
+  }
+
+  .label {
+    color: var(--wow-ink);
+  }
+}
+
+// The classes below are the app's WoW vocabulary. Views compose them instead of
+// re-drawing frames: a dark dialog panel, a tooltip box, a gold section header
+// and the list rows of the quest log.
+.wow-panel {
+  @include wow-dialog;
+}
+
+.wow-tooltip {
+  @include wow-tooltip;
+}
+
+.wow-header {
+  @include wow-text-gold;
+  font-family: $wow-font;
+  font-weight: 400;
+}
+
+.wow-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  min-block-size: wow-px(16);
+  padding: wow-px(1) wow-px(4);
+  color: var(--wow-gold);
+  text-shadow: 1px 1px 0 #000;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--wow-white);
+    background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat;
+    background-blend-mode: screen;
+  }
+
+  &.is-selected,
+  &.router-link-exact-active {
+    color: var(--wow-white);
+    background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
+  }
+}
+
+// Option rows of the Interface Options and Guild Control frames: the gold label on the
+// left, its control beside it ("Rank Label: [ ]"). Put it on a form whose children are
+// FormFields; `.wow-option-wide` spans both columns. Labels stack above on phones.
+// --wow-option-label-min lines up the labels of several row groups in one frame.
+.wow-option-rows {
+  display: grid;
+  grid-template-columns: minmax(var(--wow-option-label-min, 0), max-content) minmax(0, 1fr);
+  align-items: start;
+  gap: wow-px(6) wow-px(10);
+
+  > .field {
+    display: contents;
+  }
+
+  > .field > .label,
+  > .wow-option-label {
+    @include wow-text-gold;
+    grid-column: 1;
+    margin: 0;
+    padding-block-start: wow-px(7);
+    font-weight: 400;
+    text-align: end;
+  }
+
+  > .field > .control,
+  > .field > .help {
+    grid-column: 2;
+    margin: 0;
+  }
+
+  > .wow-option-wide {
+    grid-column: 1 / -1;
+  }
+
+  // Text fields in an options panel are glue edit boxes.
+  > .field .input {
+    @include wow-edit-box;
+  }
+
+  @media screen and (max-width: $mobile) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: wow-px(3);
+
+    > .field > .label,
+    > .wow-option-label {
+      padding-block-start: wow-px(4);
+      text-align: start;
+    }
+
+    > .field > .control,
+    > .field > .help {
+      grid-column: 1;
+    }
+  }
+}
+
+// A rich text note (the Editor) as a glue edit box that grows with its text. The Format
+// menu button sits in its corner like the emote button of a chat edit box; Edit stays under
+// the text. Put it on the Editor.
+.wow-note-box {
+  position: relative;
+  border: wow-px(5) solid transparent;
+  border-width: wow-px(5) wow-px(6);
+  border-image: url('#{$wow-textures}/ui/glue-editbox.png') 6 7 fill stretch;
+
+  @at-root .no-wow-assets & {
+    border: 1px solid var(--wow-metal);
+    border-image: none;
+  }
+
+  .tiptap__wrapper {
+    background: none;
+    box-shadow: none;
+  }
+
+  .tiptap__editor,
+  .tiptap__editor.tiptap__editor-is-edit-enabled {
+    // Two lines, so a placeholder fits on a phone.
+    min-block-size: wow-px(58);
+    max-block-size: wow-px(160);
+    overflow-y: auto;
+  }
+
+  .ProseMirror {
+    padding: wow-px(4) wow-px(30) wow-px(4) wow-px(6);
+    color: var(--wow-white);
+    text-shadow: 1px 1px 0 #000;
+  }
+
+  .tiptap__edit-bar:not(:has(.done-edit)) {
+    position: absolute;
+    inset-block-end: wow-px(3);
+    inset-inline-end: wow-px(3);
+    margin: 0;
+  }
+
+  .tiptap__edit-bar:has(.done-edit) {
+    margin: wow-px(4);
+  }
+}
+
+// Check buttons in columns, as in the Guild Control frame's rank permissions.
+.wow-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: wow-px(2) wow-px(16);
+}
+
+// A box of options with its gold title over the top edge, as the Interface Options frame
+// groups its settings: the tooltip rim, dimmed, around a darker well. Use on a fieldset
+// with a legend.
+.wow-options-box {
+  position: relative;
+  min-inline-size: 0;
+  margin: wow-px(16) 0 0;
+  padding: wow-px(16) wow-px(12) wow-px(10);
+  border: 0;
+  background: rgba(0, 0, 0, .35);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: wow-px(4) solid transparent;
+    border-image: url('#{$wow-textures}/frames/tooltip-border.png') 16 / wow-px(16) round;
+    opacity: .6;
+    pointer-events: none;
+  }
+
+  > legend {
+    @include wow-text-gold;
+    position: absolute;
+    inset-block-start: wow-px(-13);
+    inset-inline-start: wow-px(10);
+    padding: 0 wow-px(4);
+    font-family: $wow-font;
+    font-size: var(--wow-font-size);
+  }
+
+  @at-root .no-wow-assets &::before {
+    border: 1px solid var(--wow-metal);
+    border-image: none;
+  }
+}
+
+// The small round arrow button that opens a drop-down menu (UIDropDownMenu's button).
+.wow-menu-button {
+  flex: 0 0 auto;
+  display: inline-block;
+  inline-size: wow-px(24);
+  block-size: wow-px(24);
+  background: url('#{$wow-textures}/chatframe/ui-chaticon-scrolldown-up.png') center / 100% 100% no-repeat;
+
+  &:hover,
+  &:focus-visible {
+    filter: brightness(1.25);
+  }
+
+  &:active,
+  &[aria-expanded='true'] {
+    background-image: url('#{$wow-textures}/chatframe/ui-chaticon-scrolldown-down.png');
+  }
+
+  > svg,
+  > .icon {
+    display: none;
+  }
+
+  @at-root .no-wow-assets & {
+    background: none;
+    color: var(--wow-gold);
+
+    > svg,
+    > .icon {
+      display: inline-block;
+    }
+  }
+}
+
+// Quest difficulty, mapped from task priority.
+.wow-difficulty-trivial { color: var(--wow-difficulty-trivial); }
+.wow-difficulty-standard { color: var(--wow-difficulty-standard); }
+.wow-difficulty-difficult { color: var(--wow-difficulty-difficult); }
+.wow-difficulty-verydifficult { color: var(--wow-difficulty-verydifficult); }
+.wow-difficulty-impossible { color: var(--wow-difficulty-impossible); }

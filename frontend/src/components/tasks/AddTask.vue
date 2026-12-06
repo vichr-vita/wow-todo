@@ -11,9 +11,6 @@
 				>
 					{{ $t('project.list.addPlaceholder') }}
 				</label>
-				<span class="icon is-small task-icon">
-					<Icon icon="tasks" />
-				</span>
 				<textarea
 					:id="textareaId"
 					ref="newTaskInput"
@@ -35,14 +32,11 @@
 				<XButton
 					class="add-task-button"
 					:disabled="newTaskTitle === '' || showLoading || undefined"
-					icon="plus"
 					:loading="loading"
 					:aria-label="$t('project.list.add')"
 					@click="addTask()"
 				>
-					<span class="button-text">
-						{{ $t('project.list.add') }}
-					</span>
+					{{ $t('project.list.add') }}
 				</XButton>
 			</p>
 		</div>
@@ -73,13 +67,15 @@ import QuickAddMagic from '@/components/tasks/partials/QuickAddMagic.vue'
 import {parseSubtasksViaIndention, type TaskWithParent} from '@/helpers/parseSubtasksViaIndention'
 import {getLabelsFromPrefix} from '@/modules/quickAddMagic'
 import {runWrites} from '@/helpers/runWrites'
-import {error} from '@/message'
+import {error, success} from '@/message'
+import {playSound} from '@/helpers/wowSound'
 
 import {useAuthStore} from '@/stores/auth'
 import {useConfigStore} from '@/stores/config'
 import {reportSkippedLabels, useQuickAddTask} from '@/composables/useQuickAddTask'
 
 import {useAutoHeightTextarea} from '@/composables/useAutoHeightTextarea'
+import {useQuestDraft} from '@/composables/useQuestDraft'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 
 const {autofocus = true} = defineProps<{
@@ -92,7 +88,7 @@ const emit = defineEmits<{
 
 const textareaId = computed(() => `task-add-textarea-${Math.random().toString(36).substr(2, 9)}`)
 
-const newTaskTitle = ref('')
+const newTaskTitle = useQuestDraft()
 const {textarea: newTaskInput} = useAutoHeightTextarea(newTaskTitle)
 
 const {t} = useI18n({useScope: 'global'})
@@ -227,6 +223,10 @@ async function addTask() {
 
 		assertClientRequestContext(context)
 		if (allCreated.length > 0) {
+			playSound('quest-accept')
+			success({message: allCreated.length === 1
+				? t('task.accepted', {title: allCreated[0].title})
+				: t('task.acceptedMany', {count: allCreated.length})})
 			emit('tasksAdded', allCreated)
 		}
 
@@ -273,8 +273,8 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
+// The edit box and red button of a Classic frame: one line that grows while typing.
 .task-add,
-	// overwrite bulma styles
 .task-add .add-task__field {
 	margin-block-end: 0;
 }
@@ -282,7 +282,8 @@ defineExpose({
 .task-add .add-task__field {
 	display: flex;
 	justify-content: flex-start;
-	gap: .75rem;
+	align-items: center;
+	gap: wow-px(8);
 
 	.control {
 		flex-shrink: 0;
@@ -296,55 +297,54 @@ defineExpose({
 	flex-grow: 1;
 
 	textarea {
-		padding-inline: 2.5rem;
+		display: block;
+		block-size: auto;
+		min-block-size: var(--wow-button-height);
+		padding-block: wow-px(2);
+		padding-inline: .6em 2em;
+		line-height: 1.3;
 	}
 
-	.icon {
-		color: var(--grey-300);
-	}
-
-	.task-icon, 
-	:deep(.quick-add-magic-trigger-btn) {
+	// The help button is a plain gold question mark in the game font.
+	:deep(.quick-add-magic-trigger-btn),
+	:deep(.show-helper-text) {
 		position: absolute;
-		inset-block-start: .75rem;
-	}
+		inset-block-start: 50%;
+		inset-inline-end: .6em;
+		transform: translateY(-50%);
+		inline-size: 1em;
+		block-size: 1.2em;
+		color: var(--wow-gold);
+		font-family: $wow-font;
+		line-height: 1.2;
+		text-align: center;
+		text-shadow: 1px 1px 0 #000000;
 
-	:deep(.quick-add-magic-trigger-btn) {
-		inset-inline-end: .75rem;
-	}
-
-	.task-icon {
-		inset-inline-start: 1rem;
-	}
-}
-
-.add-task-button {
-	block-size: 100% !important;
-
-	@media screen and (max-width: $tablet) {
-		.button-text {
-			display: none;
+		&::before {
+			content: '?';
 		}
 
-		:deep(.icon) {
-			margin: 0 !important;
+		&:hover,
+		&:focus-visible {
+			color: var(--wow-white);
+		}
+
+		svg {
+			display: none;
 		}
 	}
 }
 
 .add-task-textarea {
-	transition: border-color $transition;
 	resize: none;
 }
 
 // Adding this class when the textarea has no text prevents the textarea from wrapping the placeholder.
 .textarea-empty {
 	white-space: nowrap;
-	text-overflow: ellipsis;
 }
 
 .control .icon {
-	transition: all $transition;
 	z-index: 4;
 }
 </style>

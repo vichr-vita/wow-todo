@@ -61,9 +61,9 @@
 				:label="$t('user.settings.general.defaultDueTime')"
 				layout="two-col"
 			>
-				<FormInput
+				<TimeField
 					v-model="settings.frontend_settings.default_due_time"
-					type="time"
+					:unset-label="$t('user.settings.general.defaultDueTimeUnset')"
 				/>
 			</FormField>
 			<p class="help">
@@ -96,11 +96,7 @@
 				:label="$t('user.settings.general.overdueTasksRemindersTime')"
 				layout="two-col"
 			>
-				<FormInput
-					v-model="settings.overdue_tasks_reminders_time"
-					type="time"
-					@keyup.enter="updateSettings"
-				/>
+				<TimeField v-model="settings.overdue_tasks_reminders_time" />
 			</FormField>
 		</div>
 	</Card>
@@ -169,10 +165,7 @@
 				:label="$t('user.settings.general.timeTrackingDefaultStart')"
 				layout="two-col"
 			>
-				<FormInput
-					v-model="settings.frontend_settings.time_tracking_default_start"
-					type="time"
-				/>
+				<TimeField v-model="settings.frontend_settings.time_tracking_default_start" />
 			</FormField>
 		</div>
 	</Card>
@@ -183,15 +176,6 @@
 		:loading="saving"
 	>
 		<div class="field-group">
-			<FormField
-				:label="$t('user.settings.appearance.title')"
-				layout="two-col"
-			>
-				<FormSelect
-					v-model="settings.frontend_settings.color_schema"
-					:options="colorSchemeOptions"
-				/>
-			</FormField>
 			<FormField
 				:label="$t('user.settings.quickAddMagic.title')"
 				layout="two-col"
@@ -227,10 +211,6 @@
 					:options="defaultTaskRelationTypeOptions"
 				/>
 			</FormField>
-			<FormCheckbox
-				v-model="settings.frontend_settings.play_sound_when_done"
-				:label="$t('user.settings.general.playSoundWhenDone')"
-			/>
 			<FormCheckbox
 				v-model="settings.frontend_settings.allow_icon_changes"
 				:label="$t('user.settings.general.allowIconChanges')"
@@ -294,19 +274,30 @@
 		</div>
 	</Card>
 
-	<div class="sticky-save">
-		<CustomTransition name="fade">
+	<!-- The Okay and Cancel buttons, moved into the bottom edge of the options frame. -->
+	<Teleport
+		defer
+		:to="optionsButtons"
+		:disabled="!optionsButtons"
+	>
+		<div class="options-save">
 			<XButton
-				v-if="isDirty"
+				variant="secondary"
+				:disabled="!isDirty || saving"
+				@click="discardChanges"
+			>
+				{{ $t('misc.cancel') }}
+			</XButton>
+			<XButton
 				v-cy="'saveGeneralSettings'"
+				:disabled="!isDirty"
 				:loading="saving"
-				class="is-fullwidth"
 				@click="updateSettings()"
 			>
-				{{ $t('misc.save') }}
+				{{ $t('misc.okay') }}
 			</XButton>
-		</CustomTransition>
-	</div>
+		</div>
+	</Teleport>
 </template>
 
 
@@ -316,7 +307,7 @@ import {
 	diffUserSettings,
 	type UserSettingsEdits,
 } from '@/client/queries/account'
-import {computed, ref, type DeepReadonly, type Ref} from 'vue'
+import {computed, inject, ref, type DeepReadonly, type Ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import isEqual from 'fast-deep-equal'
 
@@ -324,11 +315,12 @@ import {PrefixMode} from '@/modules/quickAddMagic'
 
 import ProjectSearch from '@/components/tasks/partials/ProjectSearch.vue'
 import Multiselect from '@/components/input/Multiselect.vue'
-import CustomTransition from '@/components/misc/CustomTransition.vue'
 import FormField from '@/components/input/FormField.vue'
 import FormInput from '@/components/input/FormInput.vue'
 import FormSelect from '@/components/input/FormSelect.vue'
 import FormCheckbox from '@/components/input/FormCheckbox.vue'
+import TimeField from '@/components/input/TimeField.vue'
+import {OPTIONS_BUTTONS_TARGET} from '@/components/misc/SideNavShell.vue'
 
 import {SUPPORTED_LOCALES} from '@/i18n'
 import {useQuery} from '@tanstack/vue-query'
@@ -364,6 +356,8 @@ const emit = defineEmits<{
 }>()
 
 defineOptions({name: 'UserSettingsGeneralForm'})
+
+const optionsButtons = inject(OPTIONS_BUTTONS_TARGET, null)
 
 const isDesktop = isDesktopApp()
 
@@ -411,12 +405,6 @@ const dateDisplayOptions = computed(() => [
 const timeFormatOptions = computed(() => [
 	{value: TIME_FORMAT.HOURS_12, label: t('user.settings.general.timeFormatOptions.12h')},
 	{value: TIME_FORMAT.HOURS_24, label: t('user.settings.general.timeFormatOptions.24h')},
-])
-
-const colorSchemeOptions = computed(() => [
-	{value: 'light', label: t('user.settings.appearance.colorScheme.light')},
-	{value: 'auto', label: t('user.settings.appearance.colorScheme.system')},
-	{value: 'dark', label: t('user.settings.appearance.colorScheme.dark')},
 ])
 
 const quickAddMagicModeOptions = computed(() =>
@@ -528,6 +516,11 @@ const filterUsedInOverview = computed({
 })
 const hasFilters = computed(() => projectList.projectsArray.some(isSavedFilterProject))
 
+// Cancel: drops the unsaved edits and shows the stored settings again.
+function discardChanges() {
+	settings.value = createUserSettingsDraft(savedSettings.value)
+}
+
 function updateSettings() {
 	if (props.saving) return
 	const submitted = createUserSettingsDraft(settings.value)
@@ -560,9 +553,11 @@ defineExpose({
 	grid-template-columns: 1fr;
 }
 
-.sticky-save {
-	position: sticky;
-	inset-block-end: 0;
-	padding: .25rem 1rem 1rem;
+.options-save {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: wow-px(6);
+	padding-block-start: wow-px(8);
 }
 </style>

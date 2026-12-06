@@ -50,7 +50,7 @@ it('sets and clears a task subscription', async () => {
 		entity: 'task',
 		entityID: 1,
 	}})
-	expect(success).toHaveBeenCalledWith({message: 'You are now subscribed to this task'})
+	expect(success).toHaveBeenCalledWith({message: 'You now watch this quest.'})
 
 	sdk.subscriptionsDelete.mockResolvedValue({data: undefined})
 	await client.getMutationCache().build(client, setTaskSubscriptionMutationOptions())
@@ -63,7 +63,7 @@ it('sets and clears a task subscription', async () => {
 		entity: 'task',
 		entityID: 1,
 	}})
-	expect(success).toHaveBeenLastCalledWith({message: 'You are now unsubscribed to this task'})
+	expect(success).toHaveBeenLastCalledWith({message: 'You no longer watch this quest.'})
 })
 
 it('does not create a cache entry for an unrelated task id', async () => {

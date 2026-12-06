@@ -52,21 +52,12 @@
 		</NoAuthWrapper>
 	</section>
 	<CustomTransition name="fade">
-		<section
-			v-if="baseStore.loading"
-			class="vikunja-loading"
-		>
-			<Logo class="logo" />
-			<p>
-				<span class="loader-container is-loading-small is-loading" />
-				{{ $t('ready.loading') }}
-			</p>
-		</section>
+		<LoadingScreen v-if="baseStore.loading" />
 	</CustomTransition>
 </template>
 
 <script lang="ts" setup>
-import Logo from '@/assets/logo.svg?component'
+import LoadingScreen from '@/components/home/LoadingScreen.vue'
 import ApiConfig from '@/components/misc/ApiConfig.vue'
 import Message from '@/components/misc/Message.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
@@ -84,40 +75,8 @@ const baseStore = useBaseStore()
 <style lang="scss" scoped>
 // stylelint-disable no-invalid-position-declaration
 
-.vikunja-loading {
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	block-size: 100vh;
-	inline-size: 100vw;
-	flex-direction: column;
-	position: fixed;
-	inset-block-start: 0;
-	inset-inline-start: 0;
-	inset-block-end: 0;
-	inset-inline-end: 0;
-	background: var(--grey-100);
-	z-index: 99;
-}
-
-.logo {
-	margin-block-end: 1rem;
-	inline-size: 100px;
-	block-size: 100px;
-}
-
-.loader-container {
-	margin-inline-end: 1rem;
-
-	&.is-loading::after {
-		border-inline-start-color: var(--grey-400);
-		border-block-end-color: var(--grey-400);
-	}
-}
-
 .offline {
-	background: url('@/assets/llama-nightscape.jpg') no-repeat center;
-	background-size: cover;
+	background: #000000 url('/wow/backgrounds/ruinsoflordaeron.jpg') no-repeat center / max(100%, calc(100vh * 2.7)) auto;
 	block-size: 100vh;
 }
 
@@ -126,14 +85,15 @@ const baseStore = useBaseStore()
 	position: absolute;
 	inline-size: 100vw;
 	inset-block-end: 5vh;
-	color: $white;
+	color: var(--wow-white);
+	text-shadow: 1px 1px 0 #000000;
 	padding: 0 1rem;
 }
 
 .title {
+	@include wow-text-gold;
 	text-align: center;
-	color: $white;
-	font-weight: 700 !important;
+	font-weight: 400 !important;
 	font-size: 1.5rem;
 }
 </style>

@@ -21,7 +21,7 @@ const testAndAssertFailed = async (page: Page, fixture: LoginCredentials): Promi
 
 	await loginPromise
 	await expect(page).toHaveURL('/login')
-	await expect(page.locator('div.message.danger')).toContainText('Wrong username or password.')
+	await expect(page.locator('div.message.danger')).toContainText('The information you have entered is not valid.')
 }
 
 const credentials: LoginCredentials = {

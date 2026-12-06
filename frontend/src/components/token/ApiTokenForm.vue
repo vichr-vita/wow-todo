@@ -12,6 +12,7 @@ import FormField from '@/components/input/FormField.vue'
 import type {ApiToken as IApiToken} from '@/client/generated'
 import type {ApiTokenRoutes, ApiTokenPreset} from '@/helpers/apiToken'
 import {parseScopesFromQuery} from '@/helpers/parseScopesFromQuery'
+import {useApiTokenLabels} from './useApiTokenLabels'
 
 type IApiPermission = NonNullable<IApiToken['permissions']>
 type ApiTokenDraft = ApiTokenWritable & {
@@ -23,6 +24,8 @@ const props = withDefaults(defineProps<{
 	ownerId?: number,
 	initialTitle?: string,
 	initialScopes?: string,
+	// The preset that `initialScopes` amounts to, shown as already chosen.
+	initialPreset?: string,
 	routes?: ApiTokenRoutes,
 	presets?: ApiTokenPreset[],
 	lockedScopes?: IApiPermission,
@@ -30,6 +33,7 @@ const props = withDefaults(defineProps<{
 	ownerId: undefined,
 	initialTitle: '',
 	initialScopes: '',
+	initialPreset: undefined,
 	routes: undefined,
 	presets: undefined,
 	lockedScopes: () => ({}),
@@ -123,7 +127,6 @@ const defaultPresets: ApiTokenPreset[] = [
 	{
 		// Keep in sync with PermissionsForBot in veans/internal/client/routes.go.
 		id: 'veans',
-		label: 'Veans',
 		groups: {
 			tasks: ['read_one', 'read_all', 'create', 'update', 'position', 'read', 'update_bulk'],
 			projects: [
@@ -150,6 +153,9 @@ const defaultPresets: ApiTokenPreset[] = [
 ]
 
 const presets = computed(() => props.presets ?? defaultPresets)
+// The preset last applied; any manual change to a single right clears it.
+const chosenPreset = ref<string>()
+const {groupLabel, rightLabel} = useApiTokenLabels()
 
 let initialized = false
 watch(availableRoutes, routes => {
@@ -164,6 +170,7 @@ watch(availableRoutes, routes => {
 	}
 
 	if (props.initialScopes) {
+		chosenPreset.value = props.initialPreset
 		const requestedScopes = parseScopesFromQuery(props.initialScopes)
 		for (const [group, permissions] of Object.entries(requestedScopes)) {
 			if (newTokenPermissions.value[group]) {
@@ -203,6 +210,7 @@ function isGroupLocked(group: string) {
 
 function applyPreset(preset: ApiTokenPreset) {
 	resetPermissions()
+	chosenPreset.value = preset.id
 
 	for (const [groupKey, permissions] of Object.entries(preset.groups)) {
 		if (groupKey === '*') {
@@ -256,10 +264,6 @@ function toggleGroupPermissionsFromChild(group: string, checked: boolean) {
 	} else {
 		newTokenPermissionsGroup.value[group] = false
 	}
-}
-
-function formatPermissionTitle(title: string): string {
-	return title.replace(/_/g, ' ')
 }
 
 async function createToken() {
@@ -316,14 +320,17 @@ async function createToken() {
 	newTokenExpiryCustom.value = expiryDateIn(DEFAULT_EXPIRY_DAYS)
 	newTokenExpiryValid.value = true
 	resetPermissions()
+	chosenPreset.value = undefined
 
 	emit('created', token)
 }
 </script>
 
 <template>
-	<form @submit.prevent="createToken">
-		<!-- Title -->
+	<form
+		class="key-forge"
+		@submit.prevent="createToken"
+	>
 		<FormField
 			id="apiTokenTitle"
 			ref="apiTokenTitle"
@@ -336,7 +343,6 @@ async function createToken() {
 			@keyup="() => newTokenTitleValid = newToken.title !== ''"
 		/>
 
-		<!-- Expiry -->
 		<div class="field">
 			<label
 				class="label"
@@ -344,12 +350,11 @@ async function createToken() {
 			>
 				{{ $t('user.settings.apiTokens.attributes.expiresAt') }}
 			</label>
-			<div class="is-flex">
+			<div class="expiry-row">
 				<div class="control select">
 					<select
 						id="apiTokenExpiry"
 						v-model="newTokenExpiry"
-						class="select"
 					>
 						<option value="30">
 							{{ $t('user.settings.apiTokens.30d') }}
@@ -367,7 +372,7 @@ async function createToken() {
 				</div>
 				<div
 					v-if="newTokenExpiry === 'custom'"
-					class="control mis-2"
+					class="control"
 				>
 					<Datepicker
 						v-model="newTokenExpiryCustom"
@@ -386,64 +391,80 @@ async function createToken() {
 			</p>
 		</div>
 
-		<!-- Permissions -->
-		<div class="field">
-			<label class="label">{{ $t('user.settings.apiTokens.attributes.permissions') }}</label>
-			<p>{{ $t('user.settings.apiTokens.permissionExplanation') }}</p>
-
-			<!-- Presets -->
-			<div class="preset-buttons mbe-4">
-				<label class="label">{{ $t('user.settings.apiTokens.presets.title') }}</label>
-				<div
-					class="is-flex"
-					style="gap: .5rem; flex-wrap: wrap;"
-				>
-					<XButton
-						v-for="preset in presets"
-						:key="preset.id"
-						variant="secondary"
-						type="button"
-						@click="applyPreset(preset)"
-					>
-						{{ preset.label ?? $t(`user.settings.apiTokens.presets.${preset.id}`) }}
-					</XButton>
-				</div>
-			</div>
-
-			<div
-				v-for="(groupRoutes, group) in availableRoutes"
-				:key="group"
-				class="mbe-2"
+		<!-- What the key opens: one choice per preset, like the radio rows of the interface options. -->
+		<div
+			class="field preset-buttons"
+			role="radiogroup"
+			aria-labelledby="apiTokenPresets"
+		>
+			<span
+				id="apiTokenPresets"
+				class="label"
+			>{{ $t('user.settings.apiTokens.presets.title') }}</span>
+			<p class="preset-explanation">
+				{{ $t('user.settings.apiTokens.permissionExplanation') }}
+			</p>
+			<button
+				v-for="preset in presets"
+				:key="preset.id"
+				type="button"
+				role="radio"
+				class="preset"
+				:aria-checked="chosenPreset === preset.id"
+				data-sound="click"
+				@click="applyPreset(preset)"
 			>
-				<template
-					v-if="Object.keys(groupRoutes).length >= 1"
-				>
-					<FancyCheckbox
-						v-model="newTokenPermissionsGroup[group]"
-						:disabled="isGroupLocked(group)"
-						class="mie-2 is-capitalized has-text-weight-bold"
-						@update:modelValue="checked => selectPermissionGroup(group, checked)"
-					>
-						{{ formatPermissionTitle(group) }}
-					</FancyCheckbox>
-					<br>
-				</template>
-				<template
-					v-for="(paths, permission) in groupRoutes"
-					:key="group+'-'+permission"
-				>
-					<FancyCheckbox
-						v-model="newTokenPermissions[group][permission]"
-						:disabled="isLocked(group, permission)"
-						class="mis-4 mie-2 is-capitalized"
-						@update:modelValue="checked => toggleGroupPermissionsFromChild(group, checked)"
-					>
-						{{ formatPermissionTitle(permission) }}
-					</FancyCheckbox>
-					<br>
-				</template>
-			</div>
+				<span
+					class="preset-radio"
+					aria-hidden="true"
+				/>
+				<span class="preset-name">{{ preset.label ?? $t(`user.settings.apiTokens.presets.${preset.id}`) }}</span>
+				<span
+					v-if="$te(`user.settings.apiTokens.presetHints.${preset.id}`)"
+					class="preset-hint"
+				>{{ $t(`user.settings.apiTokens.presetHints.${preset.id}`) }}</span>
+			</button>
 		</div>
+
+		<!-- Every right on its own, folded away like a collapsed quest log header. -->
+		<details class="doors">
+			<summary
+				class="doors-toggle"
+				data-sound="click"
+			>
+				{{ $t('user.settings.apiTokens.fineTune') }}
+			</summary>
+			<div class="doors-list">
+				<fieldset
+					v-for="(groupRoutes, group) in availableRoutes"
+					:key="group"
+					class="door-group"
+				>
+					<legend v-if="Object.keys(groupRoutes).length >= 1">
+						<FancyCheckbox
+							v-model="newTokenPermissionsGroup[group]"
+							:disabled="isGroupLocked(group)"
+							class="door-group-name"
+							@update:modelValue="checked => {chosenPreset = undefined; selectPermissionGroup(group, checked)}"
+						>
+							{{ groupLabel(group) }}
+						</FancyCheckbox>
+					</legend>
+					<div class="door-rights">
+						<FancyCheckbox
+							v-for="(paths, permission) in groupRoutes"
+							:key="group+'-'+permission"
+							v-model="newTokenPermissions[group][permission]"
+							:disabled="isLocked(group, permission)"
+							class="door-right"
+							@update:modelValue="checked => {chosenPreset = undefined; toggleGroupPermissionsFromChild(group, checked)}"
+						>
+							{{ rightLabel(permission) }}
+						</FancyCheckbox>
+					</div>
+				</fieldset>
+			</div>
+		</details>
 
 		<p
 			v-if="!newTokenPermissionValid"
@@ -451,18 +472,169 @@ async function createToken() {
 		>
 			{{ $t('user.settings.apiTokens.permissionRequired') }}
 		</p>
-		<XButton
-			:loading="createMutation.isPending.value"
-			type="submit"
-		>
-			{{ $t('user.settings.apiTokens.createToken') }}
-		</XButton>
-		<XButton
-			variant="tertiary"
-			type="button"
-			@click="emit('cancel')"
-		>
-			{{ $t('misc.cancel') }}
-		</XButton>
+		<div class="forge-buttons">
+			<XButton
+				variant="secondary"
+				type="button"
+				@click="emit('cancel')"
+			>
+				{{ $t('misc.cancel') }}
+			</XButton>
+			<XButton
+				:loading="createMutation.isPending.value"
+				type="submit"
+			>
+				{{ $t('user.settings.apiTokens.createToken') }}
+			</XButton>
+		</div>
 	</form>
 </template>
+
+<style lang="scss" scoped>
+.expiry-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: wow-px(6);
+}
+
+.preset-explanation {
+	margin-block: wow-px(2) wow-px(6);
+}
+
+// A radio row: the Classic radio button, the preset's name in gold and what it grants in white.
+.preset {
+	display: grid;
+	grid-template-columns: auto auto 1fr;
+	align-items: baseline;
+	column-gap: wow-px(8);
+	inline-size: 100%;
+	padding: wow-px(3) wow-px(4);
+	border: 0;
+	background: transparent;
+	text-align: start;
+	font: inherit;
+	cursor: pointer;
+	position: relative;
+
+	// The list highlight bar, faint as in the options lists.
+	&:hover::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: url('#{$wow-textures}/buttons/ui-listbox-highlight2.png') center / 100% 100% no-repeat;
+		opacity: .3;
+		pointer-events: none;
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+	}
+
+	@media screen and (max-width: $tablet) {
+		grid-template-columns: auto 1fr;
+
+		.preset-hint {
+			grid-column: 2;
+		}
+	}
+}
+
+.preset-radio {
+	align-self: center;
+	inline-size: 16px;
+	block-size: 16px;
+	background: url('#{$wow-textures}/buttons/ui-radiobutton.png') 0 0 / 400% 100% no-repeat;
+
+	[aria-checked='true'] > & {
+		background-position: 33.333% 0;
+	}
+
+	@at-root .no-wow-assets & {
+		border: 1px solid var(--wow-gold);
+		border-radius: 50%;
+	}
+}
+
+.preset-name {
+	@include wow-text-gold;
+	white-space: nowrap;
+}
+
+.preset-hint {
+	color: var(--wow-white);
+	font-size: .85rem;
+}
+
+// The fold: a plus/minus button and a gold title, like a quest log zone header.
+.doors {
+	margin-block: wow-px(8);
+}
+
+.doors-toggle {
+	display: flex;
+	align-items: center;
+	gap: wow-px(6);
+	list-style: none;
+	cursor: pointer;
+	color: var(--wow-gold);
+
+	&::-webkit-details-marker {
+		display: none;
+	}
+
+	&::before {
+		content: '';
+		inline-size: wow-px(16);
+		block-size: wow-px(16);
+		background: url('#{$wow-textures}/buttons/ui-plusbutton-up.png') center / 100% 100% no-repeat;
+	}
+
+	[open] > &::before {
+		background-image: url('#{$wow-textures}/buttons/ui-minusbutton-up.png');
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+	}
+}
+
+.doors-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(wow-px(190), 1fr));
+	gap: wow-px(8) wow-px(14);
+	margin-block-start: wow-px(8);
+	padding: wow-px(8);
+	background: rgba(0, 0, 0, .5);
+	border: 1px solid rgba(107, 100, 87, .5);
+}
+
+.door-group {
+	min-inline-size: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+
+	legend {
+		padding: 0;
+	}
+}
+
+.door-rights {
+	display: flex;
+	flex-direction: column;
+	gap: wow-px(2);
+	padding-inline-start: wow-px(14);
+}
+
+.door-right :deep(.fancy-checkbox__content) {
+	color: var(--wow-white);
+}
+
+.forge-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: wow-px(6);
+	margin-block-start: wow-px(10);
+}
+</style>

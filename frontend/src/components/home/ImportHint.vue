@@ -1,3 +1,4 @@
+<!-- Offers the importers on the overview while the account has no quests yet. -->
 <script lang="ts" setup>
 import {computed} from 'vue'
 import {useConfigStore} from '@/stores/config'
@@ -15,8 +16,11 @@ const show = computed(() => migratorsEnabled.value
 </script>
 
 <template>
-	<template v-if="show && !loading">
-		<p class="mbs-4">
+	<div
+		v-if="show && !loading"
+		class="import-hint"
+	>
+		<p>
 			{{ $t('home.project.importText') }}
 		</p>
 		<XButton
@@ -25,5 +29,24 @@ const show = computed(() => migratorsEnabled.value
 		>
 			{{ $t('home.project.import') }}
 		</XButton>
-	</template>
+	</div>
 </template>
+
+<style lang="scss" scoped>
+// Shown like a StaticPopup: centred white text over its one red button.
+.import-hint {
+	@include wow-dialog;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: .75rem;
+	padding: wow-px(6) wow-px(12);
+	color: var(--wow-white);
+	text-align: center;
+	text-shadow: 1px 1px 0 #000000;
+
+	p {
+		margin: 0;
+	}
+}
+</style>

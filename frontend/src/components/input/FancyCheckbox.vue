@@ -10,7 +10,7 @@
 		:aria-label="ariaLabel"
 		@update:modelValue="value => emit('update:modelValue', value)"
 	>
-		<CheckboxIcon class="fancy-checkbox__icon" />
+		<span class="fancy-checkbox__icon" />
 		<span
 			v-if="$slots.default"
 			class="fancy-checkbox__content"
@@ -21,7 +21,6 @@
 </template>
 
 <script setup lang="ts">
-import CheckboxIcon from '@/assets/checkbox.svg?component'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 
 withDefaults(defineProps<{
@@ -41,72 +40,54 @@ const emit = defineEmits<{
 </script>
 
 <style lang="scss" scoped>
+// The Classic check button: the stone box with the big yellow tick.
 .fancy-checkbox {
-  display: inline-block;
-  padding-inline-end: 5px;
-  padding-block-start: 3px;
+	display: inline-flex;
+	align-items: center;
+	vertical-align: middle;
 
 	&.is-block {
-		display: block;
+		display: flex;
 		margin: .5rem .2rem;
 	}
 }
 
+// Check button labels are gold, like the labels of the interface options.
 .fancy-checkbox__content {
-	font-size: 0.8rem;
-	vertical-align: top;
+	color: var(--wow-gold);
+	font-size: 0.85rem;
 	padding-inline-start: .5rem;
 }
 
-.fancy-checkbox__icon:deep() {
-	position: relative;
-	z-index: 1;
-	stroke: var(--stroke-color, #c8ccd4);
-	transform: translate3d(0, 0, 0);
-	transition: all 0.2s ease;
+.fancy-checkbox__icon {
+	flex: 0 0 auto;
+	display: inline-block;
+	inline-size: 22px;
+	block-size: 19px;
+	background: url('#{$wow-textures}/ui/checkbox.png') center / 100% 100% no-repeat;
 
-	path,
-	polyline {
-		transition: all 0.2s linear, color 0.2s ease;
+	@at-root .no-wow-assets & {
+		border: 1px solid var(--wow-metal);
 	}
 }
 
-.fancy-checkbox:hover input:not(:disabled) + .fancy-checkbox__icon,
 .fancy-checkbox input:checked + .fancy-checkbox__icon {
-	--stroke-color: var(--primary);
+	background-image: url('#{$wow-textures}/ui/checkbox-check.png'), url('#{$wow-textures}/ui/checkbox.png');
+
+	@at-root .no-wow-assets & {
+		background: var(--wow-gold);
+	}
+}
+
+.fancy-checkbox:hover input:not(:disabled) + .fancy-checkbox__icon {
+	filter: brightness(1.3);
+}
+
+.fancy-checkbox.is-disabled .fancy-checkbox__icon {
+	filter: grayscale(1) brightness(.8);
 }
 
 .fancy-checkbox input:focus-visible + .fancy-checkbox__icon {
-	border-radius: 4px;
 	@include focus-ring;
-}
-
-@supports not selector(:focus-visible) {
-	.fancy-checkbox input:focus + .fancy-checkbox__icon {
-		border-radius: 4px;
-		@include focus-ring;
-	}
-}
-</style>
-
-<style lang="scss">
-// Since css-has-pseudo doesn't work with deep classes,
-// the following rules can't be scoped
-
-.fancy-checkbox :not(input:checked) + .fancy-checkbox__icon {
-	path {
-		transition-delay: 0.05s;
-	}
-}
-
-.fancy-checkbox input:checked + .fancy-checkbox__icon {
-	path {
-		stroke-dashoffset: 60;
-	}
-
-	polyline {
-		stroke-dashoffset: 42;
-		transition-delay: 0.15s;
-	}
 }
 </style>

@@ -18,12 +18,14 @@
 				@keyup.enter.prevent="authenticate()"
 			/>
 
-			<XButton
-				:loading="loading"
-				@click="authenticate()"
-			>
-				{{ $t('user.auth.login') }}
-			</XButton>
+			<div class="glue-buttons">
+				<XButton
+					:loading="loading"
+					@click="authenticate()"
+				>
+					{{ $t('user.auth.login') }}
+				</XButton>
+			</div>
 		</Card>
 		<Message
 			v-if="errorMessage !== ''"

@@ -722,7 +722,7 @@ test.describe('Task', () => {
 			await expect(page.locator('.task-view .property-labels .multiselect .input-wrapper span.tag')).toContainText(newLabelText)
 		})
 
-		test('Requires a second Enter to create a new label', async ({
+		test('Creates a new label with one Enter', async ({
 			authenticatedPage: page,
 			apiContext,
 			userToken,
@@ -741,14 +741,6 @@ test.describe('Task', () => {
 			await expect(createOption).toContainText(newLabelText)
 
 			await labelInput.press('Enter')
-			await expect(createOption).toBeFocused()
-			const before = await apiContext.get(`tasks/${tasks[0].id}`, {
-				headers: {Authorization: `Bearer ${userToken}`},
-			})
-			expect(before.ok()).toBe(true)
-			expect((await before.json()).labels ?? []).toEqual([])
-
-			await page.keyboard.press('Enter')
 
 			await expect(page.locator('.global-notification')).toContainText('Success')
 			await expect(page.locator('.task-view .property-labels .multiselect .input-wrapper span.tag')).toHaveCount(1)
@@ -793,7 +785,7 @@ test.describe('Task', () => {
 				const picker = page.locator('.task-view .property-labels .multiselect')
 				const input = picker.getByRole('combobox')
 				await input.pressSequentially('nixos')
-				await expect(picker.getByRole('option', {name: 'nixos Click or press enter to select'})).toBeVisible()
+				await expect(picker.getByRole('option', {name: 'nixos Select'})).toBeVisible()
 
 				// Replace the query without keyup so Enter must refresh the previous search results.
 				await input.fill(query)

@@ -92,7 +92,8 @@ const pages = computed(() => createPagination(props.totalPages, props.currentPag
 	display: flex;
 	font-size: $size-normal;
 	justify-content: center;
-	margin: -0.25rem;
+	// No negative margin to offset the items' own: it made a narrow scroll pane scroll sideways.
+	margin: 0;
 	padding-block-end: 1rem;
 	text-align: center;
 }

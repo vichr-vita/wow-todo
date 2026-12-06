@@ -11,13 +11,13 @@ import Message from '@/components/misc/Message.vue'
 import Pagination from '@/components/misc/Pagination.vue'
 import PaginationEmit from '@/components/misc/PaginationEmit.vue'
 import ApiTokenForm from '@/components/token/ApiTokenForm.vue'
+import KeyRing from '@/components/token/KeyRing.vue'
 
 import {botsQuery, useCreateBotMutation, useUpdateBotMutation, useDeleteBotMutation} from '@/client/queries/bots'
 import {clampPage, normalizePageNumber} from '@/client/queries/pagination'
 import {useQueries, useQuery} from '@tanstack/vue-query'
 import {botApiTokensQuery, useDeleteApiTokenMutation} from '@/client/queries/apiTokens'
 import type {ApiToken, BotUser} from '@/client/generated'
-import {formatDisplayDate} from '@/helpers/time/formatDate'
 import {getErrorText, success} from '@/message'
 
 type Bot = BotUser & Required<Pick<BotUser, 'id' | 'status'>>
@@ -153,7 +153,9 @@ async function deleteToken(token: ApiToken) {
 		class="content loader-container"
 		:class="{'is-loading': isPlaceholderData}"
 	>
-		<h2>{{ $t('user.settings.bots.title') }}</h2>
+		<h2 class="bots-title">
+			{{ $t('user.settings.bots.title') }}
+		</h2>
 		<p>{{ $t('user.settings.bots.description') }}</p>
 
 		<div
@@ -161,7 +163,7 @@ async function deleteToken(token: ApiToken) {
 			class="create-form"
 		>
 			<FormField
-				:label="$t('user.auth.username')"
+				:label="$t('user.settings.bots.username')"
 				:error="createError"
 			>
 				<template #default="{id}">
@@ -173,7 +175,7 @@ async function deleteToken(token: ApiToken) {
 					>
 				</template>
 			</FormField>
-			<FormField :label="$t('admin.users.nameLabel')">
+			<FormField :label="$t('user.settings.bots.displayName')">
 				<template #default="{id}">
 					<input
 						:id="id"
@@ -192,7 +194,6 @@ async function deleteToken(token: ApiToken) {
 		</div>
 		<XButton
 			v-else
-			icon="plus"
 			class="mbe-4"
 			@click="showCreateForm = true"
 		>
@@ -207,7 +208,6 @@ async function deleteToken(token: ApiToken) {
 			<div class="bot-header">
 				<strong>{{ bot.username }}</strong>
 				<template v-if="editingName[bot.id]">
-					<span class="bot-name-edit">—</span>
 					<input
 						v-model="nameDraft[bot.id]"
 						v-focus
@@ -230,14 +230,16 @@ async function deleteToken(token: ApiToken) {
 					</XButton>
 				</template>
 				<template v-else>
-					<span v-if="bot.name">— {{ bot.name }}</span>
+					<span
+						v-if="bot.name"
+						class="bot-display-name"
+					>{{ bot.name }}</span>
 					<span
 						v-else
 						class="no-name"
 					>{{ $t('project.share.links.noName') }}</span>
 					<XButton
 						variant="tertiary"
-						icon="pencil-alt"
 						@click="startEditName(bot)"
 					>
 						{{ $t('menu.edit') }}
@@ -262,7 +264,9 @@ async function deleteToken(token: ApiToken) {
 			</div>
 
 			<div class="tokens">
-				<h4>{{ $t('user.settings.apiTokens.title') }}</h4>
+				<h4 class="tokens-title">
+					{{ $t('user.settings.bots.tokens') }}
+				</h4>
 				<Message
 					v-if="newTokensByBot[bot.id]"
 					variant="warning"
@@ -270,41 +274,10 @@ async function deleteToken(token: ApiToken) {
 					{{ $t('user.settings.apiTokens.tokenCreatedNotSeeAgain') }}
 					<code>{{ newTokensByBot[bot.id] }}</code>
 				</Message>
-				<div
-					v-if="(tokenPageByBot[bot.id]?.items ?? []).length > 0"
-					class="has-horizontal-overflow"
-				>
-					<table class="table">
-						<thead>
-							<tr>
-								<th>{{ $t('user.settings.apiTokens.attributes.title') }}</th>
-								<th>{{ $t('user.settings.apiTokens.attributes.expiresAt') }}</th>
-								<th>{{ $t('misc.created') }}</th>
-								<th class="has-text-end">
-									{{ $t('misc.actions') }}
-								</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr
-								v-for="token in tokenPageByBot[bot.id]?.items ?? []"
-								:key="token.id"
-							>
-								<td>{{ token.title }}</td>
-								<td>{{ formatDisplayDate(token.expires_at) }}</td>
-								<td>{{ formatDisplayDate(token.created) }}</td>
-								<td class="has-text-end">
-									<XButton
-										variant="secondary"
-										@click="deleteToken(token)"
-									>
-										{{ $t('misc.delete') }}
-									</XButton>
-								</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
+				<KeyRing
+					:tokens="tokenPageByBot[bot.id]?.items ?? []"
+					@delete="deleteToken"
+				/>
 				<PaginationEmit
 					:total-pages="tokenPageByBot[bot.id]?.total_pages ?? 0"
 					:current-page="tokenPages[bot.id] ?? 1"
@@ -324,11 +297,10 @@ async function deleteToken(token: ApiToken) {
 				/>
 				<XButton
 					v-else
-					icon="plus"
 					class="mbe-4"
 					@click="showTokenForm[bot.id] = true"
 				>
-					{{ $t('user.settings.apiTokens.createToken') }}
+					{{ $t('user.settings.apiTokens.createAToken') }}
 				</XButton>
 			</div>
 		</div>
@@ -358,11 +330,19 @@ async function deleteToken(token: ApiToken) {
 </template>
 
 <style lang="scss" scoped>
+// The panel title, sized like the other categories' section titles.
+.bots-title {
+	@include wow-text-gold;
+	font-family: $wow-font;
+	font-size: 1.15rem;
+	font-weight: 400;
+	margin-block-end: wow-px(4);
+}
+
+// Each bot is a roster entry, divided from the next by a faint rule.
 .bot-card {
-	padding: 1rem;
-	margin-block-start: 1rem;
-	border: 1px solid var(--grey-200);
-	border-radius: 4px;
+	padding-block: wow-px(8);
+	border-block-start: 1px solid rgba(107, 100, 87, .35);
 }
 
 .bot-header {
@@ -376,15 +356,24 @@ async function deleteToken(token: ApiToken) {
 	max-inline-size: 16rem;
 }
 
+.bot-display-name,
 .no-name {
-	font-style: italic;
-	color: var(--grey-500);
+	color: var(--wow-gray);
+}
+
+// The keys sub-heading, gold like the game's option group titles.
+.tokens-title {
+	@include wow-text-gold;
+	font-family: $wow-font;
+	font-size: 1rem;
+	font-weight: 400;
+	margin-block: 0 wow-px(4);
 }
 
 .status {
 	margin-inline-start: auto;
 	font-size: .85rem;
-	color: var(--grey-600);
+	color: var(--wow-gray);
 }
 
 .bot-actions {
@@ -394,15 +383,18 @@ async function deleteToken(token: ApiToken) {
 }
 
 .tokens {
-	margin-block-start: 1rem;
-	padding-block-start: 1rem;
-	border-block-start: 1px solid var(--grey-200);
+	margin-block-start: wow-px(6);
 }
 
+// Name fields stacked, the Create button at the bottom right like a frame's Okay.
 .create-form {
 	display: flex;
 	flex-direction: column;
 	gap: .5rem;
 	margin-block-end: 1rem;
+
+	> .button {
+		align-self: flex-end;
+	}
 }
 </style>

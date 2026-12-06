@@ -5,297 +5,322 @@
 		:project-id="projectId"
 		:view-id
 	>
-		<template #header>
-			<div class="filter-container">
-				<FilterPopup
-					v-if="!isSavedFilterProject(project)"
-					v-model="params"
-					:view
-					@update:modelValue="updateFilters"
-				/>
-			</div>
-		</template>
-
 		<template #default>
-			<div class="kanban-view">
-				<div
-					:class="{ 'is-loading': showInitialLoading, 'is-dragging': drag || dragBucket }"
-					class="kanban kanban-bucket-container loader-container"
+			<QuestLogFrame
+				class="quest-board"
+				:title="$t('project.kanban.frameTitle')"
+			>
+				<template
+					v-if="!isSavedFilterProject(project)"
+					#controls
 				>
-					<BucketDraggable
-						v-bind="DRAG_OPTIONS"
-						:model-value="buckets"
-						group="buckets"
-						:disabled="!canWrite || newTaskInputFocused"
-						tag="ul"
-						:item-key="({id}: BucketResponse) => `bucket${id}`"
-						:component-data="bucketDraggableComponentData"
-						@update:modelValue="updateBuckets"
-						@end="updateBucketPosition"
-						@start="() => dragBucket = true"
+					<FilterPopup
+						v-model="params"
+						:view
+						@update:modelValue="updateFilters"
+					/>
+				</template>
+				<div class="kanban-view">
+					<div
+						:class="{ 'is-loading': showInitialLoading, 'is-dragging': drag || dragBucket }"
+						class="kanban kanban-bucket-container loader-container"
 					>
-						<template #item="{element: bucket, index: bucketIndex }">
-							<li
-								class="bucket"
-								:class="{'is-collapsed': isCollapsed(bucket)}"
-								:data-bucket-id="bucket.id"
-							>
-								<div
-									class="bucket-header"
-									@click="() => unCollapseBucket(bucket)"
-									@dragenter="() => expandWhileDragging(bucket)"
+						<BucketDraggable
+							v-bind="DRAG_OPTIONS"
+							:model-value="buckets"
+							group="buckets"
+							:disabled="!canWrite || newTaskInputFocused"
+							tag="ul"
+							:item-key="({id}: BucketResponse) => `bucket${id}`"
+							:component-data="bucketDraggableComponentData"
+							@update:modelValue="updateBuckets"
+							@end="updateBucketPosition"
+							@start="handleBucketDragStart"
+						>
+							<template #item="{element: bucket, index: bucketIndex }">
+								<li
+									class="bucket"
+									:class="{'is-collapsed': isCollapsed(bucket)}"
+									:data-bucket-id="bucket.id"
 								>
-									<span
-										v-if="bucket.id !== 0 && view.done_bucket_id === bucket.id"
-										v-tooltip="$t('project.kanban.doneBucketHint')"
-										class="icon is-small has-text-success mie-2"
-										@click.stop="() => collapseBucket(bucket)"
+									<div
+										class="bucket-header"
+										@click="() => unCollapseBucket(bucket)"
+										@dragenter="() => expandWhileDragging(bucket)"
+										@contextmenu="openBucketMenu"
 									>
-										<Icon icon="check-double" />
-									</span>
-									<h2
-										class="title input"
-										:contenteditable="(bucketTitleEditable && canWrite && !collapsedBuckets[bucket.id]) ? true : undefined"
-										:spellcheck="false"
-										@keydown.enter.prevent.stop="!$event.isComposing && ($event.target as HTMLElement).blur()"
-										@keydown.esc.prevent.stop="!$event.isComposing && ($event.target as HTMLElement).blur()"
-										@blur="saveBucketTitle(bucket.id, ($event.target as HTMLElement).textContent as string)"
-										@click="focusBucketTitle"
-									>
-										{{ bucket.title }}
-									</h2>
-									<span
-										v-if="bucket.limit > 0 || alwaysShowBucketTaskCount"
-										v-tooltip="isBucketFull(bucket) ? $t('project.kanban.bucketLimitReached') : ''"
-										:class="{'is-max': isBucketFull(bucket)}"
-										class="limit"
-									>
-										<Icon
-											v-if="isBucketFull(bucket)"
-											icon="exclamation-circle"
-											class="mie-1"
-										/>
-										{{ bucket.limit > 0 ? `${bucket.count}/${bucket.limit}` : bucket.count }}
-										<span
-											v-if="isBucketFull(bucket)"
-											class="is-sr-only"
-										>{{ $t('project.kanban.bucketLimitReachedShort') }}</span>
-									</span>
-									<Dropdown
-										v-if="canWrite && !collapsedBuckets[bucket.id]"
-										class="is-right options"
-										trigger-icon="ellipsis-v"
-										:trigger-label="$t('project.kanban.bucketOptions')"
-										@close="() => showSetLimitInput = false"
-									>
-										<div
-											v-if="showSetLimitInput"
-											class="field has-addons"
-										>
-											<div class="control">
-												<input
-													ref="bucketLimitInputRef"
-													v-focus.always
-													:value="bucket.limit"
-													class="input"
-													type="number"
-													min="0"
-													@keyup.esc="() => showSetLimitInput = false"
-													@keyup.enter="() => {setBucketLimit(bucket.id, true); showSetLimitInput = false}"
-													@input="setBucketLimit(bucket.id)"
-												>
-											</div>
-											<div class="control">
-												<XButton
-													v-cy="'setBucketLimit'"
-													:aria-label="$t('misc.save')"
-													:disabled="bucket.limit < 0"
-													:icon="['far', 'save']"
-													:shadow="false"
-													@click="() => {setBucketLimit(bucket.id, true); showSetLimitInput = false}"
-												/>
-											</div>
-										</div>
-										<DropdownItem
-											v-else
-											@click.stop="showSetLimitInput = true"
-										>
-											{{
-												$t('project.kanban.limit', {limit: bucket.limit > 0 ? bucket.limit : $t('misc.notSet')})
-											}}
-										</DropdownItem>
-										<DropdownItem
-											v-tooltip="$t('project.kanban.doneBucketHintExtended')"
-											:icon-class="{'has-text-success': bucket.id === view.done_bucket_id}"
-											icon="check-double"
-											@click.stop="toggleDoneBucket(bucket)"
-										>
-											{{ $t('project.kanban.doneBucket') }}
-										</DropdownItem>
-										<DropdownItem
-											v-tooltip="$t('project.kanban.defaultBucketHint')"
-											:icon-class="{'has-text-primary': bucket.id === view.default_bucket_id}"
-											icon="th"
-											@click.stop="toggleDefaultBucket(bucket)"
-										>
-											{{ $t('project.kanban.defaultBucket') }}
-										</DropdownItem>
-										<DropdownItem
-											icon="angles-up"
-											@click.stop="() => collapseBucket(bucket)"
-										>
-											{{ $t('project.kanban.collapse') }}
-										</DropdownItem>
-										<DropdownItem
-											v-tooltip="buckets.length <= 1 ? $t('project.kanban.deleteLast') : ''"
-											class="has-text-danger"
-											:class="{'is-disabled': buckets.length <= 1}"
-											icon-class="has-text-danger"
-											icon="trash-alt"
-											@click.stop="() => deleteBucketModal(bucket.id)"
-										>
-											{{ $t('misc.delete') }}
-										</DropdownItem>
-									</Dropdown>
-								</div>
-
-								<TaskDraggable
-									v-bind="DRAG_OPTIONS"
-									:handle="taskDragHandle"
-									:delay="isTouchDevice ? 300 : 1000"
-									:model-value="bucket.tasks"
-									:group="{name: 'tasks', put: shouldAcceptDrop(bucket) && !dragBucket}"
-									:disabled="!canWrite"
-									:data-bucket-index="bucketIndex"
-									tag="ul"
-									:item-key="(task: TaskResponse) => `bucket${bucket.id}-task${task.id}`"
-									:component-data="getTaskDraggableTaskComponentData(bucket)"
-									@update:modelValue="(tasks) => updateTasks(bucket.id, tasks)"
-									@start="handleTaskDragStart"
-									@end="updateTaskPosition"
-								>
-									<template #footer>
-										<li
-											v-if="canCreateTasks"
-											class="bucket-footer"
-										>
-											<div
-												v-if="showNewTaskInput === bucket.id"
-												class="field"
+										<div class="bucket-plate">
+											<button
+												type="button"
+												class="collapse-toggle"
+												:class="{'is-collapsed': isCollapsed(bucket)}"
+												:aria-expanded="!isCollapsed(bucket)"
+												:aria-label="$t(isCollapsed(bucket) ? 'project.kanban.expand' : 'project.kanban.collapse')"
+												:data-sound="isCollapsed(bucket) ? 'window-open' : 'window-close'"
+												@click.stop="() => isCollapsed(bucket) ? unCollapseBucket(bucket) : collapseBucket(bucket)"
+											/>
+											<span
+												v-if="bucket.id !== 0 && view.done_bucket_id === bucket.id"
+												v-tooltip="$t('project.kanban.doneBucketHint')"
+												class="done-check"
+												role="img"
+												:aria-label="$t('project.kanban.doneBucket')"
+												@click.stop="() => collapseBucket(bucket)"
+											/>
+											<h2
+												class="title input"
+												:contenteditable="(bucketTitleEditable && canWrite && !collapsedBuckets[bucket.id]) ? true : undefined"
+												:spellcheck="false"
+												@keydown.enter.prevent.stop="!$event.isComposing && ($event.target as HTMLElement).blur()"
+												@keydown.esc.prevent.stop="!$event.isComposing && ($event.target as HTMLElement).blur()"
+												@blur="saveBucketTitle(bucket.id, ($event.target as HTMLElement).textContent as string)"
+												@click="focusBucketTitle"
 											>
-												<div
-													class="control"
-													:class="{'is-loading': showTaskLoading}"
-												>
+												{{ bucket.title }}
+											</h2>
+											<span
+												v-if="isCollapsed(bucket)"
+												class="collapsed-count"
+											>({{ bucket.count }})</span>
+										</div>
+										<span
+											v-if="bucket.limit > 0 || alwaysShowBucketTaskCount"
+											v-tooltip="isBucketFull(bucket) ? $t('project.kanban.bucketLimitReached') : ''"
+											:class="{'is-max': isBucketFull(bucket)}"
+											class="limit"
+										>
+											{{ $t('project.kanban.questCount') }}
+											<span class="limit-value">{{ bucket.limit > 0 ? `${bucket.count}/${bucket.limit}` : bucket.count }}</span>
+											<span
+												v-if="isBucketFull(bucket)"
+												class="is-sr-only"
+											>{{ $t('project.kanban.bucketLimitReachedShort') }}</span>
+										</span>
+										<Dropdown
+											v-if="canWrite && !collapsedBuckets[bucket.id]"
+											class="is-right options"
+											:title="bucket.title"
+											@close="() => showSetLimitInput = false"
+										>
+											<template #trigger="{toggleOpen, open}">
+												<BaseButton
+													class="dropdown-trigger bucket-menu-button"
+													:aria-label="$t('project.kanban.bucketOptions')"
+													:aria-expanded="open"
+													@click="toggleOpen"
+												/>
+											</template>
+											<div
+												v-if="showSetLimitInput"
+												class="field has-addons"
+											>
+												<div class="control">
 													<input
-														v-model="newTaskText"
+														ref="bucketLimitInputRef"
 														v-focus.always
+														:value="bucket.limit"
 														class="input"
-														:disabled="initialLoading || taskLoading || undefined"
-														:placeholder="$t('project.kanban.addTaskPlaceholder')"
-														type="text"
-														@focusout="toggleShowNewTaskInput(bucket.id)"
-														@focusin="() => newTaskInputFocused = true"
-														@keyup.enter="addTaskToBucket(bucket.id)"
-														@keyup.esc="toggleShowNewTaskInput(bucket.id)"
+														type="number"
+														min="0"
+														@keyup.esc="() => showSetLimitInput = false"
+														@keyup.enter="() => {setBucketLimit(bucket.id, true); showSetLimitInput = false}"
+														@input="setBucketLimit(bucket.id)"
 													>
 												</div>
-												<p
-													v-if="newTaskError[bucket.id] && newTaskText === ''"
-													class="help is-danger"
-												>
-													{{ $t('project.create.addTitleRequired') }}
-												</p>
+												<div class="control">
+													<XButton
+														v-cy="'setBucketLimit'"
+														:aria-label="$t('misc.save')"
+														:disabled="bucket.limit < 0"
+														:icon="['far', 'save']"
+														:shadow="false"
+														@click="() => {setBucketLimit(bucket.id, true); showSetLimitInput = false}"
+													/>
+												</div>
 											</div>
-											<XButton
+											<DropdownItem
 												v-else
-												v-tooltip="isBucketFull(bucket) ? $t('project.kanban.bucketLimitReached') : ''"
-												class="is-fullwidth has-text-centered"
-												:shadow="false"
-												icon="plus"
-												variant="secondary"
-												:disabled="isBucketFull(bucket)"
-												@click="toggleShowNewTaskInput(bucket.id)"
+												@click.stop="showSetLimitInput = true"
 											>
 												{{
-													bucket.tasks.length === 0 ? $t('project.kanban.addTask') : $t('project.kanban.addAnotherTask')
+													$t('project.kanban.limit', {limit: bucket.limit > 0 ? bucket.limit : $t('misc.notSet')})
 												}}
-											</XButton>
-										</li>
-									</template>
+											</DropdownItem>
+											<DropdownItem
+												v-tooltip="$t('project.kanban.doneBucketHintExtended')"
+												:icon-class="{'has-text-success': bucket.id === view.done_bucket_id}"
+												icon="check-double"
+												@click.stop="toggleDoneBucket(bucket)"
+											>
+												{{ $t('project.kanban.doneBucket') }}
+											</DropdownItem>
+											<DropdownItem
+												v-tooltip="$t('project.kanban.defaultBucketHint')"
+												:icon-class="{'has-text-primary': bucket.id === view.default_bucket_id}"
+												icon="th"
+												@click.stop="toggleDefaultBucket(bucket)"
+											>
+												{{ $t('project.kanban.defaultBucket') }}
+											</DropdownItem>
+											<DropdownItem
+												icon="angles-up"
+												@click.stop="() => collapseBucket(bucket)"
+											>
+												{{ $t('project.kanban.collapse') }}
+											</DropdownItem>
+											<DropdownItem
+												v-tooltip="buckets.length <= 1 ? $t('project.kanban.deleteLast') : ''"
+												class="has-text-danger"
+												:class="{'is-disabled': buckets.length <= 1}"
+												icon-class="has-text-danger"
+												icon="trash-alt"
+												@click.stop="() => deleteBucketModal(bucket.id)"
+											>
+												{{ $t('misc.delete') }}
+											</DropdownItem>
+										</Dropdown>
+									</div>
 
-									<template #item="{element: task}">
-										<li
-											class="task-item"
-											:data-task-id="task.id"
-										>
-											<span
-												v-if="canWrite && isTouchDevice"
-												class="handle"
-												@click="openTask(task)"
-												@touchstart.passive="onHandleTouchStart"
-												@touchmove.passive="onHandleTouchMove"
-											/>
-											<KanbanCard
-												class="kanban-card"
-												:task="task"
-												:project-id="projectId"
-												@taskCompletedRecurring="handleRecurringTaskCompletion"
-											/>
-										</li>
-									</template>
-								</TaskDraggable>
-							</li>
-						</template>
-					</BucketDraggable>
+									<TaskDraggable
+										v-bind="DRAG_OPTIONS"
+										:handle="taskDragHandle"
+										:delay="isTouchDevice ? 300 : 1000"
+										:force-fallback="isTouchDevice"
+										:scroll="!isTouchDevice"
+										:model-value="bucket.tasks"
+										:group="{name: 'tasks', put: shouldAcceptDrop(bucket) && !dragBucket}"
+										:disabled="!canWrite"
+										:data-bucket-index="bucketIndex"
+										tag="ul"
+										:item-key="(task: TaskResponse) => `bucket${bucket.id}-task${task.id}`"
+										:component-data="getTaskDraggableTaskComponentData(bucket)"
+										@update:modelValue="(tasks) => updateTasks(bucket.id, tasks)"
+										@choose="handleTaskChoose"
+										@unchoose="touchDragAutoScroll.stop()"
+										@start="handleTaskDragStart"
+										@end="updateTaskPosition"
+									>
+										<template #footer>
+											<li
+												v-if="canAcceptInto(bucket, bucketIndex)"
+												class="bucket-footer"
+											>
+												<div
+													v-if="showNewTaskInput === bucket.id"
+													class="field"
+												>
+													<div
+														class="control"
+														:class="{'is-loading': showTaskLoading}"
+													>
+														<input
+															v-model="newTaskText"
+															v-focus.always
+															class="input"
+															:disabled="initialLoading || taskLoading || undefined"
+															:placeholder="$t('project.kanban.addTaskPlaceholder')"
+															type="text"
+															@focusout="toggleShowNewTaskInput(bucket.id)"
+															@focusin="() => newTaskInputFocused = true"
+															@keyup.enter="addTaskToBucket(bucket.id)"
+															@keyup.esc="toggleShowNewTaskInput(bucket.id)"
+														>
+													</div>
+													<p
+														v-if="newTaskError[bucket.id] && newTaskText === ''"
+														class="help is-danger"
+													>
+														{{ $t('project.create.addTitleRequired') }}
+													</p>
+												</div>
+												<XButton
+													v-else
+													v-tooltip="isBucketFull(bucket) ? $t('project.kanban.bucketLimitReached') : ''"
+													class="add-task-button"
+													:shadow="false"
+													icon="plus"
+													variant="secondary"
+													:disabled="isBucketFull(bucket)"
+													@click="toggleShowNewTaskInput(bucket.id)"
+												>
+													{{
+														bucket.tasks.length === 0 ? $t('project.kanban.addTask') : $t('project.kanban.addAnotherTask')
+													}}
+												</XButton>
+											</li>
+										</template>
 
-					<div
-						v-if="canWrite && !initialLoading && buckets.length > 0"
-						class="bucket new-bucket"
-					>
-						<input
-							v-if="showNewBucketInput"
-							v-model="newBucketTitle"
-							v-focus.always
-							:class="{'is-loading': showInitialLoading}"
-							:disabled="showInitialLoading || undefined"
-							class="input"
-							:placeholder="$t('project.kanban.addBucketPlaceholder')"
-							type="text"
-							@blur="() => showNewBucketInput = false"
-							@keyup.enter="createNewBucket"
-							@keyup.esc="($event.target as HTMLInputElement).blur()"
+										<template #item="{element: task}">
+											<li
+												class="task-item"
+												:data-task-id="task.id"
+											>
+												<span
+													v-if="canWrite && isTouchDevice"
+													class="handle"
+													@click="openTask(task)"
+												/>
+												<KanbanCard
+													class="kanban-card"
+													:task="task"
+													:project-id="projectId"
+													@taskCompletedRecurring="handleRecurringTaskCompletion"
+												/>
+											</li>
+										</template>
+									</TaskDraggable>
+								</li>
+							</template>
+						</BucketDraggable>
+
+						<div
+							v-if="canWrite && !initialLoading && buckets.length > 0"
+							class="bucket new-bucket"
 						>
-						<XButton
-							v-else
-							:shadow="false"
-							class="is-transparent is-fullwidth has-text-centered"
-							variant="secondary"
-							icon="plus"
-							@click="() => showNewBucketInput = true"
-						>
-							{{ $t('project.kanban.addBucket') }}
-						</XButton>
+							<input
+								v-if="showNewBucketInput"
+								v-model="newBucketTitle"
+								v-focus.always
+								:class="{'is-loading': showInitialLoading}"
+								:disabled="showInitialLoading || undefined"
+								class="input"
+								:placeholder="$t('project.kanban.addBucketPlaceholder')"
+								type="text"
+								@blur="() => showNewBucketInput = false"
+								@keyup.enter="createNewBucket"
+								@keyup.esc="($event.target as HTMLInputElement).blur()"
+							>
+							<XButton
+								v-else
+								:shadow="false"
+								class="is-transparent is-fullwidth has-text-centered"
+								variant="secondary"
+								icon="plus"
+								@click="() => showNewBucketInput = true"
+							>
+								{{ $t('project.kanban.addBucket') }}
+							</XButton>
+						</div>
 					</div>
+
+					<Modal
+						:enabled="showBucketDeleteModal"
+						@close="showBucketDeleteModal = false"
+						@submit="deleteBucket()"
+					>
+						<template #header>
+							<span>{{ $t('project.kanban.deleteHeaderBucket') }}</span>
+						</template>
+
+						<template #text>
+							<p>
+								{{ $t('project.kanban.deleteBucketText1') }}<br>
+								{{ $t('project.kanban.deleteBucketText2') }}
+							</p>
+						</template>
+					</Modal>
 				</div>
-
-				<Modal
-					:enabled="showBucketDeleteModal"
-					@close="showBucketDeleteModal = false"
-					@submit="deleteBucket()"
-				>
-					<template #header>
-						<span>{{ $t('project.kanban.deleteHeaderBucket') }}</span>
-					</template>
-
-					<template #text>
-						<p>
-							{{ $t('project.kanban.deleteBucketText1') }}<br>
-							{{ $t('project.kanban.deleteBucketText2') }}
-						</p>
-					</template>
-				</Modal>
-			</div>
+			</QuestLogFrame>
 		</template>
 	</ProjectWrapper>
 </template>
@@ -312,10 +337,12 @@ import {
 	useLoadBucketPageMutation,
 } from '@/client/queries/kanbanMutations'
 import {computed, nextTick, ref, watch, toRef} from 'vue'
+import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 import {useQuery, useQueryClient} from '@tanstack/vue-query'
 import {useRouter} from 'vue-router'
 import {useRouteQuery} from '@vueuse/router'
 import {useI18n} from 'vue-i18n'
+import {success} from '@/message'
 import {draggableFor} from '@/components/base/Draggable'
 import type {SortableEvent} from 'sortablejs'
 
@@ -323,12 +350,15 @@ import {PERMISSIONS as Permissions} from '@/constants/permissions'
 
 import {useQuickAddTask} from '@/composables/useQuickAddTask'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
+import {useQuestDraft} from '@/composables/useQuestDraft'
 import {useTaskDragState} from '@/composables/useTaskDragState'
+import {useTouchDragAutoScroll} from '@/composables/useTouchDragAutoScroll'
 import {useAuthStore} from '@/stores/auth'
 
 import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
 import FilterPopup from '@/components/project/partials/FilterPopup.vue'
 import KanbanCard from '@/components/tasks/partials/KanbanCard.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
 import Dropdown from '@/components/misc/Dropdown.vue'
 import DropdownItem from '@/components/misc/DropdownItem.vue'
 
@@ -343,6 +373,7 @@ import {getSavedFilterIdFromProjectId, isSavedFilterProject} from '@/client/quer
 import {savedFilterQuery} from '@/client/queries/savedFilters'
 import {useCurrentProject} from '@/composables/useCurrentProject'
 import {useTaskDragToProject} from '@/composables/useTaskDragToProject'
+import {playSound} from '@/helpers/wowSound'
 import type {TaskFilterParams, TaskResponse} from '@/client/queries/tasks'
 import type {ProjectView} from '@/client/generated'
 import {createProjectViewUpdate, useUpdateProjectViewMutation} from '@/client/queries/projectViews'
@@ -366,6 +397,7 @@ const DRAG_OPTIONS = {
 	delayOnTouchOnly: true,
 	delay: 1000,
 	// With native drag sortable leaves the board to the browser's auto-scroll: Chrome's edge zone is ~20px, Firefox has none.
+	// Touch drags use forceFallback and useTouchDragAutoScroll instead (set per list).
 	forceAutoScrollFallback: true,
 	scrollSensitivity: 100,
 } as const
@@ -399,7 +431,7 @@ const showBucketDeleteModal = ref(false)
 const bucketToDelete = ref(0)
 const bucketTitleEditable = ref(false)
 
-const newTaskText = ref('')
+const newTaskText = useQuestDraft()
 const showNewTaskInput = ref<number | null>(null)
 
 const newBucketTitle = ref('')
@@ -466,6 +498,14 @@ const canWrite = computed(() =>
 )
 const canCreateTasks = computed(() => canWrite.value && projectId.value > 0)
 
+// Where "Accept a quest" is offered: always in the first stage, where quests start. An empty board
+// offers it there only, and a quest is never accepted straight into the Complete stage.
+function canAcceptInto(bucket: BucketResponse, index: number) {
+	if (!canCreateTasks.value) return false
+	if (index === 0) return true
+	return bucket.id !== props.view.done_bucket_id && buckets.value.some(item => item.tasks.length > 0)
+}
+
 const isTouchDevice = ref(false)
 if (typeof window !== 'undefined') {
 	isTouchDevice.value = !window.matchMedia('(hover: hover) and (pointer: fine)').matches
@@ -473,8 +513,8 @@ if (typeof window !== 'undefined') {
 const taskDragHandle = computed(() => isTouchDevice.value ? '.handle' : undefined)
 
 const router = useRouter()
-const touchStartY = ref(0)
 
+// The touch handle on a card's item slot opens the quest like a tap on the card.
 function openTask(task: TaskResponse) {
 	router.push({
 		name: 'task.detail',
@@ -483,20 +523,15 @@ function openTask(task: TaskResponse) {
 	})
 }
 
-function onHandleTouchStart(e: TouchEvent) {
-	touchStartY.value = e.touches[0].clientY
-}
-
-function onHandleTouchMove(e: TouchEvent) {
-	if (drag.value) return
-
-	const currentY = e.touches[0].clientY
-	const deltaY = touchStartY.value - currentY
-	const scrollContainer = (e.target as HTMLElement).closest('.tasks') as HTMLElement | null
-	if (scrollContainer) {
-		scrollContainer.scrollTop += deltaY
-		touchStartY.value = currentY
+// A right click (or a long press on touch screens) on a stage header opens its options
+// menu, like right clicking a unit frame; the arrow button stays the visible trigger.
+function openBucketMenu(event: MouseEvent) {
+	const trigger = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('.bucket-menu-button')
+	if (!trigger || (event.target as HTMLElement).isContentEditable) {
+		return
 	}
+	event.preventDefault()
+	trigger.click()
 }
 
 const boardParams = computed(() => ({...params.value, filter_timezone: authStore.settings.timezone}))
@@ -614,6 +649,12 @@ function updateTasks(bucketId: number, tasks: BucketResponse['tasks']) {
 async function updateTaskPosition(e: SortableEvent & {originalEvent?: MouseEvent}) {
 	const project = projectId.value
 	const view = props.viewId
+	// Moving a quest into the complete stage completes it, which has its own sound.
+	const targetBucketId = buckets.value[Number(e.to.dataset.bucketIndex)]?.id
+	const completes = targetBucketId !== undefined
+		&& targetBucketId !== sourceBucket.value
+		&& targetBucketId === props.view.done_bucket_id
+	playSound(completes ? 'quest-complete' : 'drop')
 	drag.value = false
 	dragExpandedBuckets.value.clear()
 	try {
@@ -633,6 +674,8 @@ async function updateTaskPosition(e: SortableEvent & {originalEvent?: MouseEvent
 		if (bucket.id !== sourceBucket.value) {
 			const result = await moveMutation.mutateAsync({project, view, bucket: bucket.id, task})
 			if (result.bucket_id !== undefined && result.bucket_id !== bucket.id) return
+			// The same system line as completing a quest from the log.
+			if (completes) success({message: t('task.doneSuccess')})
 		}
 		await positionMutation.mutateAsync({
 			taskId: task.id,
@@ -776,6 +819,7 @@ function handleRecurringTaskCompletion() {
 async function updateBucketPosition(e: { item: HTMLElement }) {
 	// (2) bucket positon is changed
 	dragBucket.value = false
+	playSound('drop')
 
 	// Sortable reports a DOM index which can point past the last bucket, for example while a
 	// deleted bucket is still leaving the transition group. The buckets are already updated here.
@@ -848,7 +892,27 @@ function dragstart(bucket: BucketResponse) {
 	sourceBucket.value = bucket.id
 }
 
+function handleBucketDragStart() {
+	dragBucket.value = true
+	playSound('pickup')
+}
+
+// On a touch screen the long press lifts the card before the finger moves, so the pickup
+// sounds then and the page starts scrolling at the screen edges; with a mouse a press may
+// still turn out to be a click.
+const touchDragAutoScroll = useTouchDragAutoScroll()
+
+function handleTaskChoose() {
+	if (isTouchDevice.value) {
+		playSound('pickup')
+		touchDragAutoScroll.start()
+	}
+}
+
 function handleTaskDragStart(e: SortableEvent) {
+	if (!isTouchDevice.value) {
+		playSound('pickup')
+	}
 	const taskId = Number(e.item.dataset.taskId)
 	const bucketIndex = Number(e.from.dataset.bucketIndex)
 	const bucket = buckets.value[bucketIndex]
@@ -933,39 +997,56 @@ function unCollapseBucket(bucket: BucketResponse) {
 
 
 <style lang="scss">
-$ease-out: all .3s cubic-bezier(0.23, 1, 0.32, 1);
+// Each stage is its own Classic dialog window standing beside the others, like the two
+// panels of the trade window, its name on the dialog header plate. The stages share the
+// board's whole width between a minimum and a maximum and scroll sideways inside the
+// board only when there are too many to fit; New Stage sits in a button row under them.
+// On phones the stages stack instead, each rolled up and down by its +/- button.
 $bucket-width: 300px;
-$bucket-header-height: 60px;
-$bucket-right-margin: 1rem;
-$crazy-height-calculation: '100vh - 4.5rem - 1.5rem - 1rem - 1.5rem - 11px';
-$crazy-height-calculation-tasks: '#{$crazy-height-calculation} - 1rem - 2.5rem - 2rem - #{$button-height} - 1rem';
-$filter-container-height: '1rem - #{$switch-view-height}';
+$bucket-min-width: 15rem;
+$bucket-max-width: 28rem;
+$bucket-right-margin: #{wow-px(8)};
+// The viewport less the header, the board frame's title bar and band, its bottom edge
+// and the view tabs that hang below it.
+$board-height: '100dvh - 16.5rem';
+
+// The board sits in a quest frame; the view tabs hang from the frame's bottom edge.
+.project-kanban .quest-board {
+	margin-block-end: 0;
+}
 
 .kanban {
+	--bucket-header-height: #{wow-px(18)};
+	// The quest cards' item slot, which is also their drag handle on touch screens.
+	--kanban-slot-size: #{wow-px(30)};
+
 	overflow-x: auto;
 	overflow-y: hidden;
-	block-size: calc(#{$crazy-height-calculation});
-	margin: 0 -1.5rem;
-	padding: 0 1.5rem;
+	block-size: calc(#{$board-height});
+	min-block-size: 18rem;
+	// Room above the stages for the header plates that stick out of the frames.
+	padding: wow-px(18) wow-px(4) 0;
 
 	&:focus, .bucket .tasks:focus {
 		box-shadow: none;
 	}
 
-	@media screen and (max-width: $tablet) {
-		block-size: calc(#{$crazy-height-calculation} - #{$filter-container-height} + 9px);
-		scroll-snap-type: x mandatory;
-		margin: 0 -0.5rem;
-
-		// Snapping undoes sortable's small auto-scroll steps, so the board never scrolls while dragging.
-		&.is-dragging {
-			scroll-snap-type: none;
-		}
-	}
-
 	&-bucket-container {
 		display: flex;
+		align-items: flex-start;
 		list-style: none;
+	}
+
+	// The board itself stacks the row of stages over the New Stage button row.
+	&.kanban-bucket-container {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	// The stages' own list fills the board, so a stage's height limit has a reference.
+	> .kanban-bucket-container {
+		flex: 1 1 auto;
+		min-block-size: 0;
 	}
 
 	.ghost {
@@ -978,54 +1059,43 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 		&::after {
 			content: '';
 			position: absolute;
-			display: block;
-			inset-block-start: 0.25rem;
-			inset-inline-end: 0.5rem;
-			inset-block-end: 0.25rem;
-			inset-inline-start: 0.5rem;
-			border: 3px dashed var(--grey-300);
-			border-radius: $radius;
+			inset: wow-px(2) 0;
+			border: 1px solid rgba(255, 209, 0, .5);
+			background: rgba(255, 209, 0, .08);
 		}
 	}
 
 	.bucket {
-		border-radius: $radius;
+		@include wow-dialog;
 		position: relative;
-
 		margin: 0 $bucket-right-margin 0 0;
 		max-block-size: calc(100% - 1rem); // 1rem spacing to the bottom
 		min-block-size: 20px;
-		inline-size: $bucket-width;
+		flex: 1 1 0;
+		min-inline-size: $bucket-min-width;
+		max-inline-size: $bucket-max-width;
 		display: flex;
 		flex-direction: column;
-		overflow: hidden; // Make sure the edges are always rounded
-
-		@media screen and (max-width: $tablet) {
-			scroll-snap-align: center;
-		}
 
 		.tasks {
 			overflow: hidden auto;
 			block-size: 100%;
 			list-style: none;
+			padding: 0 wow-px(4);
 		}
 
 		.task-item {
-			background-color: var(--grey-100);
-			padding: .25rem .5rem;
+			padding: wow-px(3) 0;
 			position: relative;
 
-			&:first-of-type {
-				padding-block-start: .5rem;
-			}
-
-			&:last-of-type {
-				padding-block-end: .5rem;
-			}
-
+			// Covers only the card's item slot: hold the icon to pick the quest up, tap
+			// anywhere to open it, swipe the rest of the card to scroll.
 			.handle {
 				position: absolute;
-				inset: 0;
+				inset-block-start: wow-px(3);
+				inset-inline-start: 0;
+				inline-size: var(--kanban-slot-size);
+				block-size: var(--kanban-slot-size);
 				z-index: 1;
 				opacity: 0;
 				touch-action: none;
@@ -1038,32 +1108,30 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 			transition: transform 0s;
 		}
 
-		h2 {
-			font-size: 1rem;
-			margin: 0;
-			font-weight: 600 !important;
-		}
-
+		// A button row under the stages, so the stages keep the board's whole width.
 		&.new-bucket {
-			// Because of reasons, this button ignores the margin we gave it to the right.
-			// To make it still look like it has some, we modify the container to have a padding of 1rem,
-			// which is the same as the margin it should have. Then we make the container itself bigger
-			// to hide the fact we just made the button smaller.
-			min-inline-size: calc(#{$bucket-width} + 1rem);
+			flex: 0 0 auto;
+			align-self: flex-end;
+			min-inline-size: 0;
+			max-inline-size: none;
+			margin: 0 0 wow-px(4);
+			border: 0;
+			border-image: none;
 			background: transparent;
 
-			.button {
-				background: var(--grey-100);
-				inline-size: 100%;
+			.input {
+				inline-size: 12rem;
 			}
 		}
 
 		&.is-collapsed {
+			flex: 0 0 $bucket-width;
+			min-inline-size: $bucket-width;
 			align-self: flex-start;
 			transform: rotate(90deg) translateY(-100%);
 			transform-origin: top left;
 			// Using negative margins instead of translateY here to make all other buckets fill the empty space
-			margin-inline-end: calc((#{$bucket-width} - #{$bucket-header-height} - #{$bucket-right-margin}) * -1);
+			margin-inline-end: calc((#{$bucket-width} - var(--bucket-header-height) - #{$bucket-right-margin}) * -1);
 			cursor: pointer;
 
 			.tasks, .bucket-footer {
@@ -1073,37 +1141,159 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 	}
 
 	.bucket-header {
-		background-color: var(--grey-100);
+		position: relative;
 		display: flex;
-		align-items: center;
+		align-items: flex-end;
 		justify-content: space-between;
-		padding: .5rem;
-		block-size: $bucket-header-height;
-
-		.icon.has-text-success {
-			cursor: pointer;
-		}
+		gap: .5rem;
+		min-block-size: var(--bucket-header-height);
+		padding: 0 wow-px(4) wow-px(2);
+		flex-shrink: 0;
 
 		.limit {
-			padding: 0 .5rem;
-			font-weight: bold;
+			@include wow-text-gold;
+			margin-block-start: wow-px(14);
 			white-space: nowrap;
+			font-size: calc(var(--wow-font-size) * .9);
 
-			&.is-max {
-				color: var(--danger-text);
+			.limit-value {
+				color: var(--wow-white);
+			}
+
+			&.is-max .limit-value {
+				color: var(--wow-red);
 			}
 		}
 
-		.title.input {
-			block-size: auto;
-			padding: .4rem .5rem;
-			display: inline-block;
-			cursor: pointer;
+		// Sits in the top corner beside the plate, where a frame's close button would be.
+		.options {
+			position: absolute;
+			inset-block-start: wow-px(-6);
+			inset-inline-end: wow-px(-2);
 		}
 	}
 
-	:deep(.dropdown-trigger) {
-		padding: .5rem;
+	// The DialogHeader plate, centred on the top edge of the frame. Its ends keep
+	// their shape while the middle stretches to fit the stage name.
+	.bucket-plate {
+		position: absolute;
+		inset-block-start: wow-px(-28);
+		inset-inline-start: 50%;
+		transform: translateX(-50%);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: wow-px(3);
+		inline-size: max-content;
+		min-inline-size: wow-px(150);
+		max-inline-size: calc(100% - #{wow-px(8)});
+		min-block-size: wow-px(41);
+		padding-block-end: wow-px(5);
+		border-style: solid;
+		border-color: transparent;
+		border-width: 0 wow-px(22);
+		border-image: url('#{$wow-textures}/ui/dialog-header.png') 0 44 fill stretch;
+
+		@at-root .no-wow-assets & {
+			border: 1px solid var(--wow-metal);
+			border-image: none;
+			background: var(--wow-surface);
+		}
+
+		// The +/- button of the quest log's zone headers rolls the stage up and down.
+		.collapse-toggle {
+			position: relative;
+			flex-shrink: 0;
+			inline-size: wow-px(14);
+			block-size: wow-px(14);
+			padding: 0;
+			border: 0;
+			background: url('#{$wow-textures}/buttons/ui-minusbutton-up.png') center / 100% 100% no-repeat;
+			cursor: pointer;
+
+			// A finger-sized hit area around the small button.
+			&::after {
+				content: '';
+				position: absolute;
+				inset: -10px;
+			}
+
+			&:active {
+				background-image: url('#{$wow-textures}/buttons/ui-minusbutton-down.png');
+			}
+
+			&.is-collapsed {
+				background-image: url('#{$wow-textures}/buttons/ui-plusbutton-up.png');
+
+				&:active {
+					background-image: url('#{$wow-textures}/buttons/ui-plusbutton-down.png');
+				}
+			}
+		}
+
+		// A rolled up stage still tells how many quests it holds.
+		.collapsed-count {
+			color: var(--wow-white);
+			text-shadow: 1px 1px 0 #000000;
+		}
+
+		.done-check {
+			flex-shrink: 0;
+			inline-size: wow-px(14);
+			block-size: wow-px(14);
+			background: url('#{$wow-textures}/ui/checkbox-check.png') center / contain no-repeat;
+			cursor: pointer;
+		}
+
+		.title.input {
+			@include wow-text-gold;
+			block-size: auto;
+			min-inline-size: 0;
+			margin: 0;
+			padding: 0 wow-px(2);
+			border: 0;
+			background: transparent;
+			font-family: $wow-font;
+			font-size: var(--wow-font-size);
+			font-weight: 400;
+			line-height: 1.2;
+			// A long stage name wraps onto a second line of the plate, never cut short.
+			overflow-wrap: anywhere;
+			cursor: pointer;
+
+			&[contenteditable] {
+				color: var(--wow-white);
+			}
+		}
+	}
+
+	// The round gold arrow button of a UIDropDownMenu. The pseudo element widens its hit
+	// area for touch.
+	.bucket-menu-button {
+		position: relative;
+		display: block;
+		inline-size: wow-px(24);
+		block-size: wow-px(24);
+		background: url('#{$wow-textures}/buttons/ui-scrollbar-scrolldownbutton-up.png') center / 100% 100% no-repeat;
+
+		&::after {
+			content: '';
+			position: absolute;
+			inset: -8px;
+		}
+
+		&:hover,
+		&:focus-visible {
+			background-image:
+				url('#{$wow-textures}/buttons/ui-scrollbar-scrolldownbutton-highlight.png'),
+				url('#{$wow-textures}/buttons/ui-scrollbar-scrolldownbutton-up.png');
+			background-size: 100% 100%;
+		}
+
+		&:active,
+		&[aria-expanded='true'] {
+			background-image: url('#{$wow-textures}/buttons/ui-scrollbar-scrolldownbutton-down.png');
+		}
 	}
 
 	.bucket-footer {
@@ -1111,32 +1301,66 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 		inset-block-end: 0;
 		z-index: 2;
 		block-size: min-content;
-		padding: .5rem;
-		background-color: var(--grey-100);
-		border-end-start-radius: $radius;
-		border-end-end-radius: $radius;
+		padding: wow-px(6) 0 wow-px(2);
+		// The dialog's own tile, so cards scrolling under the footer disappear behind it.
+		background: url('#{$wow-textures}/dialogframe/ui-dialogbox-background.png') var(--wow-surface);
+		text-align: center;
 		transform: none;
-		// At fractional device pixel ratios the scroll clip ends below the sticky footer, showing a sliver of tasks
-		box-shadow: 0 1px 0 var(--grey-100);
 
-		.button {
-			background-color: transparent;
+		.add-task-button {
+			max-inline-size: 100%;
+		}
 
-			&:hover {
-				background-color: var(--white);
+		.input {
+			inline-size: 100%;
+		}
+	}
+
+	@media screen and (max-width: $tablet) {
+		block-size: auto;
+		overflow: visible;
+		margin: 0;
+		padding-inline: 0;
+
+		&-bucket-container {
+			flex-direction: column;
+			align-items: stretch;
+		}
+
+		.kanban-bucket-container {
+			gap: wow-px(30);
+		}
+
+		.bucket {
+			flex: none;
+			inline-size: 100%;
+			min-inline-size: 0;
+			max-inline-size: none;
+			max-block-size: none;
+			margin: 0;
+
+			.tasks {
+				max-block-size: 70vh;
+			}
+
+			&.new-bucket {
+				min-inline-size: 0;
+				margin-block-start: wow-px(14);
+			}
+
+			// Rolled up to its header plate, like a collapsed zone in the quest log.
+			&.is-collapsed {
+				flex: none;
+				min-inline-size: 0;
+				min-block-size: wow-px(24);
+				transform: none;
+				margin: 0;
 			}
 		}
 	}
 }
 
-// FIXME: This does not seem to work
-.task-dragging {
-	transform: rotateZ(3deg);
-	transition: transform 0.18s ease;
-}
-
 .move-card-move {
-	transform: rotateZ(3deg);
 	transition: transform $transition-duration;
 }
 

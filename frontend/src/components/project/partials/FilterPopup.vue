@@ -3,6 +3,7 @@
 		variant="secondary"
 		icon="filter"
 		:class="{'has-filters': hasFilters}"
+		data-sound="menu-open"
 		@click="() => modalOpen = true"
 	>
 		{{ $t('filters.title') }}
@@ -12,7 +13,7 @@
 		:overflow="true"
 		variant="hint-modal"
 		:aria-label="$t('filters.title')"
-		@close="() => modalOpen = false"
+		@close="closeModal"
 	>
 		<Filters
 			ref="filtersRef"
@@ -23,7 +24,7 @@
 			:filter-from-view="filterFromView"
 			:view
 			show-close
-			@close="modalOpen = false"
+			@close="closeModal"
 			@showResults="showResults"
 			@update:modelValue="updateFilters"
 		/>
@@ -34,6 +35,7 @@
 import {computed, ref, watch, nextTick, type DeepReadonly} from 'vue'
 
 import Filters from '@/components/project/partials/Filters.vue'
+import {playSound} from '@/helpers/wowSound'
 
 import type {EditableTaskCollection} from '@/types/EditableTaskCollection'
 import {type TaskFilterParams} from '@/client/queries/tasks'
@@ -99,6 +101,12 @@ function updateFilters() {
 
 function showResults() {
 	updateFilters()
+	closeModal()
+}
+
+// Every way out of the dialog (close box, Escape, click outside, Show results) closes it with the menu sound.
+function closeModal() {
+	playSound('menu-close')
 	modalOpen.value = false
 }
 
@@ -108,12 +116,10 @@ const filterFromView = computed(() => props.view?.filter?.filter)
 </script>
 
 <style scoped lang="scss">
+// The top margin leaves room for the header plate inside the modal's scrolling box.
 .filter-popup {
-	margin: 0;
-
-	&.is-open {
-		margin: 2rem 0 1rem;
-	}
+	margin: wow-px(28) 0 0;
+	text-align: start;
 }
 
 $filter-bubble-size: .75rem;
@@ -129,7 +135,24 @@ $filter-bubble-size: .75rem;
 		inline-size: $filter-bubble-size;
 		block-size: $filter-bubble-size;
 		border-radius: 100%;
-		background: var(--primary);
+		background: radial-gradient(circle at 35% 35%, #fff6a0, var(--wow-gold) 45%, #8a5a00);
+		box-shadow: 0 0 0 1px #000000;
+	}
+}
+</style>
+
+<style lang="scss">
+// The dialog has its own close box, so the modal's floating one stays hidden.
+.modal-container:has(.filter-popup) > .close {
+	display: none;
+}
+
+// On small screens the modal strips card chrome; the filter dialog keeps its frame.
+@media screen and (max-width: $tablet) {
+	.modal-content .card.filter-popup {
+		border: wow-px(11) solid transparent !important;
+		border-image: url('#{$wow-textures}/frames/dialog-border.png') 32 / wow-px(32) round !important;
+		min-block-size: calc(100dvh - #{wow-px(28)});
 	}
 }
 </style>

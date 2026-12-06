@@ -1,30 +1,20 @@
+<!-- The quest title at the top of the parchment, edited in place. -->
 <template>
 	<div class="heading">
-		<div class="tw:flex tw:items-center md:tw:items-stretch tw:flex-col tw:gap-1 task-properties">
-			<div class="tw:flex tw:items-center tw:gap-2">
-				<ColorBubble
-					v-if="task.hex_color !== ''"
-					:color="getHexColor(task.hex_color)"
-				/>
-				<BaseButton @click="copyUrl">
-					<span class="title task-id">
-						{{ textIdentifier }}
-					</span>
-				</BaseButton>
-			</div>
-			<Done
-				:is-done="task.done"
-			/>
-			<BaseButton
-				v-if="hasClose"
-				:aria-label="$t('task.detail.closeTaskDetail')"
-				class="close d-print-none"
-				@click="$emit('close')"
-			>
-				<Icon icon="times" />
-			</BaseButton>
-		</div>
+		<BaseButton
+			class="task-id-button"
+			@click="copyUrl"
+		>
+			<span class="title task-id">
+				{{ textIdentifier }}
+			</span>
+		</BaseButton>
+		<ColorBubble
+			v-if="task.hex_color"
+			:color="getHexColor(task.hex_color)"
+		/>
 		<h1
+			ref="titleElement"
 			class="title input"
 			:class="{'disabled': !canWrite}"
 			:contenteditable="canWrite ? true : undefined"
@@ -34,26 +24,22 @@
 			@input="handleTitleInput"
 			@blur="save($event.target as HTMLElement)"
 			@keydown.enter.prevent.stop="!$event.isComposing && ($event.target as HTMLInputElement).blur()"
-			@keydown.esc.prevent.stop="!$event.isComposing && cancel($event.target as HTMLInputElement)"
+			@keydown.esc.prevent.stop="!$event.isComposing && ($event.target as HTMLInputElement).blur()"
 		>
 			{{ (task.title ?? '').trim() }}
 		</h1>
+		<Done :is-done="task.done" />
 		<CustomTransition name="fade">
 			<span
 				v-if="loading && saving"
-				class="save-status is-inline-flex is-align-items-center"
+				class="save-status"
 			>
-				<span class="loader is-inline-block mie-2" />
 				{{ $t('misc.saving') }}
 			</span>
 			<span
 				v-else-if="!loading && showSavedMessage"
-				class="save-status has-text-success is-inline-flex is-align-content-center"
+				class="save-status"
 			>
-				<Icon
-					icon="check"
-					class="mie-2"
-				/>
 				{{ $t('misc.saved') }}
 			</span>
 		</CustomTransition>
@@ -62,10 +48,11 @@
 
 <script setup lang="ts">
 import {ref, computed, onMounted, onBeforeUnmount, watch} from 'vue'
-import {useRouter} from 'vue-router'
+import {onBeforeRouteLeave, useRouter} from 'vue-router'
 import {useI18n} from 'vue-i18n'
 
 import {error} from '@/message'
+import {playSound} from '@/helpers/wowSound'
 import BaseButton from '@/components/base/BaseButton.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 import ColorBubble from '@/components/misc/ColorBubble.vue'
@@ -77,16 +64,15 @@ import {useUpdateTaskMutation} from '@/client/queries/taskMutations'
 
 import type {Task as ITask} from '@/client/generated'
 import {getHexColor, getTaskIdentifier} from '@/helpers/task'
+import {clearEditorDraft, restorableEditorDraft, saveEditorDraft} from '@/helpers/editorDraftStorage'
 
 const props = defineProps<{
 	task: ITask,
 	canWrite: boolean,
-	hasClose: boolean,
 }>()
 
 const emit = defineEmits<{
 	'update:task': [task: ITask],
-	'close': [],
 }>()
 
 const router = useRouter()
@@ -124,21 +110,64 @@ function handleBeforeUnload(e: BeforeUnloadEvent) {
 
 onMounted(() => {
 	window.addEventListener('beforeunload', handleBeforeUnload)
+	restoreTitleDraft()
 })
 
 onBeforeUnmount(() => {
 	window.removeEventListener('beforeunload', handleBeforeUnload)
 })
 
+const titleElement = ref<HTMLElement | null>(null)
+
+// Leaving the quest (browser Back, a link, the modal closing) saves a title still being typed.
+// The blur that normally saves it does not reliably fire when the focused title is removed.
+function saveTypedTitle() {
+	if (titleHasChanges.value && titleElement.value !== null) {
+		return save(titleElement.value)
+	}
+}
+
+onBeforeRouteLeave(saveTypedTitle)
+onBeforeUnmount(saveTypedTitle)
+
+// A title typed but not saved when the page unloads (the browser's "Leave site?" accepted) is kept as a
+// draft, as the description is, and comes back on the next visit. A draft typed over a title that has
+// since changed, on another device for example, is dropped rather than overwrite the newer title.
+const titleDraftKey = computed(() => `task-title-${props.task.id}`)
+
+function restoreTitleDraft() {
+	const saved = props.task.title ?? ''
+	const draft = restorableEditorDraft(titleDraftKey.value, saved)
+	if (draft === null || titleElement.value === null) {
+		return
+	}
+	if (draft === saved) {
+		clearEditorDraft(titleDraftKey.value)
+		return
+	}
+	titleElement.value.textContent = draft
+	titleHasChanges.value = true
+}
+
 // Reset titleHasChanges when the task changes
 watch(() => props.task.id, () => {
 	titleHasChanges.value = false
-})
+	restoreTitleDraft()
+}, {flush: 'post'})
 
 function handleTitleInput(event: Event) {
 	const target = event.target as HTMLInputElement
-	titleHasChanges.value = target.textContent !== (props.task.title ?? '')
+	const title = target.textContent ?? ''
+	titleHasChanges.value = title !== (props.task.title ?? '')
+	if (titleHasChanges.value) {
+		saveEditorDraft(titleDraftKey.value, title, props.task.title ?? '')
+	} else {
+		clearEditorDraft(titleDraftKey.value)
+	}
 }
+
+// The title a request is already saving, so leaving the page and the blur that follows it send one request.
+let titleBeingSaved: string | null = null
 
 async function save(element: HTMLElement) {
 	const title = element.textContent ?? ''
@@ -147,17 +176,19 @@ async function save(element: HTMLElement) {
 	if (title.trim() === '') {
 		element.textContent = props.task.title ?? ''
 		titleHasChanges.value = false
+		clearEditorDraft(titleDraftKey.value)
 		error({message: t('task.detail.titleRequired')})
 		return
 	}
 
 	// We only want to save if the title was actually changed.
 	// so we only continue if the task title changed.
-	if (title === props.task.title) {
+	if (title === props.task.title || title === titleBeingSaved) {
 		return
 	}
 
 	try {
+		titleBeingSaved = title
 		saving.value = true
 		const newTask = await updateTask.mutateAsync({
 			...props.task,
@@ -166,19 +197,16 @@ async function save(element: HTMLElement) {
 		})
 		emit('update:task', newTask)
 		titleHasChanges.value = false
+		clearEditorDraft(titleDraftKey.value)
+		playSound('quest-update')
 		showSavedMessage.value = true
 		setTimeout(() => {
 			showSavedMessage.value = false
 		}, 2000)
 	} finally {
+		titleBeingSaved = null
 		saving.value = false
 	}
-}
-
-async function cancel(element: HTMLInputElement) {
-	element.textContent = props.task.title ?? ''
-	titleHasChanges.value = false
-	element.blur()
 }
 </script>
 
@@ -186,18 +214,21 @@ async function cancel(element: HTMLInputElement) {
 .heading {
 	position: relative;
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: flex-start;
+	align-items: baseline;
+	column-gap: .5rem;
 	text-transform: none;
-	align-items: center;
-
-	@media screen and (max-width: $tablet) {
-		flex-direction: column;
-		align-items: start;
-	}
 }
 
 .title {
 	margin-block-end: 0;
+	font-size: 1.75rem;
+	line-height: 1.15;
+
+	@media screen and (max-width: $tablet) {
+		font-size: 1.4rem;
+	}
 }
 
 // Out of flow so it doesn't squeeze the title while visible.
@@ -205,45 +236,48 @@ async function cancel(element: HTMLInputElement) {
 	position: absolute;
 	inset-block-start: 100%;
 	inset-inline-end: 0;
-	font-size: .875rem;
+	color: var(--text-muted);
+	font-size: .75rem;
 }
 
+// Sized to its text, so a completed quest's "(Complete)" follows the title as in the log.
 .title.input {
-	min-block-size: $task-title-height;
-	margin-inline-end: 0;
+	flex: 0 1 auto;
+	inline-size: auto;
+	min-inline-size: 0;
+	block-size: auto;
+	min-block-size: 0;
+	margin-inline: 0;
+	padding: .1rem 0;
+	border-width: 0;
+	white-space: normal;
 
-	@media screen and (max-width: $tablet) {
-		margin: 0 -.3rem .5rem; // the title has 0.3rem padding - this make the text inside of it align with the rest
+	// Lines up with the section headings; the dotted ink outline marks it while edited.
+	&:focus {
+		outline: 1px dotted var(--text-muted);
+		outline-offset: 2px;
 	}
 }
 
+// Classic quest titles carry no number. The button that copies the quest link stays
+// reachable by keyboard and screen readers and shows only while it has focus.
+.task-id-button:not(:focus-visible) {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
 .title.task-id {
-	color: var(--grey-400);
+	color: var(--text-muted);
+	font-size: 1rem;
 	white-space: nowrap;
 }
 
 .color-bubble {
 	block-size: .75rem;
 	inline-size: .75rem;
-}
-
-// Modal renders its own fixed close button from $tablet up
-.close {
-	display: none;
-	font-size: 2rem;
-	line-height: 1;
-	position: absolute;
-	inset-inline-end: 1.25rem;
-	inset-block-start: 1.1rem;
-
-	@media screen and (max-width: $tablet) {
-		display: block;
-	}
-}
-
-.task-properties {
-	@media screen and (max-width: $tablet) {
-		flex-direction: row;
-	}
 }
 </style>

@@ -6,37 +6,29 @@
 		:view-id
 	>
 		<template #default>
-			<Card :has-content="false">
-				<div class="gantt-options">
-					<FormField
-						id="range"
+			<QuestLogFrame
+				class="quest-timeline"
+				:title="$t('project.gantt.frameTitle')"
+				portrait="/wow/textures/icons/inv_misc_pocketwatch_02.png"
+			>
+				<template #controls>
+					<DateRangeMenu
+						:start="new Date(filters.dateFrom)"
+						:end="new Date(filters.dateTo)"
+						:presets="rangePresets"
 						:label="$t('misc.dateRange')"
-					>
-						<template #default="{ id }">
-							<DateRangeInput
-								:id="id"
-								v-model="dateRange"
-								:placeholder="$t('misc.dateRange')"
-							/>
-						</template>
-					</FormField>
-					<div
+						@update:range="setDateRange"
+					/>
+					<XButton
 						v-if="!hasDefaultFilters"
-						class="field"
+						variant="secondary"
+						@click="setDefaultFilters"
 					>
-						<span
-							class="label"
-							aria-hidden="true"
-						>Reset</span>
-						<div class="control">
-							<XButton @click="setDefaultFilters">
-								Reset
-							</XButton>
-						</div>
-					</div>
+						{{ $t('project.gantt.reset') }}
+					</XButton>
 					<FancyCheckbox
 						v-model="filters.showTasksWithoutDates"
-						is-block
+						data-sound="click"
 					>
 						{{ $t('task.show.noDates') }}
 					</FancyCheckbox>
@@ -46,20 +38,14 @@
 						v-tooltip="includeSubprojectsFromView
 							? $t('project.views.includeSubprojectsFromView')
 							: $t('project.views.includeSubprojectsHint')"
+						data-sound="click"
 						:disabled="includeSubprojectsFromView"
-						is-block
 					>
 						{{ $t('project.views.includeSubprojects') }}
 					</FancyCheckbox>
-				</div>
-			</Card>
+				</template>
 
-			<div class="gantt-chart-container">
-				<Card
-					:has-content="false"
-					:padding="false"
-					class="has-overflow"
-				>
+				<div class="gantt-chart-container">
 					<GanttChart
 						:filters="filters"
 						:include-subprojects="includeSubprojects"
@@ -69,33 +55,38 @@
 						:default-task-end-date="defaultTaskEndDate"
 						@update:task="updateTask"
 					/>
-					<TaskForm
-						v-if="canWrite"
-						@createTask="addGanttTask"
-					/>
-				</Card>
-			</div>
+				</div>
+
+				<template
+					v-if="canWrite"
+					#footer
+				>
+					<TaskForm :create-task="addGanttTask" />
+				</template>
+			</QuestLogFrame>
 		</template>
 	</ProjectWrapper>
 </template>
 
 <script setup lang="ts">
 import {computed, toRefs} from 'vue'
+import {useI18n} from 'vue-i18n'
 import type {RouteLocationNormalized} from 'vue-router'
 
 import {useCurrentProject} from '@/composables/useCurrentProject'
 
-import DateRangeInput from '@/components/input/DateRangeInput.vue'
+import DateRangeMenu from '@/components/date/DateRangeMenu.vue'
 import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
 import FancyCheckbox from '@/components/input/FancyCheckbox.vue'
 import TaskForm from '@/components/tasks/TaskForm.vue'
-import FormField from '@/components/input/FormField.vue'
+import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 
 import GanttChart from '@/components/gantt/GanttChart.vue'
-import {useGanttFilters} from '../../../views/project/helpers/useGanttFilters'
+import {GANTT_DEFAULT_RANGE, useGanttFilters} from '../../../views/project/helpers/useGanttFilters'
 import {PERMISSIONS} from '@/constants/permissions'
 
 import type {DateISO} from '@/types/DateISO'
+import type {DateRangePreset, DayRange} from '@/components/date/dayRange'
 import type {Task as ITask, ProjectView} from '@/client/generated'
 
 const props = defineProps<{
@@ -145,72 +136,41 @@ async function addGanttTask(title: ITask['title']) {
 	})
 }
 
-const dateRange = computed({
-	get: () => ({
-		start: new Date(filters.value.dateFrom),
-		end: new Date(filters.value.dateTo),
-	}),
-	set({start, end}: {start: Date, end: Date}) {
-		Object.assign(filters.value, {dateFrom: start.toISOString(), dateTo: end.toISOString()})
-	},
-})
+const {t} = useI18n({useScope: 'global'})
+
+// The range menu's entries; "Around Today" is the range the chart opens with.
+const rangePresets = computed<DateRangePreset[]>(() => [
+	{key: 'aroundToday', ...GANTT_DEFAULT_RANGE},
+	{key: 'thisWeek', from: 'now/w', to: 'now/w+1w'},
+	{key: 'nextWeek', from: 'now/w+1w', to: 'now/w+2w'},
+	{key: 'next14Days', from: 'now/d', to: 'now/d+14d'},
+	{key: 'thisMonth', from: 'now/M', to: 'now/M+1M'},
+	{key: 'nextMonth', from: 'now/M+1M', to: 'now/M+2M'},
+	{key: 'nextThreeMonths', from: 'now/M', to: 'now/M+3M'},
+].map(preset => ({...preset, label: t(`input.datepickerRange.ranges.${preset.key}`)})))
+
+// The filters hold each end of the range as the midnight that starts the day.
+function setDateRange({start, end}: DayRange) {
+	Object.assign(filters.value, {dateFrom: start.toISOString(), dateTo: end.toISOString()})
+}
 </script>
 
 <style lang="scss" scoped>
+// The chart sits in a Classic frame: title bar, a band of gold labelled controls under it
+// (date range, Reset, the two check buttons) and Accept in the bottom button row. The
+// timeline scrolls sideways inside the frame when the range is wider than the frame.
+.loader-container > .quest-timeline {
+	margin-block-end: 0;
+}
+
+// The controls are items of the frame's control band itself, so on a phone the range menu
+// stays beside the portrait and the check buttons wrap below it.
+.quest-timeline :deep(.fancy-checkbox) {
+	margin: 0;
+}
+
 .gantt-chart-container {
-	padding-block-end: 1rem;
 	position: relative;
 	z-index: 0;
-}
-
-.gantt-options {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	margin-block-end: 1rem;
-
-	@media screen and (max-width: $tablet) {
-		flex-direction: column;
-	}
-}
-
-:global(.link-share-view:not(.has-background)) .gantt-options {
-	border: none;
-	box-shadow: none;
-
-	.card-content {
-		padding: .5rem;
-	}
-}
-
-.field {
-	margin-block-end: 0;
-	inline-size: 33%;
-
-	&:not(:last-child) {
-		padding-inline-end: .5rem;
-	}
-
-	@media screen and (max-width: $tablet) {
-		inline-size: 100%;
-		max-inline-size: 100%;
-		margin-block-start: .5rem;
-		padding-inline-end: 0 !important;
-	}
-
-	&, .input {
-		font-size: .8rem;
-	}
-
-	.select,
-	.select select {
-		block-size: auto;
-		inline-size: 100%;
-		font-size: .8rem;
-	}
-
-	.label {
-		font-size: .9rem;
-	}
 }
 </style>

@@ -3,9 +3,10 @@
 		:to="to"
 		:disabled="disabled"
 		:class="[`pagination-${variant}`, {'is-current': isCurrent}]"
+		:data-sound="disabled || isCurrent ? undefined : 'page-turn'"
 		@click="emit('click')"
 	>
-		<slot />
+		<span :class="{'is-sr-only': variant !== 'link'}"><slot /></span>
 	</BaseButton>
 </template>
 
@@ -13,6 +14,8 @@
 import type {RouteLocationRaw} from 'vue-router'
 import BaseButton from '@/components/base/BaseButton.vue'
 
+// One control of the spellbook style pager: the previous and next arrow buttons,
+// or a page number between them. Used by Pagination (route links) and PaginationEmit (events).
 withDefaults(defineProps<{
 	variant: 'previous' | 'next' | 'link',
 	isCurrent?: boolean,
@@ -30,121 +33,97 @@ const emit = defineEmits<{
 </script>
 
 <style lang="scss" scoped>
-// Rules ported from bulma-css-variables/sass/components/pagination.sass.
-// PaginationItem owns the .pagination-previous / .pagination-next /
-// .pagination-link markup, so scoped attributes attach directly to these
-// classes — no :deep() necessary.
-
+// The spellbook's square gold-rimmed arrow buttons around gold page text.
 .pagination-previous,
 .pagination-next,
 .pagination-link {
 	appearance: none;
-	align-items: center;
-	border: 1px solid transparent;
-	border-radius: $radius;
-	box-shadow: none;
 	display: inline-flex;
-	font-size: 1em;
-	block-size: 2.5em;
+	align-items: center;
 	justify-content: center;
-	line-height: 1.5;
-	margin: 0.25rem;
-	padding: calc(0.5em - 1px) 0.5em;
 	position: relative;
-	text-align: center;
-	vertical-align: top;
-
+	margin: 0 wow-px(4);
+	border: 0;
+	background: none;
+	font-family: $wow-font;
+	font-size: var(--wow-font-size);
 	-webkit-touch-callout: none;
 	user-select: none;
 
-	&:focus,
-	&:active {
-		outline: none;
-	}
-
-	&[disabled],
-	&[aria-disabled='true'],
-	fieldset[disabled] & {
-		cursor: not-allowed;
-	}
-
-	border-color: var(--border);
-	color: var(--text-strong);
-	min-inline-size: 2.5em;
-
-	&:hover {
-		border-color: var(--link-hover-border);
-		color: var(--link-hover);
-	}
-
-	&:focus {
-		border-color: var(--link-focus-border);
-	}
-
-	&:active {
-		box-shadow: inset 0 1px 2px rgba($scheme-invert, 0.2);
-	}
-
-	&[disabled],
-	&[aria-disabled='true'] {
-		background-color: var(--border);
-		border-color: var(--border);
-		box-shadow: none;
-		color: var(--text-light);
-		opacity: 0.5;
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+		outline-offset: 1px;
 	}
 }
 
 .pagination-previous,
 .pagination-next {
-	padding-inline: 0.75em;
-	white-space: nowrap;
+	inline-size: wow-px(32);
+	block-size: wow-px(32);
+	background: center / 100% 100% no-repeat;
+	cursor: pointer;
 
-	&:not([disabled], [aria-disabled='true']):hover {
-		background: $scheme-main;
-		cursor: pointer;
+	// The additive square highlight of every Classic icon button.
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: url('#{$wow-textures}/buttons/buttonhilight-square.png') center / 100% 100% no-repeat;
+		mix-blend-mode: screen;
+		opacity: 0;
+	}
+
+	&:not([disabled], [aria-disabled='true']):hover::after {
+		opacity: 1;
+	}
+
+	&[disabled],
+	&[aria-disabled='true'] {
+		cursor: not-allowed;
 	}
 }
 
-.pagination-link.is-current {
-	background-color: var(--link);
-	border-color: var(--link);
-	color: var(--link-invert);
-}
+// BasePagination renders previous, next, then the page list; these orders put the list between them.
+.pagination-previous {
+	order: -1;
+	background-image: url('#{$wow-textures}/buttons/ui-spellbookicon-prevpage-up.png');
 
-@media screen and (max-width: $tablet - 1px) {
-	.pagination-previous,
-	.pagination-next {
-		flex-grow: 1;
-		flex-shrink: 1;
+	&:active {
+		background-image: url('#{$wow-textures}/buttons/ui-spellbookicon-prevpage-down.png');
+	}
+
+	&[disabled],
+	&[aria-disabled='true'] {
+		background-image: url('#{$wow-textures}/buttons/ui-spellbookicon-prevpage-disabled.png');
 	}
 }
 
-@media screen and (min-width: $tablet), print {
-	.pagination-previous,
-	.pagination-next,
-	.pagination-link {
-		margin-block: 0;
+.pagination-next {
+	order: 3;
+	background-image: url('#{$wow-textures}/buttons/ui-spellbookicon-nextpage-up.png');
+
+	&:active {
+		background-image: url('#{$wow-textures}/buttons/ui-spellbookicon-nextpage-down.png');
 	}
 
-	// BasePagination hardcodes `.is-centered`, so prev and next are flex-ordered
-	// around the centered page list (prev left, list middle, next right).
-	.pagination-previous {
-		order: 1;
-	}
-
-	.pagination-next {
-		order: 3;
+	&[disabled],
+	&[aria-disabled='true'] {
+		background-image: url('#{$wow-textures}/buttons/ui-spellbookicon-nextpage-disabled.png');
 	}
 }
-</style>
 
-<style lang="scss">
-// Unscoped: this rule relies on ancestors (.app-container.has-background /
-// .link-share-container.has-background) that live outside PaginationItem.
-// Previously lived in styles/theme/background.scss, then BasePagination.vue.
-.app-container.has-background .pagination-link:not(.is-current),
-.link-share-container.has-background .pagination-link:not(.is-current) {
-	background: var(--grey-100);
+.pagination-link {
+	min-inline-size: wow-px(16);
+	padding: 0 wow-px(2);
+	@include wow-text-gold;
+
+	&:hover {
+		color: var(--wow-white);
+	}
+
+	&.is-current {
+		color: var(--wow-white);
+		cursor: default;
+	}
 }
 </style>

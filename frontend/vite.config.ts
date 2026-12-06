@@ -295,6 +295,9 @@ function getServeConfig(env: Record<string, string>) {
 					target: env.DEV_PROXY,
 					changeOrigin: true,
 					secure: false,
+					// The live updates socket (/api/v2/ws) goes through the proxy too; without it Mail
+					// waits for the socket's five second timeout before its first fetch.
+					ws: true,
 					// Strips prefix for the backend
 					rewrite: (path: string) => path.replace(new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), ''),
 				},

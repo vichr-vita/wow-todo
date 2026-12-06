@@ -15,7 +15,6 @@ import {RELATION_KIND} from '@/types/IRelationKind'
 import {REMINDER_PERIOD_RELATIVE_TO_TYPES} from '@/types/IReminderPeriodRelativeTo'
 
 export interface FrontendSettings {
-	play_sound_when_done: boolean
 	quick_add_magic_mode: PrefixMode
 	color_schema: BasicColorSchema
 	allow_icon_changes: boolean
@@ -75,7 +74,6 @@ export type UserSettings = Required<Omit<UserGeneralSettings, '$schema' | 'front
 // @/modules/quickAddMagic leaves undefined.
 export function defaultFrontendSettings(): FrontendSettings {
 	return {
-		play_sound_when_done: true,
 		quick_add_magic_mode: PrefixMode.Default,
 		color_schema: 'auto',
 		allow_icon_changes: true,

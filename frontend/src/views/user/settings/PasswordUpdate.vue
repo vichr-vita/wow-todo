@@ -4,6 +4,9 @@
 		:title="$t('user.settings.newPasswordTitle')"
 		:loading="passwordUpdateMutation.isPending.value"
 	>
+		<p>
+			{{ $t('user.settings.passwordIntro') }}
+		</p>
 		<form @submit.prevent="updatePassword">
 			<div class="field">
 				<label
@@ -12,7 +15,6 @@
 				>{{ $t('user.settings.newPassword') }}</label>
 				<Password
 					v-model="passwordUpdate.new_password"
-					:validate-initially="true"
 					@submit="updatePassword"
 				/>
 			</div>

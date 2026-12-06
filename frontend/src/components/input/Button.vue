@@ -15,22 +15,12 @@
 			'--button-white-space': wrap ? 'break-spaces' : 'nowrap',
 		}"
 	>
-		<template v-if="icon">
-			<Icon
-				v-if="!$slots.default"
-				:icon="icon"
-				:style="{color: iconColor}"
-			/>
-			<span
-				v-else
-				class="icon is-small"
-			>
-				<Icon
-					:icon="icon"
-					:style="{color: iconColor}"
-				/>
-			</span>
-		</template>
+		<!-- Classic panel buttons carry a label or a glyph, never both. -->
+		<Icon
+			v-if="icon && !$slots.default"
+			:icon="icon"
+			:style="{color: iconColor}"
+		/>
 		<span>
 			<slot />
 		</span>
@@ -72,211 +62,126 @@ const showLoading = useDelayedLoading(() => props.loading)
 </script>
 
 <style lang="scss" scoped>
+// Every variant draws the red Classic panel button; `is-text` is a bare gold label,
+// the way list and link style buttons look in the game.
 .button {
-	// Button text must stay white regardless of theme, so we use a fixed value
-	// instead of var(--white) which changes in dark mode.
-	--button-text-color: #ffffff;
-
-	// Base structure (replaces Bulma's .button)
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	vertical-align: top;
+	position: relative;
 	cursor: pointer;
 	text-align: center;
 	white-space: var(--button-white-space);
 
-	// Custom styles
-	transition: all $transition;
-	border: 0;
-	text-transform: uppercase;
-	font-size: 0.85rem;
-	font-weight: bold;
-	block-size: auto;
-	min-block-size: $button-height;
-	box-shadow: var(--shadow-sm);
-	line-height: 1;
-	padding-inline: .5rem;
-	gap: .25rem;
+	border-style: solid;
+	border-color: transparent;
+	border-width: wow-px(6) wow-px(10) wow-px(7);
+	@include wow-button-texture('up');
+	background: none;
+	border-radius: 0;
+	box-shadow: none;
 
-	// Default/Primary variant colors
-	background-color: var(--primary);
-	color: var(--button-text-color);
-	border-radius: $radius;
+	font-family: $wow-font;
+	font-size: var(--wow-font-size);
+	font-weight: 400;
+	line-height: 1;
+	@include wow-text-gold;
+	block-size: auto;
+	min-block-size: var(--wow-button-height);
+	min-inline-size: wow-px(64);
+	padding-inline: .5rem;
+	gap: .35rem;
 
 	[dir="rtl"] & {
 		flex-direction: row-reverse;
 	}
 
-	&:hover {
-		box-shadow: var(--shadow-md);
-		background-color: var(--primary-dark, color-mix(in srgb, var(--primary) 85%, black));
-	}
-
-	&:focus,
-	&:focus-visible {
-		outline: 2px solid var(--primary);
-		outline-offset: 2px;
-	}
-
-	&.is-active,
-	&.is-focused,
-	&:active,
-	&:focus,
-	&:focus:not(:active) {
-		box-shadow: var(--shadow-xs) !important;
-	}
-
-	&[disabled],
-	&[aria-disabled='true'] {
-		opacity: 0.5;
-		cursor: not-allowed;
+	// The additive red glow the game lays over a hovered button. It also marks keyboard focus,
+	// so a focused button looks hovered rather than boxed in.
+	&::before {
+		content: '';
+		position: absolute;
+		inset: wow-px(-6) wow-px(-10) wow-px(-7);
+		background: url('#{$wow-textures}/ui/button-highlight.png') center / 100% 100% no-repeat;
+		mix-blend-mode: screen;
+		opacity: 0;
 		pointer-events: none;
 	}
 
-	.icon {
-		margin: 0 !important;
-	}
+	&:hover,
+	&:focus-visible {
+		color: var(--wow-white);
 
-	// Primary variant (default, explicit)
-	&.is-primary {
-		background-color: var(--primary);
-		color: var(--button-text-color);
-
-		&:hover {
-			background-color: var(--primary-dark, color-mix(in srgb, var(--primary) 85%, black));
+		&::before {
+			opacity: 1;
 		}
 	}
 
-	// Secondary/Outlined variant
-	&.is-outlined {
-		background-color: var(--scheme-main);
-		color: var(--grey-900);
+	&.is-active,
+	&:active {
+		@include wow-button-texture('down');
+		padding-block-start: 2px;
+		padding-inline-start: calc(.5rem + 1px);
+		padding-inline-end: calc(.5rem - 1px);
+	}
 
-		&:hover {
-			color: var(--grey-600);
+	&[disabled],
+	&[aria-disabled='true'],
+	&.is-loading {
+		@include wow-button-texture('disabled');
+		color: var(--wow-gray);
+		cursor: not-allowed;
+		pointer-events: none;
+
+		&::before {
+			display: none;
 		}
 	}
 
-	// Tertiary/Text variant
+	// The game has no spinners: a busy button greys out and waits.
+	&.is-loading {
+		cursor: progress;
+	}
+
 	&.is-text {
-		background-color: transparent;
-		color: var(--text);
-		box-shadow: none;
+		border: 0;
+		border-image: none;
+		min-inline-size: 0;
+		padding: .25rem .5rem;
+
+		&::before {
+			display: none;
+		}
 
 		&:hover {
-			background-color: var(--grey-100);
-			box-shadow: none;
+			color: var(--wow-white);
+		}
+
+		&.is-danger {
+			color: var(--wow-red);
+
+			&:hover {
+				color: var(--wow-white);
+			}
+		}
+
+		&[disabled],
+		&[aria-disabled='true'],
+		&.is-loading {
+			color: var(--wow-gray);
 		}
 	}
 
 	&.is-inverted {
-		// Used with is-text for tertiary buttons
 		color: inherit;
 	}
 
-	// Danger modifier - solid filled button (default and primary variant)
-	&.is-danger {
-		background-color: var(--danger);
-		border-color: transparent;
-		color: var(--button-text-color);
-
-		&:hover {
-			background-color: var(--danger-dark);
-			border-color: transparent;
-		}
-
-		&:focus,
-		&:focus-visible {
-			outline-color: var(--danger);
-			&:not(:active) {
-				box-shadow: 0 0 0 0.125em hsla(var(--danger-h), var(--danger-s), var(--danger-l), 0.25);
-			}
-		}
-
-		&:active {
-			background-color: var(--danger-dark);
-			border-color: transparent;
-		}
+	@at-root .no-wow-assets & {
+		border: 1px solid #8a6a2f;
+		background: #5a0d0d;
+		padding-block: .35rem;
 	}
-
-	// Danger + outlined/secondary variant
-	&.is-danger.is-outlined {
-		background-color: transparent;
-		border: 1px solid var(--danger);
-		color: var(--danger);
-
-		&:hover,
-		&:focus {
-			background-color: var(--danger);
-			border-color: var(--danger);
-			color: var(--button-text-color);
-		}
-	}
-
-	// Danger + text/tertiary variant
-	&.is-danger.is-text {
-		background-color: transparent;
-		color: var(--danger);
-
-		&:hover {
-			background-color: hsla(var(--danger-h), var(--danger-s), var(--danger-l), 0.1);
-		}
-	}
-
-	// Danger loading spinner - white on solid, danger-colored on outlined/text
-	&.is-danger.is-loading::after {
-		border-color: transparent transparent var(--white) var(--white);
-	}
-
-	&.is-danger.is-outlined.is-loading::after,
-	&.is-danger.is-text.is-loading::after {
-		border-color: transparent transparent var(--danger) var(--danger);
-	}
-
-	// Loading state
-	&.is-loading {
-		color: transparent !important;
-		pointer-events: none;
-		position: relative;
-
-		&::after {
-			content: "";
-			position: absolute;
-			display: block;
-			block-size: 1em;
-			inline-size: 1em;
-			border: 2px solid var(--button-text-color);
-			border-radius: 50%;
-			border-inline-end-color: transparent;
-			border-block-start-color: transparent;
-			animation: spin-around 500ms infinite linear;
-
-			// Center the spinner
-			inset-inline-start: calc(50% - 0.5em);
-			inset-block-start: calc(50% - 0.5em);
-		}
-	}
-
-	&.is-outlined.is-loading::after,
-	&.is-text.is-loading::after {
-		border-color: var(--grey-700);
-		border-inline-end-color: transparent;
-		border-block-start-color: transparent;
-	}
-}
-
-@keyframes spin-around {
-	from {
-		transform: rotate(0deg);
-	}
-	to {
-		transform: rotate(360deg);
-	}
-}
-
-.is-small {
-	border-radius: $radius;
 }
 
 .underline-none {

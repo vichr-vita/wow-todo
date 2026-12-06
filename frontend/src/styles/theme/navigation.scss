@@ -1,4 +1,4 @@
-// these are general menu styles
+// The sidebar menus: gold labels that turn white under the quest log's highlight bar.
 // should be in own components
 .menu {
   .menu-list .list-menu-link,
@@ -8,10 +8,11 @@
     cursor: pointer;
 
     .color-bubble {
-      height: 12px;
-      flex: 0 0 12px;
+      height: 10px;
+      flex: 0 0 10px;
       opacity: 1;
       margin: 0 .5rem 0 .25rem;
+      box-shadow: 0 0 0 1px #000;
     }
   }
 
@@ -19,32 +20,47 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    
+    font-family: $wow-font;
+
     &.other-menu-items li,
     li > div {
-      height: 44px;
+      min-height: 30px;
       display: flex;
       align-items: center;
 
+      @media (pointer: coarse) {
+        min-height: 40px;
+      }
+
       &:hover {
-        background: var(--white);
+        background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat;
+        background-blend-mode: screen;
+      }
+
+      &:has(> a.router-link-exact-active) {
+        background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
       }
     }
 
+    // The zone menu's arrow button shows under the pointer or keyboard focus only. A touch
+    // screen reaches the same menu from the arrow beside the zone name in the header.
     li > div {
       .menu-list-dropdown {
-        opacity: 1;
-        transition: $transition;
-      }
+        align-self: center;
+        margin-inline-end: wow-px(4);
+        opacity: 0;
 
-      @media(hover: hover) and (pointer: fine) {
-        .menu-list-dropdown {
-          opacity: 0;
+        @media (hover: none) {
+          display: none;
         }
 
-        &:hover .menu-list-dropdown {
+        &:has([aria-expanded='true']) {
           opacity: 1;
         }
+      }
+
+      &:hover .menu-list-dropdown {
+        opacity: 1;
       }
     }
 
@@ -53,12 +69,31 @@
     }
 
     .menu-item-icon {
-      color: var(--grey-400);
+      color: var(--wow-gold);
+      font-size: .85em;
     }
 
-    .menu-list-dropdown-trigger {
-      display: flex;
-      padding: 0.5rem;
+    // Main menu entries show a small item icon, like a bag slot. Without the art the vector icon shows.
+    .menu-item-icon.has-art {
+      flex: none;
+      inline-size: 1.3rem;
+      block-size: 1.3rem;
+      margin-inline-end: .5rem;
+      background: var(--menu-art) center / 100% 100% no-repeat;
+      box-shadow: 0 0 0 1px #000;
+
+      svg {
+        visibility: hidden;
+      }
+
+      @at-root .no-wow-assets & {
+        background: none;
+        box-shadow: none;
+
+        svg {
+          visibility: visible;
+        }
+      }
     }
 
     .flip-list-move {
@@ -66,7 +101,7 @@
     }
 
     .ghost {
-      background: var(--grey-200);
+      background: rgba(255, 209, 0, .15);
 
       * {
         opacity: 0;
@@ -79,44 +114,50 @@
 
     .list-menu-link,
     li, li > div {
+      // The red plus and minus buttons of the quest log's zone headers.
       .collapse-project-button {
-        padding: .5rem .25rem .5rem .5rem;
+        flex: 0 0 auto;
+        width: 1.75rem;
+        height: 1.5rem;
+        background: url('#{$wow-textures}/buttons/ui-minusbutton-up.png') center / 16px 16px no-repeat;
+
+        &:has(.project-is-collapsed) {
+          background-image: url('#{$wow-textures}/buttons/ui-plusbutton-up.png');
+        }
 
         svg {
-          transition: all $transition;
-          color: var(--grey-400);
-          width: 1.25rem;
+          display: none;
+        }
+
+        @at-root .no-wow-assets & svg {
+          display: inline;
+          color: var(--wow-gold);
         }
       }
 
       .collapse-project-button-placeholder {
-        width: 2rem;
+        width: 1.25rem;
         flex-shrink: 0;
       }
 
       > a {
-        color: $vikunja-nav-color;
-        padding: .75rem .5rem .75rem .25rem;
-        transition: all 0.2s ease;
+        color: var(--wow-gold);
+        text-shadow: 1px 1px 0 #000;
+        padding: .3rem .5rem .3rem .25rem;
 
         border-radius: 0;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        overflow: hidden;
+        overflow-wrap: anywhere;
         width: 100%;
 
+        &:hover,
         &.router-link-exact-active {
-          color: var(--primary);
+          color: var(--wow-white);
         }
 
         .icon {
           height: 1rem;
           vertical-align: middle;
           padding-inline-end: 0.5rem;
-        }
-
-        &.router-link-exact-active .icon:not(.handle) {
-          color: var(--primary);
         }
 
         .handle {
@@ -133,7 +174,7 @@
     &:not(.dragging-disabled) .handle {
       cursor: grab;
     }
-    
+
     menu {
       border-inline-start: 0;
     }

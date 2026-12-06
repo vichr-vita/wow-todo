@@ -6,6 +6,7 @@
 		:primary-label="$t('misc.save')"
 		:primary-disabled="Boolean(loadError) || loadingModel"
 		:tertiary="$t('misc.delete')"
+		wide
 		@primary="save"
 		@tertiary="$router.push({ name: 'filter.settings.delete', params: { projectId } })"
 	>
@@ -14,37 +15,12 @@
 			v-else
 			@submit.prevent="save()"
 		>
-			<FormField
-				id="Title"
-				v-model="filter.title"
-				v-focus
-				:label="$t('filters.attributes.title')"
-				:class="{ 'is-danger': !titleValid }"
+			<SavedFilterFields
+				v-model="filter"
+				:title-valid="titleValid"
 				:disabled="loadingModel"
-				:placeholder="$t('filters.attributes.titlePlaceholder')"
-				type="text"
-				:error="titleValid ? null : $t('filters.create.titleRequired')"
-				@focusout="markTitleTouched"
+				@titleFocusout="markTitleTouched"
 			/>
-			<FormField :label="$t('filters.attributes.description')">
-				<Editor
-					id="description"
-					v-model="filter.description"
-					:class="{ 'disabled': loadingModel}"
-					:disabled="loadingModel"
-					:placeholder="$t('filters.attributes.descriptionPlaceholder')"
-				/>
-			</FormField>
-			<FormField :label="$t('filters.title')">
-				<Filters
-					v-model="filter.filters"
-					:class="{ 'disabled': loadingModel}"
-					:disabled="loadingModel"
-					class="has-no-shadow has-no-border"
-					:has-footer="false"
-					:change-immediately="true"
-				/>
-			</FormField>
 			<button
 				type="submit"
 				class="is-hidden"
@@ -57,10 +33,8 @@
 <script setup lang="ts">
 import {computed, nextTick, ref} from 'vue'
 
-import Editor from '@/components/input/AsyncEditor'
 import CreateEdit from '@/components/misc/CreateEdit.vue'
-import FormField from '@/components/input/FormField.vue'
-import Filters from '@/components/project/partials/Filters.vue'
+import SavedFilterFields from './SavedFilterFields.vue'
 import ErrorMessage from '@/components/misc/Error.vue'
 
 import {useIsAlive} from '@/composables/useIsAlive'

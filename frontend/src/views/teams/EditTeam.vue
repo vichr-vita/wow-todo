@@ -1,8 +1,122 @@
 <template>
 	<div
-		class="loader-container is-max-width-desktop"
+		class="loader-container guild-page"
 		:class="{ 'is-loading': showTeamLoading }"
 	>
+		<QuestLogFrame
+			:title="team?.name ?? ''"
+			heading-level="h1"
+			portrait="/wow/textures/icons/inv_misc_tabardpvp_01.png"
+		>
+			<template #controls>
+				<span class="member-count">
+					<span class="member-count__label">{{ $t('team.edit.members') }}:</span>
+					{{ sortedMembers.length }}
+				</span>
+			</template>
+
+			<table class="roster">
+				<thead>
+					<tr>
+						<th scope="col">
+							{{ $t('team.attributes.memberName') }}
+						</th>
+						<th scope="col">
+							{{ $t('team.attributes.rank') }}
+						</th>
+						<th
+							v-if="userIsAdmin"
+							scope="col"
+						>
+							<span class="is-sr-only">{{ $t('misc.actions') }}</span>
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr
+						v-for="m in sortedMembers"
+						:key="m.id"
+					>
+						<td class="member-name">
+							{{ getDisplayName(m) }}
+						</td>
+						<td class="rank">
+							{{ m.admin ? $t('team.attributes.admin') : $t('team.attributes.member') }}
+							<span
+								v-if="m.id === userInfo?.id"
+								class="is-you"
+							>({{ $t('team.edit.you') }})</span>
+						</td>
+						<td
+							v-if="userIsAdmin"
+							class="actions"
+						>
+							<template v-if="m.id !== userInfo?.id">
+								<BaseButton
+									class="member-action"
+									:disabled="membersLoading"
+									data-sound="click"
+									@click="() => toggleUserType(m)"
+								>
+									{{ m.admin ? $t('team.edit.makeMember') : $t('team.edit.makeAdmin') }}
+								</BaseButton>
+								<BaseButton
+									class="member-action"
+									:disabled="membersLoading"
+									:aria-label="`${$t('team.edit.deleteUser.header')}: ${getDisplayName(m)}`"
+									data-sound="click"
+									@click="() => {memberToDelete = m; showUserDeleteModal = true}"
+								>
+									{{ $t('team.edit.remove') }}
+								</BaseButton>
+							</template>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+
+			<form
+				v-if="userIsAdmin && !team?.external_id"
+				class="add-member"
+				@submit.prevent="addUser"
+			>
+				<Multiselect
+					v-model="newMember"
+					class="add-member__search"
+					:loading="usersLoading"
+					:placeholder="$t('team.edit.search')"
+					:search-results="foundUsers"
+					label="username"
+					@search="findUser"
+				>
+					<template #searchResult="{option: user}">
+						{{ getDisplayName(user) }}
+					</template>
+				</Multiselect>
+				<XButton @click="addUser">
+					{{ $t('team.edit.addUser') }}
+				</XButton>
+				<p
+					v-if="showMustSelectUserError"
+					class="help is-danger"
+				>
+					{{ $t('team.edit.mustSelectUser') }}
+				</p>
+			</form>
+
+			<template
+				v-if="team && !team.external_id"
+				#footer
+			>
+				<XButton
+					class="is-end"
+					@click="showLeaveModal = true"
+				>
+					{{ $t('team.edit.leave.title') }}
+				</XButton>
+			</template>
+		</QuestLogFrame>
+
 		<EditTeamForm
 			v-if="team && userIsAdmin && !team.external_id"
 			:key="team.id"
@@ -12,119 +126,6 @@
 			@save="save"
 			@delete="showDeleteModal = true"
 		/>
-
-		<Card
-			class="is-fullwidth has-overflow"
-			:title="$t('team.edit.members')"
-			:padding="false"
-		>
-			<form
-				v-if="userIsAdmin && !team?.external_id"
-				class="p-4"
-				@submit.prevent="addUser"
-			>
-				<div class="field has-addons">
-					<div class="control is-expanded">
-						<Multiselect
-							v-model="newMember"
-							:loading="usersLoading"
-							:placeholder="$t('team.edit.search')"
-							:search-results="foundUsers"
-							label="username"
-							@search="findUser"
-						>
-							<template #searchResult="{option: user}">
-								<User
-									:avatar-size="24"
-									:user="user"
-									class="m-0"
-								/>
-							</template>
-						</Multiselect>
-					</div>
-					<div class="control">
-						<XButton
-							icon="plus"
-							@click="addUser"
-						>
-							{{ $t('team.edit.addUser') }}
-						</XButton>
-					</div>
-				</div>
-				<p
-					v-if="showMustSelectUserError"
-					class="help is-danger"
-				>
-					{{ $t('team.edit.mustSelectUser') }}
-				</p>
-			</form>
-			<div class="has-horizontal-overflow">
-				<table class="table has-actions is-striped is-hoverable is-fullwidth">
-					<tbody>
-						<tr
-							v-for="m in sortedMembers"
-							:key="m.id"
-						>
-							<td>
-								<User
-									:avatar-size="24"
-									:user="m"
-									class="m-0"
-								/>
-							</td>
-							<td>
-								<template v-if="m.id === userInfo?.id">
-									<b class="is-success">You</b>
-								</template>
-							</td>
-							<td class="type">
-								<template v-if="m.admin">
-									<span class="icon is-small">
-										<Icon icon="lock" />
-									</span>
-									{{ $t('team.attributes.admin') }}
-								</template>
-								<template v-else>
-									<span class="icon is-small">
-										<Icon icon="user" />
-									</span>
-									{{ $t('team.attributes.member') }}
-								</template>
-							</td>
-							<td
-								v-if="userIsAdmin"
-								class="actions"
-							>
-								<XButton
-									v-if="m.id !== userInfo?.id"
-									:loading="membersLoading"
-									class="mie-2"
-									@click="() => toggleUserType(m)"
-								>
-									{{ m.admin ? $t('team.edit.makeMember') : $t('team.edit.makeAdmin') }}
-								</XButton>
-								<XButton
-									v-if="m.id !== userInfo?.id"
-									:loading="membersLoading"
-									danger
-									icon="trash-alt"
-									:aria-label="$t('team.edit.deleteUser.header')"
-									@click="() => {memberToDelete = m; showUserDeleteModal = true}"
-								/>
-							</td>
-						</tr>
-					</tbody>
-				</table>
-			</div>
-		</Card>
-
-		<XButton
-			v-if="team && !team.external_id"
-			class="is-fullwidth is-danger"
-			@click="showLeaveModal = true"
-		>
-			{{ $t('team.edit.leave.title') }}
-		</XButton>
 
 		<!-- Leave team modal -->
 		<Modal
@@ -192,10 +193,11 @@
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
+import BaseButton from '@/components/base/BaseButton.vue'
 import Multiselect from '@/components/input/Multiselect.vue'
-import User from '@/components/misc/User.vue'
 import ProjectAccessCleanupList from '@/components/sharing/ProjectAccessCleanupList.vue'
 import EditTeamForm from '@/components/teams/EditTeamForm.vue'
+import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 import {getDisplayName} from '@/helpers/user'
 import {useUpdateTeamMutation, useDeleteTeamMutation, useAddTeamMemberMutation, useRemoveTeamMemberMutation, useLeaveTeamMutation, useToggleTeamMemberAdminMutation} from '@/client/queries/teams'
 import {useTeam} from '@/composables/useTeams'
@@ -296,11 +298,99 @@ async function leave() {
 </script>
 
 <style lang="scss" scoped>
-.card.is-fullwidth {
-	margin-block-end: 1rem;
+.guild-page {
+	margin-inline: auto;
+	max-inline-size: 48rem;
+}
 
-	.content {
-		padding: 0;
+.member-count {
+	@include wow-tooltip;
+	@include wow-text-highlight;
+	padding: 0 .5rem;
+	line-height: 1.6;
+	white-space: nowrap;
+}
+
+.member-count__label {
+	color: var(--wow-gold);
+}
+
+.member-name {
+	color: var(--wow-white);
+	overflow-wrap: anywhere;
+}
+
+.rank {
+	white-space: nowrap;
+}
+
+.is-you {
+	margin-inline-start: .25rem;
+	color: var(--wow-green);
+}
+
+// Promote and Remove are small gold words at the end of the row, like Edit in the Tags
+// roster; they stack on a phone rather than widen the row.
+.actions {
+	inline-size: 1%;
+	text-align: end;
+	white-space: nowrap;
+
+	@media screen and (max-width: $tablet) {
+		white-space: normal;
+	}
+}
+
+.member-action {
+	display: inline-block;
+	color: var(--wow-gold);
+	font-size: .85em;
+	white-space: nowrap;
+
+	& + & {
+		margin-inline-start: wow-px(10);
+	}
+
+	&:hover,
+	&:focus-visible {
+		color: var(--wow-white);
+	}
+
+	&:disabled {
+		color: var(--wow-gray);
+	}
+}
+
+.roster td {
+	padding-block: wow-px(2);
+}
+
+// The "Add Member" edit box with its button, below the roster.
+.add-member {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .5rem;
+	margin-block-start: 1rem;
+
+	.help {
+		flex-basis: 100%;
+	}
+}
+
+// One glue edit box holds the search and its picked adventurer.
+.add-member__search {
+	flex: 1 1 12rem;
+
+	:deep(.input-wrapper) {
+		@include wow-edit-box;
+	}
+
+	:deep(.input-wrapper .input) {
+		border: 0;
+		border-image: none;
+		background: none;
+		box-shadow: none;
 	}
 }
 </style>

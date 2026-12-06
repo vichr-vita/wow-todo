@@ -1,10 +1,11 @@
 <template>
 	<BaseButton
 		v-shortcut="SHORTCUTS.toggleMenu"
+		v-tooltip="$t('keyboardShortcuts.toggleMenu')"
 		class="menu-show-button"
-		:title="$t('keyboardShortcuts.toggleMenu')"
 		:aria-label="menuActive ? $t('misc.hideMenu') : $t('misc.showMenu')"
 		:aria-expanded="menuActive"
+		:data-sound="menuActive ? 'quest-log-close' : 'quest-log-open'"
 		@click="baseStore.toggleMenu()"
 		@shortkey="() => baseStore.toggleMenu()"
 	/>
@@ -23,55 +24,24 @@ const menuActive = computed(() => baseStore.menuActive)
 </script>
 
 <style lang="scss" scoped>
-$line-width: 2rem;
-$size: $line-width + 1rem;
-
+// The quest log button of the micro menu; it opens and closes the zone list.
 .menu-show-button {
-	min-block-size: $size;
-	inline-size: $size;
+	inline-size: wow-px(26);
+	block-size: wow-px(33);
+	background: url('#{$wow-textures}/ui/micro-quest-up.png') center / 100% 100% no-repeat;
 
-	position: relative;
-
-	$transform-x: translateX(-50%);
-
-	&::before,
-	&::after {
-		content: '';
-		display: block;
-		position: absolute;
-		block-size: 3px;
-		inline-size: $line-width;
-		inset-inline-start: 50%;
-		transform: $transform-x;
-		background-color: var(--grey-400);
-		border-radius: 2px;
-		transition: all $transition;
-	}
-
-	&::before {
-		inset-block-start: 50%;
-		transform: $transform-x translateY(-0.4rem)
-	}
-
-	&::after {
-		inset-block-end: 50%;
-		transform: $transform-x translateY(0.4rem)
+	&:active,
+	&[aria-expanded='true'] {
+		background-image: url('#{$wow-textures}/ui/micro-quest-down.png');
 	}
 
 	&:hover,
-	&:focus {
-		&::before,
-		&::after {
-			background-color: var(--grey-600);
-		}
+	&:focus-visible {
+		filter: brightness(1.25);
+	}
 
-		&::before {
-			transform: $transform-x translateY(-0.5rem);
-		}
-
-		&::after {
-			transform: $transform-x translateY(0.5rem)
-		}
+	@at-root .no-wow-assets & {
+		border: 2px solid var(--wow-metal);
 	}
 }
 </style>

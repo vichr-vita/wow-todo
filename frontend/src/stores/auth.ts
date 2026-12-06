@@ -46,6 +46,7 @@ import {
 } from '@/constants/auth'
 
 import router from '@/router'
+import {SOUND_MUTED_KEY} from '@/helpers/wowSound'
 import {navigableUrl, useConfigStore} from '@/stores/config'
 import type {IProvider} from '@/types/IProvider'
 import {queryClient} from '@/client/queryClient'
@@ -605,7 +606,13 @@ export const useAuthStore = defineStore('auth', () => {
 		lastUserInfoRefresh.value = null
 		setAuthenticated(false)
 		setSession(null)
-		window.localStorage.clear() // Clear all settings and history we might have saved in local storage.
+		// Clear all settings and history we might have saved in local storage. The sound
+		// choice belongs to the browser rather than the account, so it stays.
+		const soundMuted = window.localStorage.getItem(SOUND_MUTED_KEY)
+		window.localStorage.clear()
+		if (soundMuted !== null) {
+			window.localStorage.setItem(SOUND_MUTED_KEY, soundMuted)
+		}
 
 		sessionStorage.setItem(JUST_LOGGED_OUT_KEY, 'true')
 

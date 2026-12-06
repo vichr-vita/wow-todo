@@ -1,68 +1,39 @@
 <template>
-	<Modal
-		variant="hint-modal"
-		@close="goBack()"
+	<CreateEdit
+		:title="$t('filters.create.title')"
+		wide
 	>
-		<Card
-			class="has-no-shadow"
-			:title="$t('filters.create.title')"
-		>
-			<p>
-				{{ $t('filters.create.description') }}
-			</p>
-			<FormField
-				id="Title"
-				v-model="filter.title"
-				v-focus
-				:label="$t('filters.attributes.title')"
-				:class="{ 'is-danger': !titleValid }"
-				:disabled="showLoading"
-				:placeholder="$t('filters.attributes.titlePlaceholder')"
-				type="text"
-				:error="titleValid ? null : $t('filters.create.titleRequired')"
-				@focusout="markTitleTouched"
-			/>
-			<FormField :label="$t('filters.attributes.description')">
-				<Editor
-					id="description"
-					:key="filter.id"
-					v-model="filter.description"
-					:class="{ 'disabled': showLoading}"
-					:disabled="showLoading"
-					:placeholder="$t('filters.attributes.descriptionPlaceholder')"
-				/>
-			</FormField>
-			<FormField :label="$t('filters.title')">
-				<Filters
-					v-model="filter.filters"
-					:class="{ 'disabled': showLoading}"
-					:disabled="showLoading"
-					class="has-no-shadow has-no-border"
-					:has-footer="false"
-					:change-immediately="true"
-				/>
-			</FormField>
+		<SavedFilterFields
+			v-model="filter"
+			:intro="$t('filters.create.description')"
+			:title-valid="titleValid"
+			:disabled="showLoading"
+			@titleFocusout="markTitleTouched"
+		/>
 
-			<template #footer>
-				<XButton
-					:loading="isLoading"
-					:disabled="showLoading || !titleValid"
-					class="is-fullwidth"
-					@click="create()"
-				>
-					{{ $t('filters.create.action') }}
-				</XButton>
-			</template>
-		</Card>
-	</Modal>
+		<template #footer>
+			<XButton
+				:loading="isLoading"
+				:disabled="showLoading || !titleValid"
+				@click="create()"
+			>
+				{{ $t('filters.create.action') }}
+			</XButton>
+			<XButton
+				variant="secondary"
+				@click="goBack()"
+			>
+				{{ $t('misc.cancel') }}
+			</XButton>
+		</template>
+	</CreateEdit>
 </template>
 
 <script setup lang="ts">
 import {useRouter} from 'vue-router'
 
-import Editor from '@/components/input/AsyncEditor'
-import FormField from '@/components/input/FormField.vue'
-import Filters from '@/components/project/partials/Filters.vue'
+import CreateEdit from '@/components/misc/CreateEdit.vue'
+import SavedFilterFields from './SavedFilterFields.vue'
 
 import {getProjectIdFromSavedFilterId} from '@/client/queries/projects'
 import {useIsAlive} from '@/composables/useIsAlive'

@@ -4,6 +4,7 @@
 			v-show="menuActive"
 			:aria-label="$t('navigation.closeSidebar')"
 			class="menu-hide-button d-print-none"
+			data-sound="quest-log-close"
 			@click="baseStore.setMenuActive(false)"
 		>
 			<Icon icon="times" />
@@ -36,6 +37,7 @@
 					v-show="menuActive"
 					:aria-label="$t('navigation.closeSidebar')"
 					class="mobile-overlay d-print-none"
+					data-sound="quest-log-close"
 					@click="baseStore.setMenuActive(false)"
 				/>
 
@@ -50,12 +52,17 @@
 					</keep-alive>
 				</RouterView>
 
+				<RouterView
+					v-if="dialogOverBackdrop"
+					:route="route"
+				/>
+
 				<Modal
 					:enabled="typeof currentModal !== 'undefined'"
 					variant="scrolling"
 					class="task-detail-view-modal"
 					:aria-label="$t('task.detail.title')"
-					@close="closeModal()"
+					@close="closeQuestModal()"
 				>
 					<component
 						:is="currentModal"
@@ -66,6 +73,7 @@
 				<BaseButton
 					v-shortcut="SHORTCUTS.showKeyboardShortcuts"
 					class="keyboard-shortcuts-button d-print-none"
+					data-sound="menu-open"
 					@click="showKeyboardShortcuts()"
 				>
 					<span class="is-sr-only">{{ $t('keyboardShortcuts.title') }}</span>
@@ -73,35 +81,63 @@
 				</BaseButton>
 			</main>
 		</div>
+		<!-- On the body, so it also covers the header above this layout. -->
+		<Teleport to="body">
+			<CustomTransition name="fade">
+				<LoadingScreen v-if="!worldLoaded" />
+			</CustomTransition>
+		</Teleport>
 	</div>
 </template>
 
 <script lang="ts" setup>
-import {watch, computed, onBeforeUnmount} from 'vue'
+import {ref, watch, computed, onBeforeUnmount} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 
 import {SHORTCUTS} from '@/constants/shortcuts'
 import Navigation from '@/components/home/Navigation.vue'
 import QuickActions from '@/components/quick-actions/QuickActions.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import CustomTransition from '@/components/misc/CustomTransition.vue'
+import LoadingScreen from '@/components/home/LoadingScreen.vue'
 
 import {useBaseStore} from '@/stores/base'
 
 import {useRouteWithModal} from '@/composables/useRouteWithModal'
+import {playSound} from '@/helpers/wowSound'
 import {useRenewTokenOnFocus} from '@/composables/useRenewTokenOnFocus'
 import {useSidebarResize} from '@/composables/useSidebarResize'
 import {useWebSocket} from '@/composables/useWebSocket'
 import {useServerCacheEvents} from '@/composables/useServerCacheEvents'
+import {useGameEscape} from '@/composables/useGameEscape'
 import {useAuthStore} from '@/stores/auth'
+import {useProjects} from '@/composables/useProjects'
 
 const authStore = useAuthStore()
+
+// As after Enter World, the loading screen stays up until the zones have loaded, so the
+// Overview never shows half built. It shows once per sign-in, not on later refetches.
+const projects = useProjects()
+const worldLoaded = ref(false)
+watch(() => projects.isLoading, isLoading => {
+	if (!isLoading) {
+		worldLoaded.value = true
+	}
+}, {immediate: true})
 const backgroundBrightness = computed(() =>
 	authStore.settings?.frontend_settings?.background_brightness,
 )
 
 const {sidebarWidthStyle} = useSidebarResize()
 
-const {routeWithModal, currentModal, closeModal} = useRouteWithModal()
+const {routeWithModal, currentModal, dialogOverBackdrop, closeModal} = useRouteWithModal()
+
+// Escape and a click beside the quest window close it with the quest log's close sound,
+// as its close box does.
+function closeQuestModal() {
+	playSound('quest-log-close')
+	closeModal()
+}
 
 const baseStore = useBaseStore()
 const background = computed(() => baseStore.background)
@@ -140,6 +176,7 @@ watch(() => route.name as string, (routeName) => {
 // TODO: Reset the title if the page component does not set one itself
 
 useRenewTokenOnFocus()
+useGameEscape()
 
 useServerCacheEvents()
 const {connect} = useWebSocket()
@@ -159,37 +196,36 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
+// The red close box of a Classic frame, at the corner of the open zone list.
 .menu-hide-button {
 	position: fixed;
-	inset-block-start: 0.5rem;
-	inset-inline-end: 0.5rem;
+	inset-block-start: 0.75rem;
+	inset-inline-end: 0.75rem;
 	z-index: 31;
-	inline-size: 3rem;
-	block-size: 3rem;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	font-size: 2rem;
-	color: var(--grey-400);
-	line-height: 1;
-	transition: all $transition;
+	inline-size: wow-px(30);
+	block-size: wow-px(28);
+	background: url('#{$wow-textures}/ui/close-up.png') center / 100% 100% no-repeat;
 
-	@media screen and (min-width: $tablet) {
+	&:active {
+		background-image: url('#{$wow-textures}/ui/close-down.png');
+	}
+
+	:deep(svg) {
 		display: none;
 	}
 
-	&:hover,
-	&:focus {
-		color: var(--grey-600);
+	@at-root .no-wow-assets & :deep(svg) {
+		display: block;
+		color: var(--wow-gold);
+	}
+
+	@media screen and (min-width: $tablet) {
+		display: none;
 	}
 }
 
 .app-container {
 	min-block-size: calc(100vh - 65px);
-
-	@media screen and (max-width: $tablet) {
-		padding-block-start: $navbar-height;
-	}
 }
 
 .app-content {
@@ -206,6 +242,8 @@ onBeforeUnmount(() => {
 		margin-inline-start: 0;
 		margin-inline-end: 0;
 		min-block-size: calc(100vh - 4rem);
+		// The header's system message line (AppHeader) takes the place of the top padding.
+		padding-block-start: 0;
 	}
 
 	@media screen and (min-width: $tablet) {
@@ -222,11 +260,6 @@ onBeforeUnmount(() => {
 	> .loader-container {
 		min-block-size: calc(100vh - #{$navbar-height + 1.5rem + 1rem});
 	}
-
-	// FIXME: This should be somehow defined inside Card.vue
-	.card {
-		background: var(--white);
-	}
 }
 
 .mobile-overlay {
@@ -238,7 +271,7 @@ onBeforeUnmount(() => {
 	inset-inline-end: 0;
 	block-size: 100vh;
 	inline-size: 100vw;
-	background: hsla(var(--grey-100-hsl), 0.8);
+	background: rgba(0, 0, 0, .7);
 	z-index: 5;
 	opacity: 0;
 	transition: all $transition;
@@ -254,8 +287,7 @@ onBeforeUnmount(() => {
 	inset-block-end: calc(var(--bottom-banners-end-height, 0px) + 1rem - 4px);
 	inset-inline-end: 1rem;
 	z-index: 4500; // The modal has a z-index of 4000
-	color: var(--grey-500);
-	transition: color $transition;
+	color: var(--wow-gold);
 
 	@media screen and (max-width: $tablet) {
 		display: none;

@@ -1,38 +1,75 @@
 <template>
 	<div
 		v-cy="'projects-list'"
-		class="content loader-container"
+		class="loader-container"
 		:class="{'is-loading': loading}"
 	>
-		<header class="project-header">
-			<FancyCheckbox
-				v-model="showArchived"
-				v-cy="'show-archived-check'"
-			>
-				{{ $t('project.showArchived') }}
-			</FancyCheckbox>
-
-			<div class="action-buttons">
-				<XButton
-					:to="{name: 'filters.create'}"
-					icon="filter"
+		<QuestLogFrame
+			:title="$t('project.projects')"
+			heading-level="h1"
+			portrait="/wow/textures/icons/inv_misc_map_01.png"
+		>
+			<template #controls>
+				<FancyCheckbox
+					v-model="showArchived"
+					v-cy="'show-archived-check'"
 				>
-					{{ $t('filters.create.title') }}
-				</XButton>
+					{{ $t('project.showArchived') }}
+				</FancyCheckbox>
+			</template>
+
+			<ProjectCardGrid
+				v-if="zones.length > 0"
+				:projects="zones"
+				:show-archived="showArchived"
+			/>
+			<p
+				v-else-if="!projectList.isLoading"
+				class="no-zones"
+			>
+				{{ $t('project.noZones') }}
+			</p>
+
+			<section
+				v-if="savedLists.length > 0"
+				class="saved-lists"
+				aria-labelledby="saved-lists-header"
+			>
+				<h2
+					id="saved-lists-header"
+					class="saved-lists-header"
+				>
+					{{ $t('filters.savedFilters') }}
+				</h2>
+				<ul class="saved-list-grid">
+					<li
+						v-for="list in savedLists"
+						:key="list.id"
+					>
+						<ProjectCard
+							:project="list"
+							variant="item"
+						/>
+					</li>
+				</ul>
+			</section>
+
+			<template #footer>
 				<XButton
 					v-cy="'new-project'"
 					:to="{name: 'project.create'}"
-					icon="plus"
+					data-sound="menu-open"
 				>
 					{{ $t('project.create.header') }}
 				</XButton>
-			</div>
-		</header>
-
-		<ProjectCardGrid
-			:projects="projects"
-			:show-archived="showArchived"
-		/>
+				<XButton
+					:to="{name: 'filters.create'}"
+					data-sound="menu-open"
+				>
+					{{ $t('filters.create.title') }}
+				</XButton>
+			</template>
+		</QuestLogFrame>
 	</div>
 </template>
 
@@ -41,7 +78,9 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 
 import FancyCheckbox from '@/components/input/FancyCheckbox.vue'
+import ProjectCard from '@/components/project/partials/ProjectCard.vue'
 import ProjectCardGrid from '@/components/project/partials/ProjectCardGrid.vue'
+import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 
 import {useTitle} from '@/composables/useTitle'
 import {useStorage} from '@vueuse/core'
@@ -61,50 +100,40 @@ const projects = computed(() => {
 		? projectList.projectsArray
 		: projectList.projectsArray.filter(({is_archived}) => !is_archived)
 })
+// Real zones get painted tiles; Tracked and the saved filters (negative ids) are lists,
+// not places, so they sit apart as item buttons with Tracked first.
+const zones = computed(() => projects.value.filter(({id}) => id > 0))
+const savedLists = computed(() => projects.value
+	.filter(({id}) => id < 0)
+	.sort((a, b) => b.id - a.id))
 </script>
 
 <style lang="scss" scoped>
-.project-header {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	gap: 1rem;
-	margin-block-end: 1rem;
-
-	@media screen and (max-width: $tablet) {
-		flex-direction: column;
-	}
+.saved-lists {
+	margin-block-start: wow-px(14);
 }
 
-.action-buttons {
-	display: flex;
-	justify-content: space-between;
-	gap: 1rem;
-
-	@media screen and (max-width: $tablet) {
-		inline-size: 100%;
-		flex-direction: column;
-		align-items: stretch;
-	}
+.saved-lists-header {
+	@include wow-text-gold;
+	margin: 0 0 wow-px(6);
+	font-family: $wow-font;
+	font-size: var(--wow-font-size);
+	font-weight: 400;
 }
 
-.project:not(:first-child) {
-	margin-block-start: 1rem;
+.saved-list-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+	gap: wow-px(6) wow-px(10);
+	margin: 0;
+	padding: 0;
+	list-style: none;
 }
 
-.project-title {
-	display: flex;
-	align-items: center;
-}
-
-.is-archived {
-	font-size: 0.75rem;
-	border: 1px solid var(--grey-500);
-	color: $grey !important;
-	padding: 2px 4px;
-	border-radius: 3px;
-	font-family: $vikunja-font;
-	background: var(--white-translucent);
-	margin-inline-start: .5rem;
+.no-zones {
+	padding-block: wow-px(24);
+	color: var(--wow-white);
+	text-align: center;
+	text-shadow: 1px 1px 0 #000000;
 }
 </style>

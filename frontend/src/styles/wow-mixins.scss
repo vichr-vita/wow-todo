@@ -1,0 +1,172 @@
+// Mixins for the Classic WoW interface art. Imported through common-imports.scss,
+// so this file must not emit CSS on its own.
+//
+// The textures live in frontend/public/wow (extracted locally, see
+// frontend/scripts/wow-assets/README.md) and are referenced by runtime URL, which
+// keeps the build working on a checkout that has not extracted them.
+
+$wow-textures: '/wow/textures';
+
+$wow-font: 'Friz Quadrata', 'Friz Quadrata Cyr', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+$wow-font-quest: 'Morpheus', 'Morpheus Cyr', 'Friz Quadrata', 'Palatino Linotype', Palatino, Georgia, serif;
+$wow-font-chat: 'Arial Narrow WoW', 'Arial Narrow', 'Liberation Sans Narrow', Arial, sans-serif;
+
+/// Classic art is drawn for a 1024x768 screen; this scales a length in art pixels to the current screen.
+@function wow-px($pixels) {
+	@return calc(#{$pixels}px * var(--wow-scale));
+}
+
+/// Draws a stitched Classic frame texture behind the element as a nine-slice.
+/// The slices are in art pixels from the top, right, bottom and left of the texture.
+/// The element keeps its own padding, so content can sit anywhere over the art.
+@mixin wow-frame($texture, $top, $right, $bottom, $left) {
+	position: relative;
+	isolation: isolate;
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		border-style: solid;
+		border-color: transparent;
+		border-width: wow-px($top) wow-px($right) wow-px($bottom) wow-px($left);
+		border-image: url('#{$wow-textures}/frames/#{$texture}.png') $top $right $bottom $left fill stretch;
+	}
+
+	@at-root .no-wow-assets &::before {
+		border: 2px solid var(--wow-metal);
+		border-image: none;
+		background: var(--wow-surface);
+	}
+}
+
+/// A Classic backdrop: a tiled background inset behind a border built from an edge file.
+/// $edge is the tile size of the edge file in art pixels, $inset how far the background sits inside it.
+/// The border art is wider than the CSS border, so it overlaps the padding like it does in the game.
+@mixin wow-backdrop($border, $edge, $inset, $background) {
+	border: wow-px($inset) solid transparent;
+	border-image: url('#{$wow-textures}/frames/#{$border}.png') $edge / wow-px($edge) round;
+	border-radius: 0;
+	background: $background padding-box;
+	box-shadow: none;
+
+	@at-root .no-wow-assets & {
+		border: 2px solid var(--wow-metal);
+		border-image: none;
+	}
+}
+
+/// The dark dialog box of StaticPopup and the options frames.
+@mixin wow-dialog {
+	@include wow-backdrop('dialog-border', 32, 11, url('#{$wow-textures}/dialogframe/ui-dialogbox-background.png') var(--wow-surface));
+}
+
+/// The thin rounded tooltip box, also used by dropdown menus.
+@mixin wow-tooltip {
+	@include wow-backdrop('tooltip-border', 16, 4, var(--wow-tooltip-background));
+}
+
+/// A select drawn as UIDropDownMenu: the dark stone label frame, with room at the right
+/// end for the yellow arrow button that `wow-dropdown-arrow` puts on the wrapper's ::after.
+@mixin wow-dropdown-box {
+	border-width: wow-px(9) wow-px(10);
+	border-image: url('#{$wow-textures}/ui/dropdown.png') 12 fill stretch;
+	background: none;
+	box-shadow: none;
+	block-size: auto;
+	min-block-size: wow-px(32);
+	padding-block: 0;
+	padding-inline: wow-px(4) wow-px(26);
+
+	&:focus {
+		box-shadow: none;
+		filter: brightness(1.3);
+	}
+}
+
+/// The glue edit box: a black well in the grey stone rim, as on the login screen and in Options.
+/// Put it on an `.input`, or on a multiselect's `.input-wrapper` so one rim holds its tags and input.
+@mixin wow-edit-box($min-height: 30) {
+	border-width: wow-px(5) wow-px(6);
+	border-image: url('#{$wow-textures}/ui/glue-editbox.png') 6 7 fill stretch;
+	background: none;
+	box-shadow: none;
+	min-block-size: wow-px($min-height);
+	block-size: auto;
+
+	&:focus,
+	&:focus-within {
+		box-shadow: none;
+		filter: brightness(1.35);
+	}
+
+	@at-root .no-wow-assets & {
+		border: 1px solid var(--wow-metal);
+		border-image: none;
+	}
+}
+
+/// The yellow arrow button at the right end of a `wow-dropdown-box`.
+@mixin wow-dropdown-arrow {
+	inset-inline-end: wow-px(5);
+	inline-size: wow-px(24);
+	block-size: wow-px(24);
+	margin-block-start: wow-px(-12);
+	background: url('#{$wow-textures}/chatframe/ui-chaticon-scrolldown-up.png') center / contain no-repeat;
+}
+
+/// The red panel button of every Classic frame. `$state` is up, down or disabled.
+@mixin wow-button-texture($state: 'up') {
+	border-image: url('#{$wow-textures}/ui/button-#{$state}.png') 6 10 7 10 fill stretch;
+}
+
+/// Gold label text with the hard black drop shadow of GameFontNormal.
+@mixin wow-text-gold {
+	color: var(--wow-gold);
+	text-shadow: 1px 1px 0 #000;
+}
+
+/// White value text with the same shadow (GameFontHighlight).
+@mixin wow-text-highlight {
+	color: var(--wow-white);
+	text-shadow: 1px 1px 0 #000;
+}
+
+/// Re-declares the colour tokens for content that sits on parchment, where
+/// Classic prints in near-black ink without a shadow.
+@mixin wow-parchment-ink {
+	--text: var(--wow-ink);
+	--text-strong: #000;
+	--text-light: #4a3418;
+	--text-muted: #5a4326;
+	--link: #6b1500;
+	--link-hover: #a52a00;
+	--border: rgba(60, 36, 10, .4);
+	--card-border-color: rgba(60, 36, 10, .4);
+	--scheme-main: transparent;
+	--white: rgba(255, 244, 214, .3);
+	--grey-50: rgba(60, 36, 10, .04);
+	--grey-100: rgba(60, 36, 10, .08);
+	--grey-200: rgba(60, 36, 10, .16);
+	--grey-300: rgba(60, 36, 10, .3);
+	--grey-400: rgba(60, 36, 10, .5);
+	--grey-500: #5a4326;
+	--grey-600: #4a3418;
+	--grey-700: #3a2710;
+	--grey-800: #2a1a08;
+	--grey-900: #1b1005;
+	--input-color: var(--wow-ink);
+	--input-background-color: rgba(255, 244, 214, .35);
+	--input-border-color: rgba(60, 36, 10, .45);
+	--input-placeholder-color: rgba(60, 36, 10, .6);
+	--input-hover-border-color: rgba(60, 36, 10, .7);
+	--input-focus-border-color: #6b1500;
+	--danger-text: #8a0f00;
+	--success-text: #1d5a12;
+	--wow-heading: #000;
+
+	color: var(--wow-ink);
+	text-shadow: none;
+}

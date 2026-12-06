@@ -1,10 +1,6 @@
 <template>
 	<div class="time-control">
 		<div class="time-control__clock">
-			<Icon
-				:icon="['far', 'clock']"
-				class="time-control__icon"
-			/>
 			<!-- Step buttons are mouse-only so Tab goes hours → minutes; arrow keys step the inputs. -->
 			<div class="time-control__segment">
 				<button
@@ -197,24 +193,23 @@ function formatPreset(hours: number) {
 </script>
 
 <style lang="scss" scoped>
+// The time row: white hour and minute values with gold arrow steppers, and the
+// common times as small red panel buttons.
 .time-control {
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
 	gap: .75rem 1rem;
-	padding: .75rem 1rem;
-	border-block-start: 1px solid var(--grey-200);
+	padding: .5rem 1rem;
+	border-block-start: 1px solid rgba(107, 100, 87, .6);
+	font-family: $wow-font;
 }
 
 .time-control__clock {
 	display: flex;
 	align-items: center;
 	gap: .25rem;
-	color: var(--grey-500);
-}
-
-.time-control__icon {
-	margin-inline-end: .25rem;
+	color: var(--wow-gold);
 }
 
 .time-control__segment {
@@ -224,95 +219,96 @@ function formatPreset(hours: number) {
 }
 
 .time-control__step {
+	inline-size: wow-px(16);
+	block-size: wow-px(12);
 	border: 0;
-	background: transparent;
-	color: var(--grey-400);
-	font-size: .6rem;
-	line-height: 1;
-	padding: .125rem .25rem;
+	padding: 0;
+	background: url('#{$wow-textures}/buttons/arrow-up-up.png') center / 100% auto no-repeat;
 	cursor: pointer;
-	transition: color $transition;
+
+	& + .time-control__value + & {
+		background-image: url('#{$wow-textures}/buttons/arrow-down-up.png');
+	}
 
 	&:hover {
-		color: var(--primary);
+		filter: brightness(1.3);
+	}
+
+	:deep(svg) {
+		display: none;
+	}
+
+	@at-root .no-wow-assets & :deep(svg) {
+		display: inline;
+		color: var(--wow-gold);
 	}
 
 	// WCAG 2.5.8 minimum target size; only the sheet is touch-first, the desktop popup stays compact.
 	.bottom-sheet & {
-		display: flex;
-		align-items: center;
-		justify-content: center;
 		min-inline-size: 24px;
 		min-block-size: 24px;
 	}
 }
 
+// Each value sits in a small Classic edit box.
 .time-control__value {
-	inline-size: 2.25rem;
-	border: 0;
+	inline-size: 2.5rem;
+	border: 3px solid transparent;
+	border-image: url('#{$wow-textures}/ui/input-border.png') 3 4 fill stretch;
+	border-radius: 0;
 	background: transparent;
 	text-align: center;
-	font-family: $vikunja-font;
-	font-weight: 700;
+	font-family: $wow-font;
 	font-size: 1.35rem;
 	line-height: 1;
-	color: var(--grey-800);
+	@include wow-text-highlight;
 	font-variant-numeric: tabular-nums;
 	padding: .1875rem 0;
 
 	&:focus {
 		outline: none;
-		border-radius: $radius;
-		@include focus-ring;
+		color: var(--wow-gold);
 	}
 }
 
 .time-control__colon {
-	font-family: $vikunja-font;
-	font-weight: 700;
 	font-size: 1.35rem;
-	color: var(--grey-400);
-	padding-block-end: .0625rem;
+	@include wow-text-gold;
+}
+
+.time-control__meridiem,
+.time-control__preset {
+	min-block-size: calc(var(--wow-button-height) - 4px);
+	padding: 0 .25rem;
+	border-style: solid;
+	border-color: transparent;
+	border-width: wow-px(6) wow-px(10) wow-px(7);
+	@include wow-button-texture('up');
+	background: none;
+	font-family: $wow-font;
+	font-size: .8rem;
+	@include wow-text-gold;
+	cursor: pointer;
+
+	&:hover {
+		color: var(--wow-white);
+	}
+
+	&.is-active,
+	&:active {
+		@include wow-button-texture('down');
+		color: var(--wow-white);
+	}
 }
 
 .time-control__meridiem {
 	margin-inline-start: .375rem;
-	padding: .25rem .5rem;
-	border: 1px solid var(--grey-200);
-	border-radius: $radius;
-	background: var(--white);
-	color: var(--grey-600);
-	font-weight: 700;
-	font-size: .7rem;
-	letter-spacing: .04em;
-	cursor: pointer;
 }
 
 .time-control__presets {
 	display: flex;
-	gap: .375rem;
+	flex-wrap: wrap;
+	gap: .25rem;
 	margin-inline-start: auto;
-}
-
-.time-control__preset {
-	padding: .25rem .5625rem;
-	border: 1px solid var(--grey-200);
-	border-radius: $radius-rounded;
-	background: var(--white);
-	color: var(--grey-600);
-	font-size: .75rem;
-	font-weight: 600;
-	cursor: pointer;
-	transition: all $transition;
-
-	&:hover {
-		border-color: var(--grey-300);
-	}
-
-	&.is-active {
-		border-color: var(--primary);
-		background: hsla(var(--primary-hsl), .15);
-		color: var(--primary);
-	}
 }
 </style>

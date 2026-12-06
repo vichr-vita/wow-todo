@@ -15,12 +15,14 @@ import FilterInputDocs from './FilterInputDocs.vue'
 import SimpleFilterForm from './SimpleFilterForm.vue'
 import XButton from '@/components/input/Button.vue'
 import FormField from '@/components/input/FormField.vue'
+import FormSelect from '@/components/input/FormSelect.vue'
 
 const props = defineProps<{
 	modelValue: string
 	search?: string
 	projectId?: number
 	label?: string
+	doneFixedByView?: boolean
 }>()
 const emit = defineEmits<{
 	'update:modelValue': [value: string]
@@ -72,14 +74,6 @@ function saveMode(value: 'simple' | 'advanced') {
 	}
 }
 
-// Focus lands on the disabled Simple tab too, so keyboard users get its tooltip.
-async function moveTab(from: 'simple' | 'advanced') {
-	const to = from === 'simple' ? 'advanced' : 'simple'
-	selectMode(to)
-	await nextTick()
-	document.getElementById(`${id}-${to}`)?.focus()
-}
-
 function changeSimple(value: SimpleFilter) {
 	simple.value = value
 	emit('update:modelValue', toQuery(value))
@@ -98,8 +92,15 @@ async function clearAndUseSimple() {
 	mode.value = 'simple'
 	saveMode('simple')
 	await nextTick()
-	document.getElementById(`${id}-simple`)?.focus()
+	document.getElementById(`${id}-mode`)?.focus()
 }
+
+// The way the rules are given, as the entries of the Rules drop-down. Lists need a query
+// that the simple form can show.
+const modeOptions = computed(() => [
+	{value: 'simple', label: t('filters.modes.simple'), disabled: parsed.value === null},
+	{value: 'advanced', label: t('filters.modes.advanced')},
+])
 
 function focus() {
 	if (mode.value === 'advanced') {
@@ -113,68 +114,70 @@ defineExpose({focus})
 </script>
 
 <template>
+	<!-- The rules sit in an Interface Options box: the Rules drop-down picks between the
+	 option rows of the simple form and a typed query, like the Who list's query box.
+	 #options adds check buttons that apply either way at the bottom of the box. -->
 	<div
 		ref="root"
 		class="filter-editor"
 	>
-		<div class="is-flex is-justify-content-space-between is-align-items-center mbe-3">
-			<div
-				class="is-flex"
-				role="tablist"
-				:aria-label="label ?? t('filters.title')"
-			>
-				<XButton
-					v-for="tab in (['simple', 'advanced'] as const)"
-					:id="`${id}-${tab}`"
-					:key="tab"
-					v-tooltip="tab === 'simple' && parsed === null ? t('filters.modes.tooAdvanced') : undefined"
-					:variant="mode === tab ? 'primary' : 'secondary'"
-					:shadow="false"
-					class="mode-tab mie-2"
-					role="tab"
-					:tabindex="mode === tab ? 0 : -1"
-					:aria-selected="mode === tab"
-					:aria-controls="`${id}-panel`"
-					:aria-disabled="tab === 'simple' && parsed === null"
-					@click="selectMode(tab)"
-					@keydown.left.prevent="moveTab(tab)"
-					@keydown.right.prevent="moveTab(tab)"
-				>
-					{{ t(`filters.modes.${tab}`) }}
-				</XButton>
-			</div>
-			<XButton
-				v-if="parsed === null"
-				data-test="clear-simple"
-				variant="tertiary"
-				:wrap="false"
-				@click="clearAndUseSimple"
-			>
-				{{ t('filters.modes.clear') }}
-			</XButton>
-		</div>
 		<slot name="hint" />
-		<div
-			:id="`${id}-panel`"
-			role="tabpanel"
-			:aria-labelledby="`${id}-${mode}`"
+		<fieldset
+			class="options-panel wow-options-box"
+			:aria-label="label"
 		>
-			<template v-if="mode === 'simple'">
-				<FormField
+			<legend>{{ t('filters.rules') }}</legend>
+			<div class="mode-row wow-option-rows">
+				<label
+					class="wow-option-label"
+					:for="`${id}-mode`"
+				>{{ t('filters.modes.label') }}</label>
+				<div class="mode-control">
+					<FormSelect
+						:id="`${id}-mode`"
+						:model-value="mode"
+						:options="modeOptions"
+						data-sound="click"
+						@update:modelValue="selectMode($event as 'simple' | 'advanced')"
+					/>
+					<template v-if="parsed === null">
+						<span class="too-advanced">{{ t('filters.modes.tooAdvanced') }}</span>
+						<XButton
+							data-test="clear-simple"
+							variant="secondary"
+							class="is-small"
+							:shadow="false"
+							@click="clearAndUseSimple"
+						>
+							{{ t('filters.modes.clear') }}
+						</XButton>
+					</template>
+				</div>
+			</div>
+			<SimpleFilterForm
+				v-if="mode === 'simple'"
+				:model-value="simple"
+				:project-id="realProjectId"
+				:done-fixed-by-view="doneFixedByView"
+				@update:modelValue="changeSimple"
+			>
+				<template
 					v-if="search !== undefined"
-					v-model="searchText"
-					type="search"
-					:label="t('filters.simple.search')"
-					@blur="emit('update:search', searchText)"
-					@keydown.enter="emit('update:search', searchText)"
-				/>
-				<SimpleFilterForm
-					:model-value="simple"
-					:project-id="realProjectId"
-					@update:modelValue="changeSimple"
-				/>
-			</template>
-			<template v-else>
+					#search
+				>
+					<FormField
+						v-model="searchText"
+						type="search"
+						:label="t('filters.simple.search')"
+						@blur="emit('update:search', searchText)"
+						@keydown.enter="emit('update:search', searchText)"
+					/>
+				</template>
+			</SimpleFilterForm>
+			<div
+				v-else
+				class="advanced-rules"
+			>
 				<FilterInput
 					ref="advancedInput"
 					:model-value="modelValue || search"
@@ -183,14 +186,107 @@ defineExpose({focus})
 					@update:modelValue="changeAdvanced"
 				/>
 				<FilterInputDocs />
-			</template>
-		</div>
+			</div>
+			<slot name="options" />
+		</fieldset>
 	</div>
 </template>
 
 <style lang="scss" scoped>
-// Button.vue disables pointer events on aria-disabled, which would block the hover tooltip.
-.filter-editor .mode-tab[aria-disabled='true'] {
-	pointer-events: auto;
+// The options box (.wow-options-box) is the size container of the simple form. Its row
+// groups share one label width, so Rules, Deadline and Tags line up.
+.options-panel {
+	--wow-option-label-min: 6.8em;
+
+	container: filter-options / inline-size;
+
+	// Controls in the panel are the game's: glue edit boxes (one rim around a search box's
+	// tags and its input) and UIDropDownMenu boxes with the round gold arrow.
+	:deep(.label) {
+		@include wow-text-gold;
+	}
+
+	:deep(.input:not(.multiselect .input, textarea)),
+	:deep(.multiselect .input-wrapper) {
+		@include wow-edit-box;
+	}
+
+	:deep(.multiselect .input-wrapper .input) {
+		border: 0;
+		border-image: none;
+		background: none;
+		box-shadow: none;
+	}
+
+	:deep(.select) {
+		max-inline-size: 100%;
+	}
+
+	// Repeats .select to outrank FormSelect's flat variant, which hides the box and arrow.
+	:deep(.select.select select),
+	:deep(.select.select select:not(:disabled):hover),
+	:deep(.select.select select:not(:disabled):focus) {
+		border-width: wow-px(9) wow-px(10);
+		border-style: solid;
+		border-color: transparent;
+		border-image: url('#{$wow-textures}/ui/dropdown.png') 12 fill stretch;
+		background: none;
+		box-shadow: none;
+		block-size: auto;
+		min-block-size: wow-px(32);
+		padding-block: 0;
+		padding-inline: wow-px(4) wow-px(26);
+		line-height: 1.4;
+
+		&:focus {
+			box-shadow: none;
+			filter: brightness(1.3);
+		}
+	}
+
+	:deep(.select.select:not(.is-multiple, .is-loading)::after) {
+		opacity: 1;
+		inset-inline-end: wow-px(5);
+		inline-size: wow-px(24);
+		block-size: wow-px(24);
+		margin-block-start: wow-px(-12);
+		border: 0;
+		transform: none;
+		background: url('#{$wow-textures}/chatframe/ui-chaticon-scrolldown-up.png') center / contain no-repeat;
+	}
+
+	:deep(.select:active::after) {
+		background-image: url('#{$wow-textures}/chatframe/ui-chaticon-scrolldown-down.png');
+	}
+
+	@at-root .no-wow-assets & :deep(.input),
+	.no-wow-assets & :deep(.multiselect .input-wrapper),
+	.no-wow-assets & :deep(.select select) {
+		border: 1px solid var(--wow-metal);
+		border-image: none;
+	}
+}
+
+// Rules: the drop-down, and when the query is too complex for lists, why and the way back.
+.mode-row {
+	margin-block-end: wow-px(8);
+}
+
+.mode-control {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: wow-px(4) wow-px(10);
+}
+
+.mode-control :deep(.select) {
+	flex: 0 1 wow-px(200);
+	min-inline-size: 0;
+}
+
+.too-advanced {
+	color: var(--wow-gray);
+	font-size: calc(var(--wow-font-size) - 1px);
+	text-shadow: 1px 1px 0 #000000;
 }
 </style>

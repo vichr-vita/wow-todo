@@ -99,6 +99,54 @@ describe('QuickActions', () => {
 		expect(useBaseStore().quickActionsActive).toBe(false)
 	})
 
+	it('closes on the first Escape even with typed text', async () => {
+		const {wrapper, errors} = await mountQuickActions(null)
+		const input = wrapper.get('input.input')
+		await input.setValue('wolf')
+		await input.trigger('keydown', {key: 'Escape'})
+		await flushPromises()
+
+		expect(errors).toEqual([])
+		expect(useBaseStore().quickActionsActive).toBe(false)
+	})
+
+	it('closes on the first Escape from a focused result', async () => {
+		const {wrapper, errors} = await mountQuickActions(null)
+		await wrapper.get('.result-item-button').trigger('keydown', {key: 'Escape'})
+		await flushPromises()
+
+		expect(errors).toEqual([])
+		expect(useBaseStore().quickActionsActive).toBe(false)
+	})
+
+	it('finds no quests for a tag prefix that matches no tag', async () => {
+		const {wrapper, errors} = await mountQuickActions(null)
+		sdk.tasksList.mockClear()
+
+		const input = wrapper.get('input.input')
+		await input.setValue('*silver')
+		await input.trigger('keyup', {key: 'r'})
+		await new Promise(resolve => setTimeout(resolve, 200))
+		await flushPromises()
+
+		expect(errors).toEqual([])
+		expect(sdk.tasksList).not.toHaveBeenCalled()
+	})
+
+	it('finds no quests for a zone prefix that matches no zone exactly', async () => {
+		const {wrapper, errors} = await mountQuickActions(null)
+		sdk.tasksList.mockClear()
+
+		const input = wrapper.get('input.input')
+		await input.setValue('+Dusk')
+		await input.trigger('keyup', {key: 'k'})
+		await new Promise(resolve => setTimeout(resolve, 200))
+		await flushPromises()
+
+		expect(errors).toEqual([])
+		expect(sdk.tasksList).not.toHaveBeenCalled()
+	})
+
 	it('opens the new task command with a prefill', async () => {
 		const {wrapper, errors} = await mountQuickActions(null, {title: 'Page', url: 'https://example.com', description: ''})
 

@@ -1,5 +1,6 @@
 <template>
 	<SideNavShell
+		:title="$t('user.settings.title')"
 		:navigation-items="navigationItems"
 		:extra-links="extraSettingsLinks"
 	/>
@@ -65,39 +66,45 @@ const navigationItems = computed(() => {
 			condition: migratorsEnabled.value,
 		},
 		{
-			title: t('user.settings.caldav.title'),
-			routeName: 'user.settings.caldav',
-			condition: configStore.caldav_enabled,
-		},
-		{
-			title: 'MCP',
-			routeName: 'user.settings.mcp',
-		},
-		{
-			title: t('user.settings.feeds.title'),
-			routeName: 'user.settings.feeds',
-		},
-		{
-			title: t('user.settings.apiTokens.title'),
-			routeName: 'user.settings.apiTokens',
-		},
-		{
 			title: t('user.settings.sessions.title'),
 			routeName: 'user.settings.sessions',
-		},
-		{
-			title: t('user.settings.webhooks.title'),
-			routeName: 'user.settings.webhooks',
-			condition: configStore.webhooks_enabled,
-		},
-		{
-			title: t('user.settings.bots.title'),
-			routeName: 'user.settings.bots',
 		},
 		{
 			title: t('user.deletion.title'),
 			routeName: 'user.settings.deletion',
 			condition: configStore.user_deletion_enabled,
+		},
+		{
+			title: t('user.settings.caldav.title'),
+			routeName: 'user.settings.caldav',
+			group: t('user.settings.advanced'),
+			condition: configStore.caldav_enabled,
+		},
+		{
+			title: t('user.settings.mcp.title'),
+			routeName: 'user.settings.mcp',
+			group: t('user.settings.advanced'),
+		},
+		{
+			title: t('user.settings.feeds.title'),
+			routeName: 'user.settings.feeds',
+			group: t('user.settings.advanced'),
+		},
+		{
+			title: t('user.settings.apiTokens.title'),
+			routeName: 'user.settings.apiTokens',
+			group: t('user.settings.advanced'),
+		},
+		{
+			title: t('user.settings.webhooks.title'),
+			routeName: 'user.settings.webhooks',
+			group: t('user.settings.advanced'),
+			condition: configStore.webhooks_enabled,
+		},
+		{
+			title: t('user.settings.bots.title'),
+			routeName: 'user.settings.bots',
+			group: t('user.settings.advanced'),
 		},
 	]
 

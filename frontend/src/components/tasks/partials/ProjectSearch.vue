@@ -1,7 +1,7 @@
 <template>
 	<Multiselect
 		class="control is-expanded"
-		:placeholder="$t('project.search')"
+		:placeholder="placeholder ?? $t('project.search')"
 		:search-results="foundProjects"
 		label="title"
 		:select-placeholder="$t('project.searchSelect')"
@@ -41,8 +41,11 @@ const props = withDefaults(defineProps<{
 	multiple?: Multiple & boolean
 	savedFiltersOnly?: boolean
 	filter?: (project: ProjectResponse) => boolean,
+	// A shorter hint where the box is narrow, such as a filter's option row.
+	placeholder?: string,
 }>(), {
 	modelValue: undefined,
+	placeholder: undefined,
 	multiple: undefined,
 	savedFiltersOnly: false,
 	filter: () => true,

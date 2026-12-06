@@ -49,7 +49,7 @@ const copy = useCopyToClipboard()
 		justify-content: center;
 		inline-size: 1.5rem;
 		block-size: 1.5rem;
-		border-radius: $radius;
+		border-radius: 0;
 		background: var(--grey-200);
 		color: var(--grey-700);
 		font-size: .875rem;

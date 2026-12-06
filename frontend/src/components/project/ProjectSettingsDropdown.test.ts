@@ -9,6 +9,12 @@ const subscriptionMutation = vi.hoisted(() => ({
 vi.mock('@/client/queries/projects', async importOriginal => ({
 	...await importOriginal<typeof import('@/client/queries/projects')>(),
 	useSetProjectSubscriptionMutation: () => subscriptionMutation,
+	usePatchProjectFavoriteMutation: () => ({mutateAsync: vi.fn()}),
+}))
+
+vi.mock('@/client/queries/savedFilters', async importOriginal => ({
+	...await importOriginal<typeof import('@/client/queries/savedFilters')>(),
+	usePatchSavedFilterFavoriteMutation: () => ({mutateAsync: vi.fn()}),
 }))
 
 vi.mock('@/stores/auth', () => ({
@@ -19,14 +25,24 @@ vi.mock('@/stores/config', () => ({
 	useConfigStore: () => ({enabled_background_providers: []}),
 }))
 
+vi.mock('vue-router', () => ({
+	useRoute: () => ({fullPath: '/projects/1/5'}),
+}))
+
 const DropdownStub = defineComponent({
 	name: 'Dropdown',
 	setup(_, {slots}) {
 		return () => h('div', [
 			slots.trigger?.({open: false, toggleOpen: () => {}}),
-			slots.default?.(),
+			slots.default?.({close: () => {}}),
 		])
 	},
+})
+
+const DropdownItemStub = defineComponent({
+	name: 'DropdownItem',
+	inheritAttrs: false,
+	template: '<div><slot /></div>',
 })
 
 const SubscriptionStub = defineComponent({
@@ -47,7 +63,7 @@ function mountDropdown(project: InstanceType<typeof ProjectSettingsDropdown>['$p
 			stubs: {
 				BaseButton: true,
 				Dropdown: DropdownStub,
-				DropdownItem: true,
+				DropdownItem: DropdownItemStub,
 				Icon: true,
 				Subscription: SubscriptionStub,
 			},
@@ -88,5 +104,16 @@ describe('ProjectSettingsDropdown subscriptions', () => {
 		wrapper.findComponent(SubscriptionStub).vm.$emit('toggle', true)
 
 		expect(subscriptionMutation.mutateAsync).toHaveBeenCalledWith({projectId: 1, subscribed: true})
+	})
+
+	it('opens zone dialogs over the page the menu was used on', () => {
+		const wrapper = mountDropdown({id: 1, title: 'Project', max_permission: 2})
+
+		const links = wrapper.findAllComponents(DropdownItemStub).map(item => item.vm.$attrs.to as {name?: string} | undefined)
+		expect(links.find(link => link?.name === 'project.settings.share')).toMatchObject({
+			name: 'project.settings.share',
+			params: {projectId: 1},
+			state: {backdropView: '/projects/1/5'},
+		})
 	})
 })

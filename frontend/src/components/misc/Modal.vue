@@ -11,17 +11,17 @@
 			:aria-labelledby="headerLabelId"
 			:aria-label="sheetLabel"
 			v-bind="attrs"
-			@cancel.self.prevent="$emit('close')"
+			@cancel.self.prevent="dismiss"
+			@keydown.esc="keepTypedText"
 		>
 			<div
 				class="modal-container"
-				@mousedown.self.prevent.stop="$emit('close')"
+				@mousedown.self.prevent.stop="dismiss"
 			>
 				<div
 					v-if="isSheet"
 					class="bottom-sheet__panel"
 				>
-					<div class="bottom-sheet__handle" />
 					<div
 						v-if="title || $slots['header-action']"
 						class="bottom-sheet__header"
@@ -34,13 +34,6 @@
 					</div>
 				</div>
 				<template v-else>
-					<BaseButton
-						:aria-label="$t('misc.closeDialog')"
-						class="close d-print-none"
-						@click="$emit('close')"
-					>
-						<Icon icon="times" />
-					</BaseButton>
 					<div
 						class="modal-content"
 						:class="{
@@ -49,36 +42,45 @@
 						}"
 					>
 						<slot>
-							<div
-								:id="headerId"
-								class="modal-header"
-							>
-								<slot name="header" />
-							</div>
-							<div class="content">
-								<slot name="text" />
-							</div>
-							<div class="actions">
-								<slot name="actions">
-									<XButton
-										variant="tertiary"
-										class="has-text-danger"
-										@click="$emit('close')"
-									>
-										{{ $t('misc.cancel') }}
-									</XButton>
-									<XButton
-										v-cy="'modalPrimary'"
-										variant="primary"
-										:shadow="false"
-										@click="$emit('submit')"
-									>
-										{{ $t('misc.doit') }}
-									</XButton>
-								</slot>
+							<div class="static-popup">
+								<div
+									:id="headerId"
+									class="modal-header"
+								>
+									<slot name="header" />
+								</div>
+								<div class="content">
+									<slot name="text" />
+								</div>
+								<div class="actions">
+									<slot name="actions">
+										<XButton
+											v-cy="'modalPrimary'"
+											variant="primary"
+											:shadow="false"
+											@click="$emit('submit')"
+										>
+											{{ $t('misc.doit') }}
+										</XButton>
+										<XButton
+											variant="secondary"
+											@click="$emit('close')"
+										>
+											{{ $t('misc.cancel') }}
+										</XButton>
+									</slot>
+								</div>
 							</div>
 						</slot>
 					</div>
+					<!-- After the content: an anchor has to precede the element positioned against it. -->
+					<BaseButton
+						:aria-label="$t('misc.closeDialog')"
+						class="close d-print-none"
+						@click="$emit('close')"
+					>
+						<Icon icon="times" />
+					</BaseButton>
 				</template>
 			</div>
 		</dialog>
@@ -92,6 +94,7 @@ let openModalCount = 0
 
 <script lang="ts" setup>
 import BaseButton from '@/components/base/BaseButton.vue'
+import {playSound, type WowSound} from '@/helpers/wowSound'
 import {computed, ref, useAttrs, useId, useSlots, watch, onBeforeUnmount, onMounted} from 'vue'
 
 const props = withDefaults(defineProps<{
@@ -100,15 +103,42 @@ const props = withDefaults(defineProps<{
 	wide?: boolean,
 	variant?: 'default' | 'hint-modal' | 'scrolling' | 'top' | 'fullscreen' | 'sheet',
 	title?: string,
+	// Played when Escape or a click outside dismisses the dialog, as its own Cancel button would.
+	escapeSound?: WowSound,
 }>(), {
 	enabled: true,
 	overflow: false,
 	wide: false,
 	variant: 'default',
 	title: '',
+	escapeSound: undefined,
 })
 
-defineEmits(['close', 'submit'])
+const emit = defineEmits(['close', 'submit'])
+
+function dismiss() {
+	if (props.escapeSound) {
+		playSound(props.escapeSound)
+	}
+	emit('close')
+}
+
+// Escape in an edit box that holds text drops focus and keeps the text, as in the game;
+// the next Escape closes the dialog. preventDefault cancels the dialog's close request.
+function keepTypedText(event: KeyboardEvent) {
+	const field = event.target
+	if (event.defaultPrevented || event.isComposing || !(field instanceof HTMLElement)) {
+		return
+	}
+	if (!field.matches('textarea, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="range"], [type="color"], [type="file"])')) {
+		return
+	}
+	if ((field as HTMLInputElement | HTMLTextAreaElement).value === '') {
+		return
+	}
+	event.preventDefault()
+	field.blur()
+}
 
 defineOptions({
 	inheritAttrs: false,
@@ -215,6 +245,12 @@ watch(dialogRef, (dialog) => {
 	if (!props.enabled) return
 	delete dialog.dataset.closing
 	dialog.showModal()
+	// showModal() focuses the first button. Like the game's default button, it shows no
+	// focus mark until the keyboard moves focus.
+	const focused = document.activeElement
+	if (focused instanceof HTMLElement && dialog.contains(focused) && focused.matches('button, a')) {
+		focused.focus({focusVisible: false})
+	}
 })
 
 // A <dialog> opened with showModal() lives in the browser's top layer, which
@@ -288,8 +324,8 @@ $modal-width: 1024px;
 	// though getComputedStyle still reports the color. The dialog fills the
 	// viewport anyway, and its opacity transition fades the scrim with it —
 	// same as the old div-based .modal-mask.
-	background: rgba(0, 0, 0, .8);
-	color: #ffffff;
+	background: rgba(0, 0, 0, .6);
+	color: var(--wow-white);
 	// Fill viewport
 	position: fixed;
 	inset: 0;
@@ -363,14 +399,6 @@ $modal-width: 1024px;
 		overflow: visible;
 	}
 
-	.modal-header {
-		font-size: 2rem;
-		font-weight: 700;
-	}
-
-	.button {
-		margin: 0 0.5rem;
-	}
 }
 
 // anchored below the top edge instead of centered, used for QuickActions
@@ -389,6 +417,8 @@ $modal-width: 1024px;
 		transform: none;
 		max-block-size: none;
 		overflow: visible;
+		// Room for a header plaque that sticks out above the dialog's top border.
+		margin-block-start: wow-px(18);
 	}
 }
 
@@ -404,6 +434,14 @@ $modal-width: 1024px;
 	@media screen and (max-width: $tablet) {
 		inline-size: 100%;
 		max-inline-size: none;
+	}
+}
+
+// On a phone the dialog starts at the top of the screen; leave room for its header plaque,
+// which sticks out above the top border.
+.default .modal-content:not(:has(.static-popup)) {
+	@media screen and (max-width: $tablet) {
+		margin-block-start: wow-px(14);
 	}
 }
 
@@ -464,18 +502,21 @@ $modal-width: 1024px;
 	}
 }
 
+// The phone form of a popup: the same Classic dialog box as on a desktop, centred on the
+// screen with its title on the stone header plate. (The class names predate the skin, when
+// this was a sheet at the bottom edge.)
 // No scrim element: the dialog itself paints it, so the container's mousedown-outside is the scrim tap.
 .bottom-sheet {
-	background: hsla(0, 0%, 4%, .4);
+	background: hsla(0, 0%, 4%, .6);
 
 	.modal-container {
 		display: flex;
 		flex-direction: column;
-		justify-content: flex-end;
+		justify-content: center;
 		// html owns the page scroll, so body overflow alone does not lock it — contain the chain instead.
 		overflow: hidden;
 		overscroll-behavior: contain;
-		padding: 0;
+		padding: .5rem;
 	}
 }
 
@@ -483,46 +524,51 @@ $modal-width: 1024px;
 	display: flex;
 	flex-direction: column;
 	inline-size: 100%;
-	overflow-x: hidden;
-	max-block-size: 92dvh;
-	background: var(--white);
+	max-block-size: calc(100dvh - 1rem - env(safe-area-inset-bottom));
+	@include wow-dialog;
 	color: var(--text);
-	border-radius: 18px 18px 0 0;
-	box-shadow: 0 -8px 30px hsla(var(--grey-500-hsl), .18);
-	padding-block-end: env(safe-area-inset-bottom);
 }
 
-.bottom-sheet__handle {
-	inline-size: 2.5rem;
-	block-size: 5px;
-	margin: .5rem auto 0;
-	border-radius: $radius-rounded;
-	background: var(--grey-200);
-	flex-shrink: 0;
-}
-
+// The title plate in the middle, the header button (Clear) at the right edge beside it.
 .bottom-sheet__header {
-	display: flex;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 	align-items: center;
-	justify-content: space-between;
-	padding: .5rem 1rem .75rem;
+	gap: .25rem;
+	padding: 0 .5rem .35rem;
 	flex-shrink: 0;
 
 	:deep(.bottom-sheet__header-action) {
-		color: var(--primary);
-		font-family: $family-sans-serif;
-		font-weight: 700;
-		font-size: .85rem;
-		text-transform: uppercase;
-		letter-spacing: .04em;
+		grid-column: 3;
+		justify-self: end;
+		min-block-size: var(--wow-button-height);
+		padding: 0 .35rem;
+		border-style: solid;
+		border-color: transparent;
+		border-width: wow-px(6) wow-px(10) wow-px(7);
+		@include wow-button-texture('up');
+		@include wow-text-gold;
+		font-family: $wow-font;
+		font-size: var(--wow-font-size);
+		line-height: 1;
+
+		&:active {
+			@include wow-button-texture('down');
+		}
 	}
 }
 
 .bottom-sheet__title {
-	font-family: $vikunja-font;
-	font-weight: 700;
-	font-size: 1.15rem;
-	color: var(--grey-900);
+	grid-column: 2;
+	min-inline-size: wow-px(150);
+	padding: wow-px(9) wow-px(22) wow-px(8);
+	background: url('#{$wow-textures}/ui/dialog-header.png') center / 100% 100% no-repeat;
+	@include wow-text-gold;
+	font-family: $wow-font;
+	font-size: var(--wow-font-size);
+	line-height: 1.2;
+	text-align: center;
+	overflow-wrap: anywhere;
 }
 
 .bottom-sheet__body {
@@ -539,10 +585,24 @@ $modal-width: 1024px;
 .close {
 	$close-button-padding: 26px;
 	position: fixed;
-	inset-block-start: .5rem;
+	inset-block-start: .75rem;
 	inset-inline-end: $close-button-padding;
-	color: var(--white);
-	font-size: 2rem;
+	inline-size: wow-px(24);
+	block-size: wow-px(23);
+	background: url('#{$wow-textures}/ui/close-up.png') center / 100% 100% no-repeat;
+
+	&:active {
+		background-image: url('#{$wow-textures}/ui/close-down.png');
+	}
+
+	:deep(svg) {
+		display: none;
+	}
+
+	@at-root .no-wow-assets & :deep(svg) {
+		display: inline;
+		color: var(--wow-gold);
+	}
 
 	@media screen and (min-width: $desktop) and (width <= calc(#{$desktop	} + #{$close-button-min-space})) {
 		inset-block-start: calc(5px + $modal-margin);
@@ -557,15 +617,31 @@ $modal-width: 1024px;
 			transform: none;
 		}
 	}
+}
 
-	@media screen and (min-width: $tablet) and (max-width: #{$desktop + $close-button-min-space}) {
-		inset-block-start: .75rem;
+// The close box sits in the top right corner of the frame, as on every Classic window.
+// Browsers without anchor positioning keep it in the corner of the screen.
+.modal-content {
+	anchor-name: --modal-frame;
+}
+
+@supports (position-anchor: --modal-frame) {
+	.close:not(.fullscreen .close) {
+		position-anchor: --modal-frame;
+		inset-block-start: calc(anchor(top) + #{wow-px(5)});
+		inset-inline-end: calc(anchor(right) + #{wow-px(5)});
+		transform: none;
 	}
 }
 
 @media print, screen and (max-width: $tablet) {
 	.modal-dialog {
 		overflow: visible !important;
+	}
+
+	// On small screens a card modal replaces the page; a StaticPopup floats over it like in the game.
+	.modal-dialog:not(.bottom-sheet, :has(.static-popup)) {
+		background: #000000;
 	}
 
 	.modal-container {
@@ -585,13 +661,9 @@ $modal-width: 1024px;
 		max-block-size: none;
 	}
 
-	.close {
+	// A card with its own close icon (shown below) needs no second one.
+	.modal-container:has(.card-header-icon.close) > .close {
 		display: none;
-	}
-
-	// no card-header close icon to fall back on
-	.fullscreen .close {
-		display: block;
 	}
 
 	:deep(.card) {
@@ -631,12 +703,55 @@ $modal-width: 1024px;
 	}
 }
 
-.modal-content:has(.modal-header) {
+// The fallback layout is the game's StaticPopup: a small dialog box with centred
+// white text and the accept button on the left.
+.modal-content:has(.static-popup) {
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
+	align-items: center;
 	padding: 0 1rem;
-	min-block-size: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+	overflow: visible;
+
+	@media screen and (max-width: $tablet) {
+		min-block-size: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+	}
+}
+
+.static-popup {
+	@include wow-dialog;
+	inline-size: 100%;
+	max-inline-size: wow-px(360);
+	padding: wow-px(8) wow-px(12) wow-px(10);
+	font-family: $wow-font;
+	text-align: center;
+	text-shadow: 1px 1px 0 #000000;
+
+	.modal-header {
+		font-size: 1.05rem;
+		color: var(--wow-white);
+	}
+
+	.content {
+		margin-block: .35rem .75rem;
+		font-size: .9rem;
+		color: var(--wow-white);
+
+		&:empty {
+			margin-block: 0 .75rem;
+		}
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: wow-px(12);
+
+		:deep(.button) {
+			min-inline-size: wow-px(110);
+		}
+	}
 }
 
 .modal-content :deep(.card .card-header-icon.close) {
@@ -649,14 +764,10 @@ $modal-width: 1024px;
 </style>
 
 <style lang="scss">
-// Close icon SVG uses currentColor, change the color to keep it visible
-.dark .modal-dialog .close {
-	color: var(--grey-900);
-}
 
-@media print, screen and (max-width: $tablet) {
-  body:has(dialog[open].modal-dialog:not(.bottom-sheet)) #app {
+// A StaticPopup has no close box (its second button and Escape dismiss it),
+// and a quest frame brings its own in the title bar.
+.modal-container:has(.static-popup, .quest-frame) > .close {
 	display: none;
-  }
 }
 </style>

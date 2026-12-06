@@ -7,7 +7,6 @@
 			<XButton
 				v-cy="'emptyProjectTrash'"
 				variant="secondary"
-				icon="trash-alt"
 				danger
 				:aria-disabled="total === 0 || undefined"
 				@click="openEmptyModal()"
@@ -20,11 +19,10 @@
 			ref="listElement"
 			tabindex="-1"
 		>
-			<Card
+			<div
 				v-if="items.length > 0"
-				:padding="false"
-				:has-content="false"
-				:loading="isFetching"
+				class="loader-container"
+				:class="{'is-loading': showListLoading}"
 			>
 				<ul class="trashed-projects">
 					<li
@@ -34,10 +32,6 @@
 						:data-trash-row="project.id"
 					>
 						<div class="trashed-project">
-							<ColorBubble
-								v-if="getHexColor(project.hex_color)"
-								:color="getHexColor(project.hex_color)"
-							/>
 							<span class="trashed-project__title">{{ project.title }}</span>
 							<BaseButton
 								v-if="project.trashed_sub_projects?.length"
@@ -46,10 +40,10 @@
 								:aria-expanded="expanded.has(project.id)"
 								@click="toggle(project.id)"
 							>
-								<Icon
-									icon="chevron-down"
-									class="trashed-project__chevron"
-									:class="{'is-collapsed': !expanded.has(project.id)}"
+								<span
+									class="trashed-project__expander"
+									:class="{'is-expanded': expanded.has(project.id)}"
+									aria-hidden="true"
 								/>
 								{{ $t('trash.subProjects', project.trashed_sub_projects.length) }}
 							</BaseButton>
@@ -84,12 +78,12 @@
 						</ul>
 					</li>
 				</ul>
-			</Card>
+			</div>
 			<p
 				v-else-if="showEmptyState"
 				ref="emptyStateElement"
 				tabindex="-1"
-				class="has-text-centered has-text-grey is-italic"
+				class="trash-empty"
 			>
 				{{ $t('trash.noProjects') }}
 			</p>
@@ -133,8 +127,6 @@ import {computed, reactive} from 'vue'
 import {useQuery} from '@tanstack/vue-query'
 
 import BaseButton from '@/components/base/BaseButton.vue'
-import Card from '@/components/misc/Card.vue'
-import ColorBubble from '@/components/misc/ColorBubble.vue'
 import Modal from '@/components/misc/Modal.vue'
 import PaginationEmit from '@/components/misc/PaginationEmit.vue'
 import EmptyTrashModal from '@/components/trash/EmptyTrashModal.vue'
@@ -150,8 +142,8 @@ import {
 } from '@/client/queries/trash'
 import {useDeletedLabel} from '@/composables/useDeletedLabel'
 import {useTrashList} from '@/composables/useTrashList'
-import {getHexColor} from '@/helpers/task'
 import {formatDateLong} from '@/helpers/time/formatDate'
+import {useDelayedLoading} from '@/composables/useDelayedLoading'
 
 const deletedLabel = useDeletedLabel({
 	unknown: 'trash.deleted',
@@ -188,6 +180,7 @@ const {
 	empty: useEmptyProjectTrashMutation(),
 })
 
+const showListLoading = useDelayedLoading(isFetching)
 const expanded = reactive(new Set<number>())
 function toggle(projectId: number) {
 	if (!expanded.delete(projectId)) {
@@ -200,7 +193,7 @@ function toggle(projectId: number) {
 .trashed-projects {
 	list-style: none;
 	margin: 0;
-	padding: .5rem;
+	padding: 0;
 }
 
 .trashed-project {
@@ -208,11 +201,14 @@ function toggle(projectId: number) {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: .5rem;
-	padding: .4rem;
-	border-radius: $radius;
+	padding: wow-px(1) wow-px(4);
+	color: var(--wow-gold);
+	text-shadow: 1px 1px 0 #000000;
 
-	&:hover {
-		background-color: var(--grey-100);
+	&:hover,
+	&:focus-within {
+		color: var(--wow-white);
+		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat;
 	}
 }
 
@@ -225,40 +221,60 @@ function toggle(projectId: number) {
 	display: inline-flex;
 	align-items: center;
 	gap: .25rem;
-	color: var(--grey-500);
-	font-size: .9rem;
+	color: var(--wow-header);
+	font-size: .9em;
 
 	&:hover {
-		color: var(--primary);
+		color: var(--wow-white);
 	}
 }
 
-.trashed-project__chevron {
-	font-size: .7rem;
-	transition: transform $transition;
+// The quest log's plus and minus buttons that open and close a zone header.
+.trashed-project__expander {
+	inline-size: wow-px(14);
+	block-size: wow-px(14);
+	background: url('#{$wow-textures}/buttons/ui-plusbutton-up.png') center / 100% 100% no-repeat;
 
-	&.is-collapsed {
-		transform: rotate(-90deg);
+	&.is-expanded {
+		background-image: url('#{$wow-textures}/buttons/ui-minusbutton-up.png');
 	}
 }
 
 .trashed-project__meta {
 	margin-inline-start: auto;
 	padding-inline: .25rem .5rem;
-	color: var(--grey-500);
-	font-size: .85rem;
+	color: var(--wow-gray);
+	font-size: .85em;
 	white-space: nowrap;
+}
+
+// On a phone the meta line starts at the left and the actions keep to the right.
+@media screen and (max-width: $tablet) {
+	.trashed-project__meta {
+		margin-inline-start: 0;
+	}
+
+	:deep(.trash-row-actions) {
+		margin-inline-start: auto;
+	}
 }
 
 .trashed-sub-projects {
 	list-style: none;
 	margin: 0 0 .5rem;
 	padding: 0 .4rem;
-	color: var(--grey-600);
-	font-size: .9rem;
+	color: var(--wow-header);
+	font-size: .9em;
 
 	li {
 		padding-block: .15rem;
 	}
+}
+
+.trash-empty {
+	padding-block: wow-px(24);
+	color: var(--wow-white);
+	text-align: center;
+	text-shadow: 1px 1px 0 #000000;
 }
 </style>

@@ -1,5 +1,9 @@
+<!-- Lists, adds and deletes the webhooks of a zone or of the whole account, styled as a
+Classic options panel: gold labels, check buttons for the events and roster rows.
+Used by the account's Webhooks settings and a zone's Webhooks dialog. -->
 <script lang="ts" setup>
-import {computed, ref, watch} from 'vue'
+import {computed, ref, useId, watch} from 'vue'
+import {useI18n} from 'vue-i18n'
 
 import type {WebhookWritable} from '@/client/generated'
 import {useQuery} from '@tanstack/vue-query'
@@ -23,6 +27,8 @@ import {isValidHttpUrl} from '@/helpers/isValidHttpUrl'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 
 const props = defineProps<{scope: WebhookScope}>()
+const {t, te} = useI18n({useScope: 'global'})
+const eventsLabelId = useId()
 const currentPage = ref(1)
 const {data: webhookData, isFetching, isPending, isPlaceholderData} = useQuery(computed(() => webhooksQuery(props.scope, currentPage.value)))
 const {data: eventData, isPending: isEventsPending} = useQuery(computed(() => webhookEventsQuery(props.scope.kind)))
@@ -66,6 +72,13 @@ const webhookIdToDelete = ref<number>()
 
 function validateTargetUrl() {
 	webhookTargetUrlValid.value = isValidHttpUrl(newWebhook.value.target_url)
+}
+
+// An event or event group in words ("Comment posted" for task.comment.created).
+// Events the copy does not know yet show their raw name.
+function readable(section: 'eventNames' | 'eventGroups', name: string) {
+	const key = `project.webhooks.${section}.${name.replaceAll('.', '_')}`
+	return te(key) || te(key, 'en') ? t(key) : name
 }
 
 const eventGroups = computed(() => {
@@ -140,28 +153,19 @@ function doDelete() {
 
 <template>
 	<div
-		class="loader-container"
+		class="webhook-manager loader-container"
 		:class="{'is-loading': showInitialLoader || reloading}"
 	>
-		<XButton
-			v-if="hasWebhooks && !showNewForm"
-			icon="plus"
-			class="mbe-4"
-			@click="showNewForm = true"
-		>
-			{{ $t('project.webhooks.create') }}
-		</XButton>
-
 		<div
 			v-if="!isLoadingInitial && (!hasWebhooks || showNewForm)"
-			class="p-4"
+			class="webhook-form"
 		>
 			<FormField
 				id="targetUrl"
 				v-model="newWebhook.target_url"
 				:label="$t('project.webhooks.targetUrl')"
 				required
-				:placeholder="$t('project.webhooks.targetUrl')"
+				type="url"
 				:error="webhookTargetUrlValid ? null : $t('project.webhooks.targetUrlInvalid')"
 				@focusout="validateTargetUrl"
 			/>
@@ -179,15 +183,15 @@ function doDelete() {
 					{{ $t('project.webhooks.secretDocs') }}
 				</BaseButton>
 			</p>
-			<BaseButton
-				class="mbe-2 has-text-primary"
-				@click="showBasicAuth = !showBasicAuth"
+			<FancyCheckbox
+				v-model="showBasicAuth"
+				class="basic-auth-toggle"
 			>
 				{{ $t('project.webhooks.basicauthlink') }}
-			</BaseButton>
+			</FancyCheckbox>
 			<Expandable
 				:open="showBasicAuth"
-				class="content"
+				class="basic-auth-fields"
 			>
 				<FormField :label="$t('project.webhooks.basicauthuser')">
 					<template #default="{id}">
@@ -206,47 +210,49 @@ function doDelete() {
 					</template>
 				</FormField>
 			</Expandable>
-			<div class="field">
-				<label
+			<div
+				class="webhook-events"
+				role="group"
+				:aria-labelledby="eventsLabelId"
+			>
+				<span
+					:id="eventsLabelId"
 					class="label"
-					for="events"
 				>
 					{{ $t('project.webhooks.events') }}
-				</label>
+				</span>
 				<p class="help">
 					{{ $t('project.webhooks.eventsHint') }}
 				</p>
-				<div class="control">
+				<FancyCheckbox
+					:model-value="allSelected(availableEvents)"
+					class="webhook-events-select-all"
+					@update:modelValue="checked => setEventsSelected(availableEvents, checked)"
+				>
+					{{ $t('project.webhooks.selectAllEvents') }}
+				</FancyCheckbox>
+				<div
+					v-for="(events, group) in eventGroups"
+					:key="group"
+					class="webhook-events-group"
+				>
 					<FancyCheckbox
-						:model-value="allSelected(availableEvents)"
-						class="webhook-events-select-all has-text-weight-bold"
-						@update:modelValue="checked => setEventsSelected(availableEvents, checked)"
+						:model-value="allSelected(events)"
+						class="webhook-events-group-toggle"
+						@update:modelValue="checked => setEventsSelected(events, checked)"
 					>
-						{{ $t('project.webhooks.selectAllEvents') }}
+						{{ readable('eventGroups', group) }}
 					</FancyCheckbox>
-					<div
-						v-for="(events, group) in eventGroups"
-						:key="group"
-						class="webhook-events-group"
-					>
+					<div class="webhook-events-list">
 						<FancyCheckbox
-							:model-value="allSelected(events)"
-							class="webhook-events-group-toggle is-capitalized has-text-weight-bold"
-							@update:modelValue="checked => setEventsSelected(events, checked)"
+							v-for="event in events"
+							:key="event"
+							v-model="newWebhookEvents[event]"
+							class="available-events-check"
+							@update:modelValue="validateSelectedEvents"
 						>
-							{{ group }}
+							{{ readable('eventNames', event) }}
 						</FancyCheckbox>
-						<div class="mis-4">
-							<FancyCheckbox
-								v-for="event in events"
-								:key="event"
-								v-model="newWebhookEvents[event]"
-								class="available-events-check"
-								@update:modelValue="validateSelectedEvents"
-							>
-								{{ event }}
-							</FancyCheckbox>
-						</div>
 					</div>
 				</div>
 				<p
@@ -256,26 +262,35 @@ function doDelete() {
 					{{ $t('project.webhooks.mustSelectEvents') }}
 				</p>
 			</div>
-			<XButton
-				icon="plus"
-				:loading="loading"
-				@click="create"
-			>
-				{{ $t('project.webhooks.create') }}
-			</XButton>
+			<div class="webhook-form-buttons">
+				<XButton
+					v-if="hasWebhooks"
+					variant="tertiary"
+					@click="showNewForm = false"
+				>
+					{{ $t('misc.cancel') }}
+				</XButton>
+				<XButton
+					:loading="loading"
+					@click="create"
+				>
+					{{ $t('project.webhooks.create') }}
+				</XButton>
+			</div>
 		</div>
 
 		<table
 			v-if="webhooks.length > 0"
-			class="table has-actions is-striped is-hoverable is-fullwidth"
+			class="table webhook-roster"
 		>
 			<thead>
 				<tr>
 					<th>{{ $t('project.webhooks.targetUrl') }}</th>
 					<th>{{ $t('project.webhooks.events') }}</th>
 					<th>{{ $t('misc.created') }}</th>
-					<th>{{ $t('misc.createdBy') }}</th>
-					<th />
+					<th>
+						<span class="is-sr-only">{{ $t('misc.actions') }}</span>
+					</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -283,25 +298,39 @@ function doDelete() {
 					v-for="w in webhooks"
 					:key="w.id"
 				>
-					<td class="webhook-target-url">
+					<td
+						:data-label="$t('project.webhooks.targetUrl')"
+						class="webhook-target-url"
+					>
 						{{ w.target_url }}
 					</td>
-					<td>{{ (w.events ?? []).join(', ') }}</td>
-					<td>{{ formatDateShort(w.created) }}</td>
-					<td>
+					<td
+						:data-label="$t('project.webhooks.events')"
+						class="webhook-event-names"
+						:title="(w.events ?? []).join(', ')"
+					>
+						{{ (w.events ?? []).map(event => readable('eventNames', event)).join(', ') }}
+					</td>
+					<td
+						:data-label="$t('misc.created')"
+						class="webhook-created"
+					>
+						{{ formatDateShort(w.created) }}
 						<User
-							:avatar-size="25"
+							:avatar-size="20"
+							:show-username="false"
 							:user="w.created_by ?? {}"
 						/>
 					</td>
-
 					<td class="actions">
 						<XButton
-							danger
-							icon="trash-alt"
+							variant="secondary"
+							:wrap="false"
 							:aria-label="$t('project.webhooks.delete')"
 							@click="() => w.id && confirmDelete(w.id)"
-						/>
+						>
+							{{ $t('misc.delete') }}
+						</XButton>
 					</td>
 				</tr>
 			</tbody>
@@ -311,6 +340,14 @@ function doDelete() {
 			:current-page="currentPage"
 			@pageChanged="currentPage = $event"
 		/>
+
+		<XButton
+			v-if="hasWebhooks && !showNewForm"
+			class="add-webhook"
+			@click="showNewForm = true"
+		>
+			{{ $t('project.webhooks.create') }}
+		</XButton>
 
 		<Modal
 			:enabled="showDeleteModal"
@@ -329,14 +366,178 @@ function doDelete() {
 </template>
 
 <style lang="scss" scoped>
-.available-events-check {
-	margin-inline-end: .5rem;
-	inline-size: 12.5rem;
+.webhook-form {
+	display: flex;
+	flex-direction: column;
+	gap: wow-px(4);
+	margin-block-end: wow-px(10);
+
+	// Edit boxes stay short like the game's, instead of spanning a wide panel.
+	:deep(.field) {
+		max-inline-size: 32rem;
+		margin-block-end: 0;
+	}
 }
 
-// Webhook URLs have no break opportunities, so without this the cell's min-content
-// width forces the whole table wider than its container.
-.webhook-target-url {
+// Check button labels read white like the game's options; the gold is for titles.
+.webhook-manager :deep(.fancy-checkbox__content) {
+	color: var(--wow-white);
+	font-size: 1em;
+}
+
+.basic-auth-toggle {
+	margin-block: wow-px(4);
+}
+
+.basic-auth-fields {
+	padding-inline-start: wow-px(28);
+}
+
+.webhook-events {
+	margin-block-start: wow-px(8);
+
+	.label {
+		display: block;
+		margin-block-end: wow-px(2);
+	}
+}
+
+.webhook-events-select-all {
+	margin-block: wow-px(6) wow-px(2);
+}
+
+// Each group is titled in gold with its check button, its events listed in columns under it,
+// like the subcategories of the Interface Options.
+.webhook-events-group {
+	margin-block-start: wow-px(8);
+}
+
+.webhook-events-group-toggle :deep(.fancy-checkbox__content) {
+	@include wow-text-gold;
+}
+
+.webhook-events-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+	gap: wow-px(4) wow-px(10);
+	padding-inline-start: wow-px(28);
+	margin-block-start: wow-px(4);
+}
+
+.webhook-form-buttons,
+.add-webhook {
+	display: flex;
+	justify-content: flex-end;
+	gap: wow-px(6);
+	margin-block-start: wow-px(8);
+}
+
+.add-webhook {
+	margin-inline-start: auto;
+}
+
+// The roster: column header tabs, no grid lines, gold highlight under the pointer.
+// On a phone each webhook becomes a short entry titled by its column names.
+.webhook-roster {
+	inline-size: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+	background: none;
+
+	th {
+		position: relative;
+		z-index: 0;
+		padding: wow-px(3) wow-px(8) wow-px(4);
+		border: 0;
+		color: var(--wow-gold);
+		font-weight: 400;
+		white-space: nowrap;
+
+		&::before {
+			content: '';
+			position: absolute;
+			inset: 0 wow-px(1) wow-px(2);
+			z-index: -1;
+			border: wow-px(3) solid transparent;
+			border-image: url('#{$wow-textures}/ui/column-tab.png') 3 fill stretch;
+		}
+	}
+
+	td {
+		border: 0;
+		padding: wow-px(4) wow-px(8);
+		vertical-align: middle;
+		color: var(--wow-white);
+	}
+
+	tbody tr:hover {
+		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat;
+		background-blend-mode: screen;
+	}
+
+	@media screen and (max-width: $tablet - 1) {
+		display: block;
+
+		thead {
+			display: none;
+		}
+
+		tbody {
+			display: block;
+		}
+
+		tr {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: wow-px(2) wow-px(10);
+			padding-block: wow-px(6);
+			border-block-end: 1px solid rgba(107, 100, 87, .35);
+		}
+
+		td {
+			display: block;
+			flex-basis: 100%;
+			padding: 0;
+		}
+
+		td[data-label]::before {
+			content: attr(data-label) ': ';
+			color: var(--wow-gold);
+		}
+
+		td.actions {
+			flex-basis: auto;
+			margin-inline-start: auto;
+		}
+	}
+}
+
+// Webhook URLs have no break opportunities, so they break anywhere instead of widening the table.
+// The width keeps the address column from shrinking to a few letters on a desktop.
+.webhook-target-url,
+.webhook-event-names {
 	overflow-wrap: anywhere;
+}
+
+.webhook-target-url {
+	inline-size: 45%;
+}
+
+.webhook-event-names {
+	color: var(--wow-gray);
+	font-size: .9em;
+}
+
+.webhook-created {
+	@media screen and (min-width: $tablet) {
+		white-space: nowrap;
+	}
+
+	:deep(.user) {
+		display: inline-flex;
+		margin-inline-start: wow-px(4);
+		vertical-align: middle;
+	}
 }
 </style>

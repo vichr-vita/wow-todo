@@ -28,7 +28,7 @@
 				:aria-label="'Goto page ' + page.number"
 				@click="changePage(page.number)"
 			>
-				{{ page.number }}
+				{{ isCurrent ? $t('misc.page', {page: page.number}) : page.number }}
 			</PaginationItem>
 		</template>
 	</BasePagination>

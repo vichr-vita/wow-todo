@@ -376,7 +376,7 @@ func TestTaskBucket_Update(t *testing.T) {
 		defer s.Close()
 
 		// A second manual kanban view on project 1. Creating it auto-generates
-		// the To-Do/Doing/Done buckets and sets its done bucket.
+		// the Available/In Progress/Complete buckets and sets its done bucket.
 		secondView := &ProjectView{
 			Title:                   "Second Kanban",
 			ProjectID:               1,

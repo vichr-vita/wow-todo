@@ -5,21 +5,22 @@
 		:primary-disabled="label.title === ''"
 		@create="newLabel()"
 	>
-		<FormField
-			id="labelTitle"
-			v-model="label.title"
-			v-focus
-			:label="$t('label.attributes.title')"
-			:disabled="showLoading"
-			:loading="loading"
-			:placeholder="$t('label.attributes.titlePlaceholder')"
-			type="text"
-			:error="showError && label.title === '' ? $t('label.create.titleRequired') : null"
-			@keyup.enter="newLabel()"
-		/>
-		<FormField :label="$t('label.attributes.color')">
-			<ColorPicker v-model="label.hex_color" />
-		</FormField>
+		<div class="new-tag-fields wow-option-rows">
+			<FormField
+				id="labelTitle"
+				v-model="label.title"
+				v-focus
+				:label="$t('label.attributes.title')"
+				:disabled="showLoading"
+				:loading="loading"
+				type="text"
+				:error="showError && label.title === '' ? $t('label.create.titleRequired') : null"
+				@keyup.enter="newLabel()"
+			/>
+			<FormField :label="$t('label.attributes.color')">
+				<ColorPicker v-model="label.hex_color" />
+			</FormField>
+		</div>
 	</CreateEdit>
 </template>
 
@@ -36,6 +37,7 @@ import {useTitle} from '@/composables/useTitle'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import {success} from '@/message'
 import {getRandomColorHex} from '@/helpers/color/randomColor'
+import {playSound} from '@/helpers/wowSound'
 import {createLabelDraft, useCreateLabelMutation} from '@/client/queries/labels'
 
 const router = useRouter()
@@ -73,6 +75,7 @@ async function newLabel() {
 
 	try {
 		const newLabel = await createLabelMutation.mutateAsync(label.value)
+		playSound('button')
 		router.push({
 			name: 'labels.index',
 			params: {id: newLabel.id},

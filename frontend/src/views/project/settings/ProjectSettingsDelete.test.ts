@@ -85,7 +85,7 @@ describe('ProjectSettingsDelete', () => {
 		wrapper = await mountModal()
 
 		expect(wrapper.findComponent(Loading).exists()).toBe(true)
-		expect(document.querySelector('dialog.modal-dialog')?.textContent).not.toContain('Moves this project')
+		expect(document.querySelector('dialog.modal-dialog')?.textContent).not.toContain('Moves this zone')
 	})
 
 	it('falls back to a generic notice when the counts fail', async () => {
@@ -95,6 +95,6 @@ describe('ProjectSettingsDelete', () => {
 
 		expect(wrapper.findComponent(Loading).exists()).toBe(false)
 		expect(document.querySelector('dialog.modal-dialog')?.textContent)
-			.toContain('Moves this project and everything in it to the trash.')
+			.toContain('Moves this zone and everything in it to the trash.')
 	})
 })

@@ -18,7 +18,7 @@ const sdk = vi.hoisted(() => ({
 
 vi.mock('@/client/generated', () => sdk)
 vi.mock('@/message', () => ({error: vi.fn(), success: vi.fn()}))
-vi.mock('@/helpers/playPop', () => ({playPopSound: vi.fn()}))
+vi.mock('@/helpers/wowSound', () => ({playSound: vi.fn()}))
 
 const attachments = vi.hoisted(() => ({
 	fetchAttachmentUrl: vi.fn(),

@@ -34,204 +34,236 @@
 			v-else-if="visible"
 			class="task-view"
 		>
-			<div
-				class="task-columns"
-				:class="{'mbs-2': !isModal}"
-			>
-				<BaseButton
-					v-if="!isModal"
-					class="back-button"
-					@click="goBack()"
+			<div class="quest-frame">
+				<section
+					class="quest-frame__page quest-frame__text-page"
+					:aria-label="$t('task.detail.title')"
 				>
-					<Icon icon="arrow-left" />
-					{{ $t('task.detail.back') }}
-				</BaseButton>
-				<header class="task-header">
-					<Heading
-						ref="heading"
-						:task="task"
-						:can-write="canWrite"
-						:has-close="isModal"
-						@close="$emit('close')"
+					<UserAvatar
+						class="quest-frame__portrait"
+						:user="task.created_by"
+						:size="60"
 					/>
-					<nav
-						v-if="project?.id"
-						aria-label="Breadcrumb"
-						class="subtitle"
-					>
-						<template
-							v-for="p in projectList.getAncestors(project)"
-							:key="p.id"
+					<!-- The bar names the frame, as the quest log's detail pane does; the portrait shows who gave the quest. -->
+					<p class="quest-frame__title">
+						{{ $t('task.detail.title') }}
+					</p>
+					<BaseButton
+						class="quest-frame__close d-print-none"
+						:aria-label="$t('task.detail.closeTaskDetail')"
+						data-sound="quest-log-close"
+						data-escape-close
+						@click="isModal ? $emit('close') : goBack()"
+					/>
+
+					<div class="quest-frame__band">
+						<XButton
+							v-if="!isModal"
+							class="back-button d-print-none"
+							data-sound="quest-log-close"
+							@click="goBack()"
 						>
-							<a
-								v-if="typeof router.options.history.state.back === 'string' && router.options.history.state.back.includes('/projects/'+p.id+'/')"
-								v-shortcut="p.id === project?.id ? SHORTCUTS.taskDetail.openProject : ''"
-								@click="router.back()"
+							{{ $t('task.detail.back') }}
+						</XButton>
+						<nav
+							v-if="project?.id"
+							aria-label="Breadcrumb"
+							class="subtitle"
+						>
+							<template
+								v-for="p in projectList.getAncestors(project)"
+								:key="p.id"
 							>
-								{{ getProjectTitle(p) }}
-							</a>
-							<RouterLink
-								v-else
-								v-shortcut="p.id === project?.id ? SHORTCUTS.taskDetail.openProject : ''"
-								:to="{ name: 'project.index', params: { projectId: p.id } }"
-							>
-								{{ getProjectTitle(p) }}
-							</RouterLink>
-							<span
-								v-if="p.id !== project?.id"
-								class="has-text-grey-light"
-							> &gt; </span>
-						</template>
-						<BucketSelect
-							:task="task"
-							:can-write="canWrite"
-						/>
-					</nav>
-
-					<ChecklistSummary :task="task" />
-				</header>
-
-				<div class="detail-content">
-					<!-- Description -->
-					<div class="details content description">
-						<Description
-							:model-value="task"
-							:can-write="canWrite"
-						/>
+								<a
+									v-if="typeof router.options.history.state.back === 'string' && router.options.history.state.back.includes('/projects/'+p.id+'/')"
+									v-shortcut="p.id === project?.id ? SHORTCUTS.taskDetail.openProject : ''"
+									@click="router.back()"
+								>
+									{{ getProjectTitle(p) }}
+								</a>
+								<RouterLink
+									v-else
+									v-shortcut="p.id === project?.id ? SHORTCUTS.taskDetail.openProject : ''"
+									:to="{ name: 'project.index', params: { projectId: p.id } }"
+								>
+									{{ getProjectTitle(p) }}
+								</RouterLink>
+								<span
+									v-if="p.id !== project?.id"
+									class="breadcrumb-separator"
+								> &gt; </span>
+							</template>
+							<BucketSelect
+								:task="task"
+								:can-write="canWrite"
+							/>
+						</nav>
 					</div>
 
-					<!-- Reactions -->
-					<Reactions
-						:model-value="task.reactions"
-						entity-kind="tasks"
-						:entity-id="task.id"
-						class="details d-print-none"
-						:disabled="!canWrite"
-					/>
-
-					<!-- Attachments -->
-					<div
-						v-show="activeSections.attachments || hasAttachments"
-						class="content attachments"
+					<WowScrollArea
+						ref="questText"
+						class="quest-frame__text wow-parchment"
 					>
-						<Attachments
-							:ref="e => { setFieldRef('attachments', e); attachmentsRef = e as any }"
-							:edit-enabled="canWrite"
-							:task="task"
-						/>
-					</div>
+						<header class="task-header">
+							<Heading
+								ref="heading"
+								:task="task"
+								:can-write="canWrite"
+							/>
+							<ChecklistSummary :task="task" />
+						</header>
 
-					<!-- Time Tracking -->
-					<div
-						v-if="timeTrackingEnabled && activeSections.timeTracking"
-						:ref="e => setFieldRef('timeTracking', e)"
-						class="content time-tracking"
-					>
-						<TaskTimeTracking :task-id="task.id" />
-					</div>
-
-					<!-- Related Tasks -->
-					<div
-						v-if="activeSections.relatedTasks"
-						class="content details mbe-0"
-					>
-						<h2 class="task-section-title">
-							<span class="icon is-grey">
-								<Icon icon="sitemap" />
-							</span>
-							{{ $t('task.attributes.relatedTasks') }}
-						</h2>
-						<RelatedTasks
-							:ref="e => setFieldRef('relatedTasks', e)"
-							:edit-enabled="canWrite"
-							:initial-related-tasks="task.related_tasks"
-							:project-id="task.project_id"
-							:show-no-relations-notice="true"
-							:task-id="taskId"
-						/>
-					</div>
-
-					<!-- Move Task -->
-					<div
-						v-if="activeSections.moveProject"
-						class="content details"
-					>
-						<h2 class="task-section-title">
-							<span class="icon is-grey">
-								<Icon icon="list" />
-							</span>
-							{{ $t('task.detail.move') }}
-						</h2>
-						<div class="field has-addons">
-							<div class="control is-expanded">
-								<ProjectSearch
-									:ref="e => setFieldRef('moveProject', e)"
-									:filter="project => project.id !== task.project_id"
-									@update:modelValue="changeProject"
+						<div class="detail-content">
+							<!-- Description -->
+							<div class="details content description">
+								<Description
+									:model-value="task"
+									:can-write="canWrite"
 								/>
 							</div>
+
+							<!-- Attachments -->
+							<div
+								v-show="activeSections.attachments || hasAttachments"
+								class="content attachments"
+							>
+								<Attachments
+									:ref="e => { setFieldRef('attachments', e); attachmentsRef = e as any }"
+									:edit-enabled="canWrite"
+									:task="task"
+								/>
+							</div>
+
+							<!-- Time Tracking -->
+							<div
+								v-if="timeTrackingEnabled && activeSections.timeTracking"
+								:ref="e => setFieldRef('timeTracking', e)"
+								class="content time-tracking"
+							>
+								<TaskTimeTracking :task-id="task.id" />
+							</div>
+
+							<!-- Related Tasks -->
+							<div
+								v-if="activeSections.relatedTasks"
+								class="content details mbe-0"
+							>
+								<h2 class="task-section-title">
+									{{ $t('task.attributes.relatedTasks') }}
+								</h2>
+								<RelatedTasks
+									:ref="e => setFieldRef('relatedTasks', e)"
+									:edit-enabled="canWrite"
+									:initial-related-tasks="task.related_tasks"
+									:project-id="task.project_id"
+									:show-no-relations-notice="true"
+									:task-id="taskId"
+								/>
+							</div>
+
+							<!-- Move Task -->
+							<div
+								v-if="activeSections.moveProject"
+								class="content details"
+							>
+								<h2 class="task-section-title">
+									{{ $t('task.detail.move') }}
+								</h2>
+								<div class="field has-addons">
+									<div class="control is-expanded">
+										<ProjectSearch
+											:ref="e => setFieldRef('moveProject', e)"
+											:filter="project => project.id !== task.project_id"
+											@update:modelValue="changeProject"
+										/>
+									</div>
+								</div>
+							</div>
+
+							<!-- Marker element for scroll-to-bottom button visibility -->
+							<div
+								ref="contentBottomMarker"
+								class="content-bottom-marker"
+							/>
 						</div>
-					</div>
+						<template #bar-end>
+							<BaseButton
+								v-if="showScrollToCommentsButton"
+								v-tooltip="$t('task.detail.scrollToBottom')"
+								class="scroll-to-comments-button d-print-none"
+								:aria-label="$t('task.detail.scrollToBottom')"
+								@click="scrollToBottom"
+							/>
+						</template>
+					</WowScrollArea>
 
-					<!-- Comments -->
-					<Comments
-						:can-write="canWrite"
-						:task-id="taskId"
-						:project-id="task.project_id"
-					/>
-
-					<!-- Marker element for scroll-to-bottom button visibility -->
-					<div
-						ref="contentBottomMarker"
-						class="content-bottom-marker"
-					/>
-				</div>
-
-				<aside
-					ref="sidebar"
-					class="action-buttons task-sidebar"
-					:style="{'--sidebar-height': `${sidebarHeight}px`}"
-				>
-					<div
-						v-if="canWrite"
-						class="sidebar-toolbar d-print-none"
-					>
+					<div class="quest-frame__actions is-text d-print-none">
 						<XButton
+							v-if="canWrite"
 							v-shortcut="SHORTCUTS.taskDetail.done"
-							:class="{'is-pending': !task.done}"
 							class="button--mark-done"
-							icon="check-double"
-							variant="secondary"
 							@click="toggleTaskDone()"
 						>
-							{{ task.done ? $t('task.detail.undone') : $t('task.detail.done') }}
+							{{ task.done ? $t('project.list.reopen') : $t('task.attributes.done') }}
 						</XButton>
-						<BaseButton
+						<!-- Stacked layout only: the right hand slot of the quest frame, where Decline sits. -->
+						<XButton
+							class="leave-button"
+							data-sound="quest-log-close"
+							@click="isModal ? $emit('close') : goBack()"
+						>
+							{{ $t('misc.close') }}
+						</XButton>
+					</div>
+				</section>
+
+				<aside
+					class="quest-frame__page quest-frame__details-page action-buttons task-sidebar"
+				>
+					<img
+						class="quest-frame__portrait"
+						:src="'/wow/textures/questframe/ui-questlog-bookicon.png'"
+						alt=""
+					>
+					<p class="quest-frame__title">
+						{{ $t('task.detail.title') }}
+					</p>
+					<BaseButton
+						class="quest-frame__close d-print-none"
+						:aria-label="$t('task.detail.closeTaskDetail')"
+						data-sound="quest-log-close"
+						@click="isModal ? $emit('close') : goBack()"
+					/>
+
+					<div
+						v-if="canWrite"
+						class="sidebar-toolbar quest-frame__actions d-print-none"
+					>
+						<XButton
+							data-sound="menu-open"
+							@click="abandoning = true"
+						>
+							{{ $t('task.detail.actions.delete') }}
+						</XButton>
+						<XButton
 							v-shortcut="SHORTCUTS.taskDetail.favorite"
-							v-tooltip="favoriteLabel"
-							class="toolbar-icon-button"
-							:class="{'is-favorite': task.is_favorite}"
-							:aria-label="favoriteLabel"
 							:aria-pressed="Boolean(task.is_favorite)"
 							@click="toggleFavorite"
 						>
-							<Icon :icon="task.is_favorite ? 'star' : ['far', 'star']" />
-						</BaseButton>
+							{{ favoriteLabel }}
+						</XButton>
 						<Dropdown
 							class="task-actions-menu"
 							:trigger-label="$t('task.detail.moreActions')"
 						>
 							<template #trigger="{toggleOpen, open}">
-								<BaseButton
-									v-tooltip="$t('task.detail.moreActions')"
+								<XButton
 									v-cy="'taskDetail.moreActions'"
-									class="toolbar-icon-button"
-									:aria-label="$t('task.detail.moreActions')"
 									:aria-expanded="open"
 									@click="toggleOpen"
 								>
-									<Icon icon="ellipsis-h" />
-								</BaseButton>
+									{{ $t('task.detail.more') }}
+								</XButton>
 							</template>
 							<template #default="{close}">
 								<div @click="close">
@@ -243,6 +275,13 @@
 										@toggle="toggleSubscription"
 									/>
 									<DropdownItem
+										v-for="property in addableProperties"
+										:key="property"
+										@click="setFieldActive(property)"
+									>
+										{{ $t(`task.detail.actions.${property}`) }}
+									</DropdownItem>
+									<DropdownItem
 										icon="paperclip"
 										@click="openAttachments()"
 									>
@@ -253,6 +292,12 @@
 										@click="setRelatedTasksActive()"
 									>
 										{{ $t('task.detail.actions.relatedTasks') }}
+									</DropdownItem>
+									<DropdownItem
+										v-if="canWrite"
+										@click="taskReactions?.openEmojiPicker()"
+									>
+										{{ $t('task.detail.actions.react') }}
 									</DropdownItem>
 									<DropdownItem
 										v-if="timeTrackingEnabled"
@@ -274,245 +319,257 @@
 									>
 										{{ $t('task.detail.actions.duplicate') }}
 									</DropdownItem>
-									<hr class="dropdown-divider">
-									<DropdownItem
-										icon="trash-alt"
-										icon-class="has-text-danger"
-										class="has-text-danger"
-										@click="deleteTask()"
-									>
-										{{ $t('task.detail.actions.delete') }}
-									</DropdownItem>
 								</div>
 							</template>
 						</Dropdown>
 					</div>
 
-					<dl
-						v-if="canWrite || hasAnyProperty"
-						class="property-list"
-					>
-						<TaskPropertyRow
-							name="assignees"
-							icon="users"
-							:label="$t('task.attributes.assignees')"
-							:is-set="isSet.assignees"
-							:can-write="canWrite"
+					<WowScrollArea class="quest-frame__details">
+						<dl
+							v-if="canWrite || hasAnyProperty"
+							class="property-list"
 						>
-							<EditAssignees
-								v-if="canWrite"
-								:ref="e => setFieldRef('assignees', e)"
-								v-model="task.assignees"
-								:project-id="task.project_id"
-								:task-id="task.id"
-							/>
-							<AssigneeList
-								v-else
-								:assignees="task.assignees ?? []"
-							/>
-						</TaskPropertyRow>
-
-						<TaskPropertyRow
-							name="labels"
-							icon="tags"
-							:label="$t('task.attributes.labels')"
-							:is-set="isSet.labels"
-							:can-write="canWrite"
-						>
-							<EditLabels
-								:ref="e => setFieldRef('labels', e)"
-								v-model="task.labels"
-								:disabled="!canWrite"
-								:task-id="taskId"
-								:creatable="!authStore.isLinkShareAuth"
-								:creation-disabled-message="authStore.isLinkShareAuth ? $t('task.label.linkShareCannotCreate') : ''"
-							/>
-						</TaskPropertyRow>
-
-						<!-- On the row because FormSelect's fragment root leaves PrioritySelect without an $el. -->
-						<TaskPropertyRow
-							:ref="e => setFieldRef('priority', e)"
-							name="priority"
-							icon="exclamation-circle"
-							:label="$t('task.attributes.priority')"
-							:is-set="isSet.priority"
-							:can-write="canWrite"
-						>
-							<PrioritySelect
-								v-model="task.priority"
-								:disabled="!canWrite"
-								@update:modelValue="setPriority"
-							/>
-						</TaskPropertyRow>
-
-						<TaskPropertyRow
-							name="percent-done"
-							icon="percent"
-							:label="$t('task.attributes.percentDone')"
-							:is-set="isSet.percentDone"
-							:can-write="canWrite"
-						>
-							<PercentDoneSelect
-								v-model="task.percent_done"
-								:disabled="!canWrite"
-								@update:modelValue="setPercentDone"
-							/>
-						</TaskPropertyRow>
-
-						<TaskPropertyRow
-							name="due-date"
-							icon="calendar"
-							:label="$t('task.detail.properties.dueDate')"
-							:is-set="isSet.dueDate"
-							:can-write="canWrite"
-							:remove-label="$t('task.detail.removeDueDate')"
-							@remove="task.due_date = ''; saveTask()"
-						>
-							<Datepicker
-								ref="dueDatePicker"
-								v-model="dueDateInput"
-								aria-labelledby="task-property-due-date-label"
-								:choose-date-label="$t('task.detail.chooseDueDate')"
-								:empty-label="$t('misc.notSet')"
-								:title="$t('task.detail.properties.dueDate')"
-								:disabled="taskBusy || !canWrite"
-								@closeOnChange="saveTask()"
-							/>
-						</TaskPropertyRow>
-
-						<TaskPropertyRow
-							name="start-date"
-							icon="play"
-							:label="$t('task.detail.properties.startDate')"
-							:is-set="isSet.startDate"
-							:can-write="canWrite"
-							:remove-label="$t('task.detail.removeStartDate')"
-							@remove="task.start_date = ''; saveTask()"
-						>
-							<Datepicker
-								v-model="startDateInput"
-								aria-labelledby="task-property-start-date-label"
-								:choose-date-label="$t('task.detail.chooseStartDate')"
-								:empty-label="$t('misc.notSet')"
-								:title="$t('task.detail.properties.startDate')"
-								:disabled="taskBusy || !canWrite"
-								@closeOnChange="saveTask()"
-							/>
-						</TaskPropertyRow>
-
-						<TaskPropertyRow
-							name="end-date"
-							icon="stop"
-							:label="$t('task.detail.properties.endDate')"
-							:is-set="isSet.endDate"
-							:can-write="canWrite"
-							:remove-label="$t('task.detail.removeEndDate')"
-							@remove="task.end_date = ''; saveTask()"
-						>
-							<Datepicker
-								v-model="endDateInput"
-								aria-labelledby="task-property-end-date-label"
-								:choose-date-label="$t('task.detail.chooseEndDate')"
-								:empty-label="$t('misc.notSet')"
-								:title="$t('task.detail.properties.endDate')"
-								:disabled="taskBusy || !canWrite"
-								@closeOnChange="saveTask()"
-							/>
-						</TaskPropertyRow>
-
-						<TaskPropertyRow
-							name="reminders"
-							:icon="['far', 'clock']"
-							:label="$t('task.attributes.reminders')"
-							:is-set="isSet.reminders"
-							:can-write="canWrite"
-						>
-							<Reminders
-								:ref="e => setFieldRef('reminders', e)"
-								v-model="task.reminders"
-								:default-relative-to="remindersDefaultRelativeTo"
-								:disabled="!canWrite"
-								@update:modelValue="saveTask()"
-							/>
-						</TaskPropertyRow>
-
-						<TaskPropertyRow
-							name="repeat"
-							icon="history"
-							:label="$t('task.attributes.repeat')"
-							:is-set="isSet.repeatAfter"
-							:can-write="canWrite"
-							:remove-label="$t('task.detail.removeRepeat')"
-							:class="{'is-expanded': repeatEditorOpen}"
-							@remove="removeRepeatAfter"
-						>
-							<BaseButton
-								id="task-property-repeat-value"
-								aria-labelledby="task-property-repeat-label task-property-repeat-value"
-								class="property-value-button"
-								:class="{'property-empty': !isSet.repeatAfter}"
-								:disabled="!canWrite"
-								:aria-expanded="canWrite ? repeatEditorOpen : undefined"
-								@click="repeatEditorOpen = !repeatEditorOpen"
+							<TaskPropertyRow
+								name="assignees"
+								art="inv_misc_grouplooking"
+								:label="$t('task.attributes.assignees')"
+								:is-set="isSet.assignees"
+								:can-write="canWrite"
 							>
-								{{ repeatSummary }}
-								<Icon
+								<EditAssignees
 									v-if="canWrite"
-									icon="chevron-down"
-									class="chevron"
+									:ref="e => setFieldRef('assignees', e)"
+									v-model="task.assignees"
+									:project-id="task.project_id"
+									:task-id="task.id"
 								/>
-							</BaseButton>
-							<template #editor>
-								<div
-									v-if="repeatEditorOpen && canWrite"
-									class="property-editor"
+								<AssigneeList
+									v-else
+									:assignees="task.assignees ?? []"
+								/>
+							</TaskPropertyRow>
+
+							<TaskPropertyRow
+								name="labels"
+								art="inv_misc_note_02"
+								:label="$t('task.attributes.labels')"
+								:is-set="isSet.labels"
+								:can-write="canWrite"
+							>
+								<EditLabels
+									:ref="e => setFieldRef('labels', e)"
+									v-model="task.labels"
+									:disabled="!canWrite"
+									:task-id="taskId"
+									:creatable="!authStore.isLinkShareAuth"
+									:creation-disabled-message="authStore.isLinkShareAuth ? $t('task.label.linkShareCannotCreate') : ''"
+								/>
+							</TaskPropertyRow>
+
+							<!-- On the row because FormSelect's fragment root leaves PrioritySelect without an $el. -->
+							<TaskPropertyRow
+								:ref="e => setFieldRef('priority', e)"
+								name="priority"
+								art="ability_warrior_challange"
+								:label="$t('task.attributes.priority')"
+								:is-set="isSet.priority"
+								:can-write="canWrite"
+							>
+								<PrioritySelect
+									v-model="task.priority"
+									:disabled="!canWrite"
+									@update:modelValue="setPriority"
+								/>
+							</TaskPropertyRow>
+
+							<TaskPropertyRow
+								v-if="shownProperties.percentDone"
+								name="percent-done"
+								art="inv_misc_gear_01"
+								:label="$t('task.attributes.percentDone')"
+								:is-set="isSet.percentDone"
+								:can-write="canWrite"
+							>
+								<PercentDoneSelect
+									:ref="e => setFieldRef('percentDone', e)"
+									v-model="task.percent_done"
+									:disabled="!canWrite"
+									@update:modelValue="setPercentDone"
+								/>
+							</TaskPropertyRow>
+
+							<TaskPropertyRow
+								name="due-date"
+								art="inv_misc_pocketwatch_01"
+								:label="$t('task.detail.properties.dueDate')"
+								:is-set="isSet.dueDate"
+								:can-write="canWrite"
+								:remove-label="$t('task.detail.removeDueDate')"
+								@remove="task.due_date = ''; saveTask()"
+							>
+								<Datepicker
+									ref="dueDatePicker"
+									v-model="dueDateInput"
+									aria-labelledby="task-property-due-date-label"
+									:choose-date-label="$t('task.detail.chooseDueDate')"
+									:empty-label="$t('misc.notSet')"
+									:title="$t('task.detail.properties.dueDate')"
+									:disabled="taskBusy || !canWrite"
+									@closeOnChange="saveTask()"
+								/>
+							</TaskPropertyRow>
+
+							<TaskPropertyRow
+								v-if="shownProperties.startDate"
+								name="start-date"
+								art="ability_rogue_sprint"
+								:label="$t('task.detail.properties.startDate')"
+								:is-set="isSet.startDate"
+								:can-write="canWrite"
+								:remove-label="$t('task.detail.removeStartDate')"
+								@remove="task.start_date = ''; saveTask()"
+							>
+								<Datepicker
+									ref="startDatePicker"
+									v-model="startDateInput"
+									aria-labelledby="task-property-start-date-label"
+									:choose-date-label="$t('task.detail.chooseStartDate')"
+									:empty-label="$t('misc.notSet')"
+									:title="$t('task.detail.properties.startDate')"
+									:disabled="taskBusy || !canWrite"
+									@closeOnChange="saveTask()"
+								/>
+							</TaskPropertyRow>
+
+							<TaskPropertyRow
+								v-if="shownProperties.endDate"
+								name="end-date"
+								art="inv_misc_pocketwatch_02"
+								:label="$t('task.detail.properties.endDate')"
+								:is-set="isSet.endDate"
+								:can-write="canWrite"
+								:remove-label="$t('task.detail.removeEndDate')"
+								@remove="task.end_date = ''; saveTask()"
+							>
+								<Datepicker
+									ref="endDatePicker"
+									v-model="endDateInput"
+									aria-labelledby="task-property-end-date-label"
+									:choose-date-label="$t('task.detail.chooseEndDate')"
+									:empty-label="$t('misc.notSet')"
+									:title="$t('task.detail.properties.endDate')"
+									:disabled="taskBusy || !canWrite"
+									@closeOnChange="saveTask()"
+								/>
+							</TaskPropertyRow>
+
+							<TaskPropertyRow
+								v-if="shownProperties.reminders"
+								name="reminders"
+								art="inv_misc_bell_01"
+								:label="$t('task.attributes.reminders')"
+								:is-set="isSet.reminders"
+								:can-write="canWrite"
+							>
+								<Reminders
+									:ref="e => setFieldRef('reminders', e)"
+									v-model="task.reminders"
+									:default-relative-to="remindersDefaultRelativeTo"
+									:disabled="!canWrite"
+									@update:modelValue="saveTask()"
+								/>
+							</TaskPropertyRow>
+
+							<TaskPropertyRow
+								v-if="shownProperties.repeat"
+								:ref="e => setFieldRef('repeat', e)"
+								name="repeat"
+								art="inv_misc_rune_01"
+								:label="$t('task.attributes.repeat')"
+								:is-set="isSet.repeatAfter"
+								:can-write="canWrite"
+								:remove-label="$t('task.detail.removeRepeat')"
+								:class="{'is-expanded': repeatEditorOpen}"
+								@remove="removeRepeatAfter"
+							>
+								<BaseButton
+									id="task-property-repeat-value"
+									aria-labelledby="task-property-repeat-label task-property-repeat-value"
+									class="property-value-button"
+									:class="{'property-empty': !isSet.repeatAfter}"
+									:disabled="!canWrite"
+									:aria-expanded="canWrite ? repeatEditorOpen : undefined"
+									@click="repeatEditorOpen = !repeatEditorOpen"
 								>
-									<RepeatAfter
-										:model-value="task"
-										@update:modelValue="saveTask($event)"
-									/>
-								</div>
-							</template>
-						</TaskPropertyRow>
+									{{ repeatSummary }}
+								</BaseButton>
+								<template #editor>
+									<div
+										v-if="repeatEditorOpen && canWrite"
+										class="property-editor"
+									>
+										<RepeatAfter
+											:model-value="task"
+											@update:modelValue="saveTask($event)"
+										/>
+									</div>
+								</template>
+							</TaskPropertyRow>
 
-						<TaskPropertyRow
-							name="color"
-							icon="fill-drip"
-							:label="$t('task.attributes.color')"
-							:is-set="isSet.color"
+							<TaskPropertyRow
+								v-if="shownProperties.color"
+								name="color"
+								art="inv_misc_gem_variety_01"
+								:label="$t('task.attributes.color')"
+								:is-set="isSet.color"
+								:can-write="canWrite"
+								:remove-label="$t('task.detail.removeColor')"
+								@remove="taskColor = ''; saveTask()"
+							>
+								<ColorPicker
+									v-if="canWrite"
+									:ref="e => setFieldRef('color', e)"
+									v-model="taskColor"
+									:resettable="false"
+									@update:modelValue="saveTask()"
+								/>
+								<ColorBubble
+									v-else
+									:color="color"
+								/>
+							</TaskPropertyRow>
+						</dl>
+
+						<!-- The quest's emotes, added from the chat frame's menu button. -->
+						<Reactions
+							ref="taskReactions"
+							:model-value="task.reactions"
+							hide-add-button
+							entity-kind="tasks"
+							:entity-id="task.id"
+							class="details d-print-none"
+							:disabled="!canWrite"
+						/>
+
+						<!-- Comments, printed as the party's chat log. -->
+						<Comments
 							:can-write="canWrite"
-							:remove-label="$t('task.detail.removeColor')"
-							@remove="taskColor = ''; saveTask()"
-						>
-							<ColorPicker
-								v-if="canWrite"
-								:ref="e => setFieldRef('color', e)"
-								v-model="taskColor"
-								:resettable="false"
-								@update:modelValue="saveTask()"
-							/>
-							<ColorBubble
-								v-else
-								:color="color"
-							/>
-						</TaskPropertyRow>
-					</dl>
+							:task-id="taskId"
+							:project-id="task.project_id"
+						/>
 
-					<!-- Created / Updated [by] -->
-					<CreatedUpdated :task="task" />
+						<!-- Created / Updated [by] -->
+						<CreatedUpdated :task="task" />
+					</WowScrollArea>
 				</aside>
 			</div>
-		</div>
 
-		<BaseButton
-			v-if="showScrollToCommentsButton"
-			v-tooltip="$t('task.detail.scrollToBottom')"
-			class="scroll-to-comments-button d-print-none"
-			:aria-label="$t('task.detail.scrollToBottom')"
-			@click="scrollToBottom"
-		>
-			<Icon icon="chevron-down" />
-		</BaseButton>
+			<AbandonQuestPopup
+				:task="abandoning ? task : null"
+				@close="abandoning = false"
+				@abandoned="leaveAbandonedQuest"
+			/>
+		</div>
 	</div>
 </template>
 
@@ -520,6 +577,7 @@
 import {parseDateOrNull} from '@/helpers/parseDateOrNull'
 import {ref, reactive, computed, watch, nextTick, onBeforeUnmount, onMounted, useTemplateRef, type ComponentPublicInstance} from 'vue'
 import {useRouter, useRoute, type RouteLocation, onBeforeRouteLeave} from 'vue-router'
+import {closeWindow} from '@/router/windowOpener'
 import {useI18n} from 'vue-i18n'
 import {unrefElement, useDebounceFn, useElementSize, useIntersectionObserver, useMutationObserver} from '@vueuse/core'
 import {klona} from 'klona/lite'
@@ -542,6 +600,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import Attachments from '@/components/tasks/partials/Attachments.vue'
 import TaskTimeTracking from '@/components/time-tracking/TaskTimeTracking.vue'
 import ChecklistSummary from '@/components/tasks/partials/ChecklistSummary.vue'
+import {getChecklistStatistics} from '@/helpers/checklistFromText'
 import ColorPicker from '@/components/input/ColorPicker.vue'
 import Comments from '@/components/tasks/partials/Comments.vue'
 import CreatedUpdated from '@/components/tasks/partials/CreatedUpdated.vue'
@@ -559,6 +618,9 @@ import RepeatAfter from '@/components/tasks/partials/RepeatAfter.vue'
 import TaskPropertyRow from '@/components/tasks/partials/TaskPropertyRow.vue'
 import TaskSubscription from '@/components/misc/Subscription.vue'
 import Dropdown from '@/components/misc/Dropdown.vue'
+import UserAvatar from '@/components/misc/UserAvatar.vue'
+import AbandonQuestPopup from '@/components/quest-log/AbandonQuestPopup.vue'
+import WowScrollArea from '@/components/quest-log/WowScrollArea.vue'
 import DropdownItem from '@/components/misc/DropdownItem.vue'
 import ColorBubble from '@/components/misc/ColorBubble.vue'
 import AssigneeList from '@/components/tasks/partials/AssigneeList.vue'
@@ -568,10 +630,9 @@ import Reactions from '@/components/input/Reactions.vue'
 import {getProjectTitle} from '@/helpers/getProjectTitle'
 import {getDefaultProjectView, getProjectViewId} from '@/helpers/projectView'
 import {scrollIntoView} from '@/helpers/scrollIntoView'
-import {getScrollParent} from '@/helpers/getScrollParent'
 import {TASK_REPEAT_MODES} from '@/types/IRepeatMode'
 import {REMINDER_PERIOD_RELATIVE_TO_TYPES} from '@/types/IReminderPeriodRelativeTo'
-import {playPopSound} from '@/helpers/playPop'
+import {playSound} from '@/helpers/wowSound'
 import {isTypingTarget, matchesKey, parseKey} from '@/helpers/shortcut'
 import {taskLoadErrorAction} from './taskDetailError'
 import TaskInTrashNotice from '@/components/tasks/partials/TaskInTrashNotice.vue'
@@ -579,7 +640,6 @@ import ProjectInTrashNotice from '@/components/project/ProjectInTrashNotice.vue'
 
 import {
 	useUpdateTaskMutation,
-	useDeleteTaskMutation,
 	useFavoriteTaskMutation,
 	useDuplicateTaskMutation,
 	useMarkTaskReadMutation,
@@ -596,7 +656,6 @@ import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import {error, success} from '@/message'
 import type {Action as MessageAction} from '@/message'
 import {useSetTaskSubscriptionMutation} from '@/client/queries/subscriptions'
-import {useRestoreTaskMutation} from '@/client/queries/trash'
 import {useFocusAfterRemoval} from '@/composables/useFocusAfterRemoval'
 
 const props = defineProps<{
@@ -612,17 +671,19 @@ const router = useRouter()
 const route = useRoute()
 const {t} = useI18n({useScope: 'global'})
 
+// Every way of opening a quest (a view, Mail, quick actions, a link) ends at this window, so the quest
+// log's open sound plays here once, and again when the window switches to another quest.
+onMounted(() => playSound('quest-log-open'))
+watch(() => props.taskId, () => playSound('quest-log-open'))
+
 const projectList = useProjects()
 const updateTask = useUpdateTaskMutation()
-const deleteTaskMutation = useDeleteTaskMutation()
-const restoreTaskMutation = useRestoreTaskMutation()
 const favoriteTask = useFavoriteTaskMutation()
 const duplicateTask = useDuplicateTaskMutation()
 const markTaskRead = useMarkTaskReadMutation()
 const subscriptionMutation = useSetTaskSubscriptionMutation()
 const taskMutating = computed(() => [
 	updateTask,
-	deleteTaskMutation,
 	favoriteTask,
 	duplicateTask,
 	markTaskRead,
@@ -786,19 +847,14 @@ const attachmentsRef = ref<InstanceType<typeof Attachments> | null>(null)
 
 const taskViewContainer = ref<HTMLElement | null>(null)
 useFocusAfterRemoval(() => hasTrashNotice.value, () => taskViewContainer.value)
-const scrollContainer = ref<HTMLElement | null>(null)
+// The parchment scrolls inside the frame, like quest text in the game.
+const questText = useTemplateRef<InstanceType<typeof WowScrollArea>>('questText')
+// The More menu's React entry opens this row's emote picker; the row shows only given reactions.
+const taskReactions = useTemplateRef<InstanceType<typeof Reactions>>('taskReactions')
+const scrollContainer = computed(() => questText.value?.viewport ?? null)
 const contentBottomMarker = ref<HTMLElement | null>(null)
 const bottomMarkerVisible = ref(true)
 const isScrollable = ref(false)
-
-function resolveScrollContainer() {
-	// Null after unmount; deferred callers must not fall back to `document` then.
-	if (!taskViewContainer.value) {
-		return
-	}
-
-	scrollContainer.value = getScrollParent(taskViewContainer.value)
-}
 
 function updateScrollable() {
 	const scroller = scrollContainer.value
@@ -836,7 +892,6 @@ useIntersectionObserver(
 
 const debouncedMutationHandler = useDebounceFn(async () => {
 	await nextTick()
-	resolveScrollContainer()
 	updateScrollable()
 }, 100)
 
@@ -849,13 +904,10 @@ onBeforeUnmount(() => debouncedMutationHandler.cancel())
 
 const {height: scrollContainerHeight} = useElementSize(scrollContainer)
 
-const sidebar = ref<HTMLElement | null>(null)
-const {height: sidebarHeight} = useElementSize(sidebar, undefined, {box: 'border-box'})
 watch(scrollContainerHeight, () => updateScrollable())
 
 onMounted(async () => {
 	await nextTick()
-	resolveScrollContainer()
 	updateScrollable()
 })
 
@@ -867,11 +919,15 @@ type FieldType =
 	| 'attachments'
 	| 'color'
 	| 'dueDate'
+	| 'endDate'
 	| 'labels'
 	| 'moveProject'
+	| 'percentDone'
 	| 'priority'
 	| 'relatedTasks'
 	| 'reminders'
+	| 'repeat'
+	| 'startDate'
 	| 'timeTracking'
 
 type SectionType = 'attachments' | 'moveProject' | 'relatedTasks' | 'timeTracking'
@@ -881,6 +937,21 @@ const activeSections: Record<SectionType, boolean> = reactive({
 	moveProject: false,
 	relatedTasks: false,
 	timeTracking: false,
+})
+
+// The attributes a quest only shows once it has them. The More menu adds one, and it then
+// stays in view until another quest is opened. Progress is optional only on a quest with
+// objectives, which already count its progress.
+const OPTIONAL_PROPERTIES = ['percentDone', 'startDate', 'endDate', 'reminders', 'repeat', 'color'] as const
+type OptionalProperty = typeof OPTIONAL_PROPERTIES[number]
+
+const revealedProperties: Record<OptionalProperty, boolean> = reactive({
+	percentDone: false,
+	startDate: false,
+	endDate: false,
+	reminders: false,
+	repeat: false,
+	color: false,
 })
 
 // Only reveals sections: a save must not hide one the user just opened.
@@ -893,6 +964,9 @@ function revealSectionsWithData() {
 function resetSections() {
 	for (const section of Object.keys(activeSections) as SectionType[]) {
 		activeSections[section] = false
+	}
+	for (const property of OPTIONAL_PROPERTIES) {
+		revealedProperties[property] = false
 	}
 	repeatEditorOpen.value = false
 	revealSectionsWithData()
@@ -912,6 +986,16 @@ const isSet = computed(() => ({
 	color: Boolean(color.value),
 }))
 const hasAnyProperty = computed(() => Object.values(isSet.value).some(Boolean))
+const hasObjectives = computed(() => getChecklistStatistics(task.value.description ?? '').total > 0)
+const shownProperties = computed(() => ({
+	percentDone: isSet.value.percentDone || revealedProperties.percentDone || !hasObjectives.value,
+	startDate: isSet.value.startDate || revealedProperties.startDate,
+	endDate: isSet.value.endDate || revealedProperties.endDate,
+	reminders: isSet.value.reminders || revealedProperties.reminders,
+	repeat: isSet.value.repeatAfter || revealedProperties.repeat,
+	color: isSet.value.color || revealedProperties.color,
+}))
+const addableProperties = computed(() => OPTIONAL_PROPERTIES.filter(property => !shownProperties.value[property]))
 
 const favoriteLabel = computed(() => task.value.is_favorite
 	? t('task.detail.actions.unfavorite')
@@ -949,7 +1033,6 @@ watch(taskQuery.task, async (loaded, previous) => {
 	if (lastProject.value) baseStore.setCurrentProjectIfNotSet(lastProject.value)
 	await nextTick()
 	if (loaded.id !== previous?.id) scrollToHeading()
-	resolveScrollContainer()
 	updateScrollable()
 	visible.value = true
 }, {immediate: true})
@@ -970,15 +1053,23 @@ const activeFieldElements: { [id in FieldType]: HTMLElement | null } = reactive(
 	attachments: null,
 	color: null,
 	dueDate: null,
+	endDate: null,
 	labels: null,
 	moveProject: null,
+	percentDone: null,
 	priority: null,
 	relatedTasks: null,
 	reminders: null,
+	repeat: null,
+	startDate: null,
 	timeTracking: null,
 })
 
-const dueDatePicker = useTemplateRef<InstanceType<typeof Datepicker>>('dueDatePicker')
+const datepickers = {
+	dueDate: useTemplateRef<InstanceType<typeof Datepicker>>('dueDatePicker'),
+	startDate: useTemplateRef<InstanceType<typeof Datepicker>>('startDatePicker'),
+	endDate: useTemplateRef<InstanceType<typeof Datepicker>>('endDatePicker'),
+}
 
 function setFieldRef(name: FieldType, e: Element | ComponentPublicInstance | null) {
 	const element = e instanceof Element ? e : e?.$el
@@ -991,8 +1082,14 @@ function setFieldActive(fieldName: FieldType) {
 	if (fieldName in activeSections) {
 		activeSections[fieldName as SectionType] = true
 	}
+	if (fieldName in revealedProperties) {
+		revealedProperties[fieldName as OptionalProperty] = true
+	}
+	if (fieldName === 'repeat') {
+		repeatEditorOpen.value = true
+	}
 	nextTick(() => {
-		const datepicker = fieldName === 'dueDate' ? dueDatePicker.value : null
+		const datepicker = fieldName in datepickers ? datepickers[fieldName as keyof typeof datepickers].value : null
 		const el: HTMLElement | null = datepicker?.$el ?? activeFieldElements[fieldName]
 
 		if (!el) {
@@ -1021,7 +1118,7 @@ const fieldShortcuts = ([
 	[SHORTCUTS.taskDetail.attachments, () => openAttachments()],
 	[SHORTCUTS.taskDetail.relatedTasks, () => setRelatedTasksActive()],
 	[SHORTCUTS.taskDetail.moveProject, () => setFieldActive('moveProject')],
-	[SHORTCUTS.taskDetail.delete, () => deleteTask()],
+	[SHORTCUTS.taskDetail.delete, () => { abandoning.value = true }],
 ] as const).map(([key, run]) => [parseKey(key), run] as const)
 
 function handleFieldShortcut(event: KeyboardEvent) {
@@ -1054,6 +1151,7 @@ function openAttachments() {
 async function saveTask(
 	currentTask: ITask | null = null,
 	undoCallback?: () => void,
+	successMessage = t('task.detail.updateSuccess'),
 ) {
 	if (currentTask === null) {
 		currentTask = klona(task.value)
@@ -1062,6 +1160,9 @@ async function saveTask(
 	if (!canWrite.value) {
 		return
 	}
+
+	// Called from the field handlers; Complete and Reopen play their own sound first, which wins.
+	playSound('quest-update')
 
 	currentTask.hex_color = taskColor.value
 
@@ -1085,7 +1186,7 @@ async function saveTask(
 			callback: undoCallback,
 		}]
 	}
-	success({message: t('task.detail.updateSuccess')}, actions)
+	success({message: successMessage}, actions)
 }
 
 useTaskDetailShortcuts({
@@ -1095,8 +1196,11 @@ useTaskDetailShortcuts({
 	onDoneAndBack: markDoneAndGoBack,
 })
 
-async function deleteTask() {
-	const id = task.value.id!
+const abandoning = ref(false)
+
+// The abandon popup deleted the quest; go back to the zone it was in.
+async function leaveAbandonedQuest() {
+	abandoning.value = false
 	const projectId = task.value.project_id
 	let viewId: number | undefined
 	try {
@@ -1104,9 +1208,8 @@ async function deleteTask() {
 		const view = destinationProject.views.find(view => view.id === getProjectViewId(projectId))
 			?? getDefaultProjectView(destinationProject.views, authStore.settings.frontend_settings.default_view)
 		viewId = view?.id
-		await deleteTaskMutation.mutateAsync(id)
 	} catch {
-		return
+		// Without the zone's views the zone itself still routes to its default view.
 	}
 	await router.push(viewId
 		? {
@@ -1120,26 +1223,20 @@ async function deleteTask() {
 			name: 'project.index',
 			params: {projectId},
 		})
-	success({message: t('task.detail.deleteSuccess')}, [{
-		title: t('task.undo'),
-		callback: () => restoreTaskMutation.mutate(id),
-	}], {takeFocus: true})
 }
 
 async function toggleTaskDone() {
-	const newTask = {
-		...task.value,
-		done: !task.value.done,
-	}
-
-	if (newTask.done) {
-		playPopSound()
-	}
+	const done = !task.value.done
+	playSound(done ? 'quest-complete' : 'quest-update')
 
 	await saveTask(
-		newTask,
+		{...task.value, done},
 		toggleTaskDone,
+		t(done ? 'task.doneSuccess' : 'task.undoneSuccess'),
 	)
+	// Completing or reopening moves the quest to another stage, and the write response
+	// carries no stages, so the stage in the breadcrumb comes from a fresh read.
+	await taskQuery.refetch()
 }
 
 async function markDoneAndGoBack() {
@@ -1157,12 +1254,9 @@ async function markDoneAndGoBack() {
 	goBack()
 }
 
+// Closes the quest page back to the window it was opened over, or into its zone when entered directly.
 function goBack() {
-	if (lastProject.value) {
-		router.back()
-		return
-	}
-	router.push(projectRoute.value)
+	closeWindow(router, projectRoute.value)
 }
 
 async function changeProject(project: ProjectResponse | null) {
@@ -1238,10 +1332,17 @@ function setRelatedTasksActive() {
 </script>
 
 <style lang="scss" scoped>
+// The Classic quest frame, two pages wide: the quest text on parchment and its details on
+// the dark list page. Wide enough, the pages share the stitched quest log art (684x442 art
+// pixels, stretched from its plain middle); narrower, they stack as separate frames.
 .task-view-container {
-	// simulate sass lighten($primary, 30) by increasing lightness 30% to 73%
-	--primary-light: hsla(var(--primary-h), var(--primary-s), 73%, var(--primary-a));
 	padding-block-end: 0;
+
+	// The window itself takes focus only from script (tabindex -1), such as when a dialog over it closes,
+	// so it draws no focus ring around the whole frame; its controls keep theirs.
+	&:focus-visible {
+		box-shadow: none;
+	}
 
 	@media screen and (min-width: $desktop) {
 		padding-block-end: 1rem;
@@ -1249,49 +1350,359 @@ function setRelatedTasksActive() {
 }
 
 .task-view {
-	padding-block-start: 1rem;
-	padding-inline: .5rem;
-	background-color: var(--site-background);
+	container: task-view / inline-size;
+	padding: .5rem;
 
 	@media screen and (min-width: $desktop) {
 		padding: 1rem;
 	}
 }
 
-.is-modal .task-view {
-	border-radius: $radius;
-	padding: 1rem;
-	color: var(--text);
-	background-color: var(--site-background) !important;
-
-	@media screen and (width <= calc(#{$desktop} + 1px)) {
-		border-radius: 0;
-	}
-}
-
-.task-view * {
-	transition: opacity 50ms ease;
-}
-
 .is-loading .task-view * {
 	opacity: 0;
 }
 
-.subtitle {
-	color: var(--grey-500);
-	margin-block-end: 1rem;
+.quest-frame {
+	position: relative;
+	isolation: isolate;
+	display: grid;
+	gap: 1rem;
+	max-inline-size: 34rem;
+	margin-inline: auto;
+	font-family: $wow-font;
+	text-align: start;
+}
 
-	a {
-		color: var(--grey-800);
+.quest-frame__page {
+	position: relative;
+	display: grid;
+	grid-template-rows: wow-px(20) wow-px(37) minmax(0, 1fr) auto;
+	grid-template-columns: minmax(0, 1fr);
+	min-inline-size: 0;
+	padding-block: wow-px(13) wow-px(8);
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		border-style: solid;
+		border-color: transparent;
+
+		@at-root .no-wow-assets & {
+			border: 2px solid var(--wow-metal);
+			background: var(--wow-surface);
+		}
 	}
 }
 
-h2 .button {
-	vertical-align: middle;
+.quest-frame__text-page {
+	block-size: calc(100dvh - 6.5rem);
+	min-block-size: 26rem;
+
+	&::before {
+		border-width: wow-px(80) wow-px(46) wow-px(44) wow-px(70);
+		border-image: url('#{$wow-textures}/frames/parchment.png') 80 46 44 70 fill stretch;
+	}
 }
 
-.icon.is-grey {
-	color: var(--grey-400);
+.quest-frame__details-page {
+	container: task-sidebar / inline-size;
+
+	&::before {
+		border-width: wow-px(74) wow-px(32) wow-px(32) wow-px(70);
+		border-image: url('#{$wow-textures}/frames/panel.png') 74 32 32 70 fill stretch;
+	}
+}
+
+// stylelint-disable csstools/use-logical -- the frame art is not mirrored for right-to-left pages
+.quest-frame__portrait {
+	position: absolute;
+	z-index: -2;
+	inset-block-start: wow-px(5);
+	left: wow-px(7);
+	inline-size: wow-px(60);
+	block-size: wow-px(60);
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+.quest-frame__title {
+	@include wow-text-gold;
+	grid-row: 1;
+	margin: 0 wow-px(34) 0 wow-px(72);
+	font-size: var(--wow-font-size);
+	line-height: wow-px(20);
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+.quest-frame__close {
+	position: absolute;
+	inset-block-start: wow-px(12);
+	right: wow-px(6);
+	inline-size: wow-px(22);
+	block-size: wow-px(21);
+	background: url('#{$wow-textures}/ui/close-up.png') center / 100% 100% no-repeat;
+
+	&:active {
+		background-image: url('#{$wow-textures}/ui/close-down.png');
+	}
+}
+
+.quest-frame__band {
+	grid-row: 2;
+	display: flex;
+	align-items: center;
+	gap: wow-px(10);
+	min-inline-size: 0;
+	margin: 0 wow-px(12) 0 wow-px(76);
+
+	.back-button {
+		display: none;
+		flex: 0 0 auto;
+	}
+}
+
+.subtitle {
+	@include wow-text-highlight;
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	margin: 0;
+	font-size: var(--wow-font-size);
+	line-height: 1.15;
+	overflow-wrap: anywhere;
+
+	a {
+		color: var(--wow-gold);
+
+		&:hover {
+			color: var(--wow-white);
+		}
+	}
+
+	.breadcrumb-separator {
+		color: var(--wow-header);
+	}
+}
+
+.quest-frame__text {
+	--bar-width: #{wow-px(17)};
+	--knob-size: #{wow-px(16)};
+	--bar-gap: #{wow-px(9)};
+
+	grid-row: 3;
+	min-block-size: 0;
+	margin: wow-px(10) wow-px(8) wow-px(4) wow-px(20);
+	font-size: var(--wow-font-size);
+
+	:deep(.wow-scroll__viewport) {
+		padding: wow-px(4) wow-px(16) wow-px(12) wow-px(10);
+	}
+}
+
+.quest-frame__details {
+	--bar-width: #{wow-px(17)};
+	--knob-size: #{wow-px(16)};
+	--bar-gap: #{wow-px(8)};
+
+	grid-row: 3;
+	min-block-size: 0;
+	margin: wow-px(8) wow-px(8) wow-px(6) wow-px(22);
+}
+
+.quest-frame__actions {
+	grid-row: 4;
+	display: flex;
+	align-items: center;
+	gap: wow-px(4);
+	min-block-size: wow-px(25);
+	margin: wow-px(4) wow-px(14) 0 wow-px(16);
+
+	// Stacked, the parchment frame has a button slot at each end: Complete left, Close right.
+	&.is-text {
+		justify-content: space-between;
+	}
+
+	.leave-button {
+		margin-inline-start: auto;
+	}
+
+	:deep(.button) {
+		flex: 1 1 0;
+		min-inline-size: 0;
+		min-block-size: wow-px(22);
+		padding-inline: wow-px(4);
+		white-space: nowrap;
+	}
+
+	.task-actions-menu {
+		flex: 1 1 0;
+		min-inline-size: 0;
+		display: flex;
+	}
+
+	&.is-text :deep(.button) {
+		flex: 0 0 auto;
+		min-inline-size: wow-px(100);
+	}
+}
+
+@container task-view (min-width: 54rem) {
+	.quest-frame {
+		display: block;
+		max-inline-size: none;
+		block-size: calc(100dvh - 7.5rem);
+		min-block-size: 28rem;
+	}
+
+	.quest-frame__page {
+		position: static;
+		display: block;
+		padding: 0;
+
+		&::before {
+			inset-inline: auto;
+		}
+	}
+
+	.quest-frame__details-page::before {
+		left: 0;
+		inline-size: wow-px(347);
+		border-width: wow-px(76) wow-px(30) wow-px(34) wow-px(70);
+		border-image: url('#{$wow-textures}/frames/questlog-list.png') 76 30 34 70 fill stretch;
+	}
+
+	.quest-frame__text-page {
+		block-size: auto;
+		min-block-size: 0;
+
+		&::before {
+			left: wow-px(347);
+			right: 0;
+			border-width: wow-px(80) wow-px(90) wow-px(42) wow-px(8);
+			border-image: url('#{$wow-textures}/frames/questlog-detail.png') 80 90 42 8 fill stretch;
+		}
+	}
+
+	// Side by side the two pages share one frame, so the details page has no title bar
+	// of its own and the text page keeps only its corner close box.
+	.quest-frame__details-page .quest-frame__portrait,
+	.quest-frame__details-page .quest-frame__title,
+	.quest-frame__details-page .quest-frame__close,
+	.leave-button {
+		display: none;
+	}
+
+	.quest-frame__title {
+		position: absolute;
+		inset-block-start: wow-px(14);
+		left: wow-px(72);
+		right: wow-px(32);
+		margin: 0;
+	}
+
+	.quest-frame__band {
+		position: absolute;
+		inset-block-start: wow-px(37);
+		left: wow-px(76);
+		right: wow-px(36);
+		block-size: wow-px(34);
+		margin: 0;
+
+		.back-button {
+			display: inline-flex;
+		}
+	}
+
+	.quest-frame__details {
+		position: absolute;
+		inset-block: wow-px(77) wow-px(36);
+		left: wow-px(20);
+		inline-size: wow-px(324);
+		margin: 0;
+
+		:deep(.wow-scroll__viewport) {
+			padding: wow-px(4) wow-px(2) wow-px(8) wow-px(6);
+		}
+	}
+
+	.quest-frame__text {
+		--bar-gap: #{wow-px(10)};
+
+		position: absolute;
+		inset-block: wow-px(79) wow-px(38);
+		left: wow-px(349);
+		right: wow-px(9);
+		margin: 0;
+
+		:deep(.wow-scroll__viewport) {
+			padding: wow-px(8) wow-px(16) wow-px(12) wow-px(12);
+		}
+	}
+
+	.quest-frame__actions {
+		position: absolute;
+		inset-block-end: wow-px(8);
+		left: wow-px(19);
+		gap: wow-px(2);
+		margin: 0;
+		min-block-size: 0;
+
+		:deep(.button) {
+			flex: 0 0 auto;
+			inline-size: wow-px(95);
+		}
+
+		> :deep(.button:first-child) {
+			inline-size: wow-px(107);
+		}
+
+		.task-actions-menu {
+			flex: 0 0 auto;
+		}
+
+		&.is-text {
+			left: auto;
+			right: wow-px(11);
+
+			:deep(.button) {
+				inline-size: wow-px(78);
+				min-inline-size: 0;
+			}
+		}
+	}
+}
+// stylelint-enable csstools/use-logical
+
+.is-modal .quest-frame__text-page {
+	block-size: calc(100dvh - 3rem);
+}
+
+@container task-view (min-width: 54rem) {
+	.is-modal .quest-frame {
+		block-size: calc(100dvh - 5rem);
+	}
+
+	.is-modal .quest-frame__text-page {
+		block-size: auto;
+	}
+}
+
+.task-header {
+	min-inline-size: 0;
+	margin-block-end: .75rem;
+}
+
+.checklist-summary {
+	padding-inline-start: 0;
+}
+
+// Classic headings carry no icons.
+.icon.is-grey,
+.quest-frame__text :deep(.task-section-title .icon.is-grey) {
+	display: none;
 }
 
 .details {
@@ -1299,112 +1710,15 @@ h2 .button {
 	margin-block-end: 0;
 }
 
-:deep(.details),
-:deep(.heading) {
-	.input:not(.has-defaults),
-	.textarea,
-	.select:not(.has-defaults) select {
-		cursor: pointer;
-		transition: all $transition-duration;
-
-		&::placeholder {
-			color: var(--text-light);
-			opacity: 1;
-			font-style: italic;
-		}
-
-		&:not(:disabled) {
-			&:hover,
-			&:active,
-			&:focus {
-				background: var(--scheme-main);
-				border-color: var(--border);
-				cursor: text;
-			}
-
-			&:hover,
-			&:active {
-				cursor: text;
-				border-color: var(--link)
-			}
-		}
-	}
-
-	.select:not(.has-defaults):after {
-		opacity: 0;
-	}
-
-	.select:not(.has-defaults):hover:after {
-		opacity: 1;
-	}
-}
-
 .attachments {
 	margin-block-end: 0;
 }
 
-.is-modal .task-sidebar {
-	--sidebar-top: 1rem;
-}
-
-// keep the toolbar clear of the modal's fixed close button
-.is-modal .sidebar-toolbar {
-	@media screen and (min-width: $tablet) and (max-width: $desktop) {
-		padding-inline-end: 3.5rem;
-	}
-}
-
-.checklist-summary {
-	padding-inline-start: .25rem;
-}
-
-.task-columns {
-	display: grid;
-	grid-template-areas: "back" "header" "sidebar" "content";
-
-	@media screen and (min-width: $tablet) {
-		// Same widths as Bulma's is-two-thirds / is-one-third columns.
-		grid-template-columns: calc(200% / 3 - .5rem) minmax(0, 1fr);
-		grid-template-rows: auto auto 1fr;
-		grid-template-areas: "back ." "header sidebar" "content sidebar";
-		column-gap: 1.5rem;
-	}
-}
-
-.back-button {
-	grid-area: back;
-	justify-self: start;
-}
-
-.task-header {
-	grid-area: header;
-	min-inline-size: 0;
-}
-
 .detail-content {
-	grid-area: content;
 	min-inline-size: 0;
-
-	padding-block-start: .75rem;
 }
 
 .task-sidebar {
-	grid-area: sidebar;
-	container: task-sidebar / inline-size;
-
-	--sidebar-top: #{$navbar-height + 1.5rem};
-
-	// A sidebar taller than the viewport gets a negative offset, so it sticks once its bottom is in view.
-	@media screen and (min-width: $tablet) {
-		position: sticky;
-		inset-block-start: min(var(--sidebar-top), calc(100dvh - var(--sidebar-height, 0px) - 1rem));
-		align-self: flex-start;
-	}
-
-	@media screen and (max-width: $tablet), print {
-		padding-block: .75rem;
-	}
-
 	@media print {
 		.property:not(.is-set),
 		.chevron,
@@ -1418,81 +1732,26 @@ h2 .button {
 	}
 }
 
-.sidebar-toolbar {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: stretch;
-	gap: .375rem;
-	margin-block-end: .75rem;
-
-	// centers the buttons on the title's first line
-	@media screen and (min-width: $tablet) {
-		min-block-size: $task-title-height;
-		align-content: center;
-	}
-
-	.button--mark-done {
-		flex: 1 1 10rem;
-		line-height: 1.25;
-		padding-block: .25rem;
-		text-transform: none;
-		justify-content: flex-start;
-		text-align: start;
-		background-color: transparent;
-		box-shadow: none;
-
-		// bright brand green with fixed dark text passes contrast in both themes
-		&.is-pending {
-			background-color: var(--success);
-			color: hsl(215, 27.9%, 16.9%);
-
-			&:hover,
-			&:focus {
-				filter: brightness(1.05);
-			}
-		}
-	}
-}
-
-.toolbar-icon-button {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	inline-size: 2.5rem;
-	min-block-size: $button-height;
-	border-radius: $radius;
-	border: 1px solid var(--grey-300);
-	color: var(--grey-600);
-	background: var(--scheme-main);
-	transition: color $transition, background-color $transition, border-color $transition, transform 100ms ease;
-
-	&:hover,
-	&:focus-visible {
-		color: var(--text);
-		border-color: var(--grey-400);
-	}
-
-	&:active {
-		transform: scale(.95);
-	}
-
-	&.is-favorite {
-		color: var(--warning);
-		border-color: color-mix(in srgb, var(--warning) 40%, transparent);
-		background: color-mix(in srgb, var(--warning) 10%, var(--scheme-main));
-	}
-}
-
+// The quest's attributes are the item buttons of a reward list, two to a row where the
+// page is wide enough. The party and the tags can run long, so they take a whole row.
 .property-list {
-	margin: 0;
-	border-block-start: 1px solid var(--grey-200);
-	font-size: .9375rem;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+	gap: wow-px(5) wow-px(6);
+	margin: 0 0 wow-px(8);
+	font-size: var(--wow-font-size);
+}
+
+.property-assignees,
+.property-labels,
+.property-reminders,
+.property-repeat.is-expanded {
+	grid-column: 1 / -1;
 }
 
 .property-empty,
 .property:not(.is-set) > :deep(dd select) {
-	color: var(--grey-600);
-	font-style: italic;
+	color: var(--wow-header);
 }
 
 .property-value-button {
@@ -1500,34 +1759,20 @@ h2 .button {
 	align-items: center;
 	gap: .375rem;
 	flex: 1;
-	min-block-size: 2rem;
-	border-radius: $radius;
+	min-block-size: 1.5rem;
 	text-align: start;
 	color: var(--text);
-	transition: background-color $transition;
-
-	.chevron {
-		inline-size: .625rem;
-		color: var(--grey-400);
-		transition: transform 200ms ease;
-	}
 
 	&:not(:disabled):hover {
-		background: var(--scheme-main);
-	}
-
-	.is-expanded & .chevron {
-		transform: rotate(180deg);
+		color: var(--wow-gold);
 	}
 }
 
 .property-editor {
-	grid-column: 1 / -1;
-	padding: .25rem 0 .25rem .5rem;
-	border-inline-start: 2px solid var(--grey-200);
-	margin-block-start: .25rem;
+	grid-column: 2;
+	padding: .25rem wow-px(8) .5rem;
 
-	// Bulma addons don't shrink, which pushes the unit select out of the narrow sidebar.
+	// Bulma addons don't shrink, which pushes the unit select out of the narrow slot.
 	:deep(.field.has-addons) {
 		min-inline-size: 0;
 
@@ -1547,7 +1792,6 @@ h2 .button {
 			flex: 1 1 5rem;
 			min-inline-size: 5rem;
 			inline-size: auto;
-			text-overflow: ellipsis;
 		}
 
 		:deep(.tag) {
@@ -1555,9 +1799,13 @@ h2 .button {
 
 			> span {
 				min-inline-size: 0;
-				overflow: hidden;
-				text-overflow: ellipsis;
+				overflow-wrap: anywhere;
 			}
+		}
+
+		:deep(.input-wrapper) {
+			min-block-size: 1.5rem;
+			padding-block: 0;
 		}
 
 		:deep(.input-wrapper:not(:focus-within)) {
@@ -1584,19 +1832,17 @@ h2 .button {
 
 		:deep(.show) {
 			color: var(--text);
-			transition: background-color $transition;
-			border-radius: $radius;
 			display: block;
 			inline-size: 100%;
-			min-block-size: 2rem;
+			min-block-size: 1.5rem;
 			text-align: start;
 
 			i {
-				color: var(--grey-600);
+				color: var(--wow-header);
 			}
 
 			&:hover:not(:disabled) {
-				background: var(--scheme-main);
+				color: var(--wow-gold);
 			}
 		}
 	}
@@ -1606,11 +1852,10 @@ h2 .button {
 	.reminders :deep(.simple-button:not(.option-button)),
 	.property-value-button {
 		border: 1px solid transparent;
-		padding: calc(.25rem - 1px) calc(.5rem - 1px);
+		padding: 0 calc(.25rem - 1px);
 
 		&:not(:disabled):focus-visible {
 			border-color: var(--primary);
-			background: var(--scheme-main);
 		}
 	}
 
@@ -1624,8 +1869,7 @@ h2 .button {
 
 	.color-picker-container {
 		justify-content: flex-start;
-		min-block-size: 2rem;
-		margin-block: .1rem;
+		min-block-size: 1.5rem;
 		padding-inline-start: .5rem;
 
 		:deep(.picker:has(:focus-visible)) {
@@ -1635,149 +1879,97 @@ h2 .button {
 	}
 
 	.color-bubble {
-		inline-size: 1.25rem;
-		block-size: 1.25rem;
-		margin: calc(.375rem + .1rem) .5rem;
+		inline-size: 1.1rem;
+		block-size: 1.1rem;
+		margin: .2rem .5rem;
 	}
 }
 
 .property-assignees > dd {
-	// 1px border + .25rem padding + 1.375rem avatar = the other rows' 2rem controls.
 	.edit-assignees {
 		:deep(.input-wrapper) {
-			gap: .25rem;
-			margin-block: .1rem;
-			padding: .25rem .5rem;
+			gap: .25rem .6rem;
+			padding: 0 .5rem;
 		}
 
 		:deep(input) {
-			block-size: 1.375rem;
 			padding: 0;
 		}
 	}
 
-	// The placeholder alone keeps the other rows' text inset.
-	.edit-assignees.has-assignees :deep(.input-wrapper) {
-		padding-inline-start: .25rem;
-	}
-
 	// Read-only list, without the Multiselect wrapper.
 	> .assignees-list {
-		min-block-size: 2rem;
-		margin-block: .1rem;
-		// The editable field's border + padding.
-		padding-inline: calc(.25rem + 1px);
-		align-items: center;
+		min-block-size: 1.5rem;
+		padding-inline: calc(.5rem + 1px);
 	}
 }
 
-.property-assignees > :deep(dd .assignees-list) {
-	flex-wrap: wrap;
-	gap: .25rem;
-	transition: margin-inline-start $transition;
+// A select's value reads as plain text, so the dropdown's arrow and its room go.
+// The dd belongs to the row component, hence :deep from the row's root.
+.property :deep(dd .select) {
+	inline-size: 100%;
 
-	// Otherwise the wrapper's gap still pushes the input away.
-	&:empty {
+	&::after {
 		display: none;
 	}
 
-	.assignee {
-		// The task view's `*` opacity transition overrides AssigneeList's.
-		transition: margin-inline-start $transition;
-
-		&:not(:first-child) {
-			margin-inline-start: 0;
-		}
-	}
-
-	.avatar-wrapper {
-		margin-inline-end: 0;
-	}
-
-	.avatar {
-		inline-size: 1.375rem;
-		block-size: 1.375rem;
-	}
-
-	.remove-assignee {
-		inset-block-start: -.25rem;
-		inset-inline: auto -.25rem;
-		inline-size: .75rem;
-		block-size: .75rem;
-		padding: 0;
-		font-size: .5rem;
-		box-shadow: var(--shadow-sm);
-	}
-
-	.user {
-		margin: 0;
-	}
-
-	.username {
-		display: none;
+	select {
+		inline-size: 100%;
+		block-size: 1.5rem;
+		min-block-size: 0;
+		padding-block: 0;
+		padding-inline: .25rem;
+		line-height: 1.5rem;
+		white-space: nowrap;
 	}
 }
 
-@media (hover: hover) {
-	// The list's margin offsets the avatars', so a wrapped line doesn't start outside the field.
-	.property-assignees:not(:hover, :focus-within) > :deep(dd .assignees-list) {
-		margin-inline-start: calc(.4375rem + .25rem);
+// At rest a value reads as plain white text on its name plate; the edit box and its
+// prompt appear on hover and focus.
+.property > dd .multiselect :deep(.input-wrapper:not(:focus-within, :hover)),
+.property > :deep(dd .select select:not(:focus, :hover)) {
+	border-image-source: none;
+	background: transparent;
+}
 
-		.assignee {
-			margin-inline-start: calc(-.4375rem - .25rem);
-		}
+// A set party or tag list keeps its (empty) search box on the same line until it is used.
+.property.is-set > dd .multiselect :deep(.input-wrapper:not(:focus-within) input) {
+	flex-basis: 1rem;
+	min-inline-size: 1rem;
+	// The shadow would still print a transparent placeholder.
+	text-shadow: none;
+
+	&::placeholder {
+		color: transparent;
 	}
 }
 
+// The quest's emotes sit between its attributes and the chat.
+.quest-frame__details .reactions {
+	margin-block-end: wow-px(4);
+	padding-block-end: 0;
+}
+
+// The log's first entries, in the small grey print of a chat timestamp.
 :deep(.created) {
-	margin-block-start: 1rem;
+	margin-block: .75rem 0;
 	font-size: .8125rem;
-	color: var(--grey-500);
+	line-height: 1.3;
+	color: var(--wow-gray);
 	text-align: start;
 }
 
+// The chat frame's jump-to-bottom arrow, under the parchment's scroll bar.
 .scroll-to-comments-button {
-	position: fixed;
-	// Position above the keyboard shortcuts button (which is at bottom: calc(1rem - 4px))
-	inset-block-end: calc(var(--bottom-banners-end-height, 0px) + 2.5rem);
-	inset-inline-end: .75rem;
-	z-index: 10;
-	inline-size: 2rem;
-	block-size: 2rem;
-	border-radius: 100%;
-	display: flex;
-	align-items: center;
-	justify-content: center;
+	flex: 0 0 auto;
+	inline-size: var(--bar-width);
+	block-size: var(--bar-width);
+	margin-block-start: wow-px(2);
 	padding: 0;
-	background-color: var(--site-background);
-	border: 1px solid var(--grey-300);
-	color: var(--grey-500);
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-	transition: all $transition;
+	background: url('#{$wow-textures}/chatframe/ui-chaticon-scrollend-up.png') center / 100% 100% no-repeat;
 
-	&:hover {
-		background-color: var(--grey-100);
-		color: var(--grey-700);
-	}
-
-	@media screen and (max-width: $tablet) {
-		// Hide on mobile since keyboard shortcuts button is also hidden
-		display: none;
-	}
-}
-</style>
-
-<style lang="scss">
-// global style to override position when the modal task detail is active
-.modal-content .scroll-to-comments-button {
-	inset-block-end: .75rem;
-	inset-inline-end: 1rem;
-}
-
-// the task card spans the full width here, so the modal's white close button sits on it instead of the scrim
-@media screen and (min-width: $tablet) and (max-width: $desktop) {
-	.modal-dialog:has(.task-view-container.is-modal) .modal-container > .close {
-		color: var(--text);
+	&:active {
+		background-image: url('#{$wow-textures}/chatframe/ui-chaticon-scrollend-down.png');
 	}
 }
 </style>

@@ -10,11 +10,11 @@ import type {Subscription as SubscriptionModel} from '@/client/generated'
 import en from '@/i18n/lang/en.json'
 
 // vue-i18n compiles `en` in place, so expected text can't be read back from it.
-const SUBSCRIBED_THROUGH_PROJECT = 'You are subscribed to this task through its project. Unsubscribing here only stops notifications for this task.'
-const SUBSCRIBED_TASK = 'You are currently subscribed to this task and will receive notifications for changes.'
-const NOT_SUBSCRIBED_TASK = 'You are not subscribed to this task and won\'t receive notifications for changes.'
-const SUBSCRIBED_THROUGH_PARENT_PROJECT = 'You are subscribed to this project through a parent project. Unsubscribing here stops notifications for this project and everything in it.'
-const SUBSCRIBED_PROJECT = 'You are currently subscribed to this project and will receive notifications for changes.'
+const SUBSCRIBED_THROUGH_PROJECT = 'You watch this quest through its zone. Stopping here only silences this quest.'
+const SUBSCRIBED_TASK = 'You watch this quest and get mail when it changes.'
+const NOT_SUBSCRIBED_TASK = 'Watch this quest to get mail when it changes.'
+const SUBSCRIBED_THROUGH_PARENT_PROJECT = 'You watch this zone through a parent zone. Stopping here silences this zone and everything in it.'
+const SUBSCRIBED_PROJECT = 'You watch this zone and get mail when anything in it changes.'
 
 const i18n = createI18n({
 	legacy: false,

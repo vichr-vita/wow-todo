@@ -1,37 +1,24 @@
+<!-- The "(Complete)" note after a completed quest's title, as the quest log prints it. -->
 <template>
-	<div
+	<span
 		v-if="isDone"
 		class="is-done"
-		:class="{ 'is-done--small': variant === 'small' }"
-	>
-		{{ $t('task.attributes.done') }}
-	</div>
+	>({{ $t('task.attributes.done') }})</span>
 </template>
 
 <script lang="ts" setup>
 withDefaults(defineProps<{
 	isDone?: boolean
-	variant?: 'default' | 'small'
 }>(), {
 	isDone: false,
-	variant: 'default',
 })
 </script>
 
-
 <style lang="scss" scoped>
 .is-done {
-  // bright brand green with fixed dark text passes contrast in both themes
-  background: var(--success);
-  color: hsl(215, 27.9%, 16.9%);
-  padding: .5rem;
-  font-weight: bold;
-  line-height: 1;
-  border-radius: 4px;
-  text-align: center;
-}
-
-.is-done--small {
-	padding: .2rem .3rem;
+	color: var(--text-light);
+	font-family: $wow-font;
+	font-size: 1rem;
+	white-space: nowrap;
 }
 </style>

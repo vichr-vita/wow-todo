@@ -190,45 +190,46 @@ function onUpdateField(e: Event) {
 .autocomplete {
 	position: relative;
 
+	// Suggestions open as a Classic dropdown list: a tooltip box with white rows.
 	.suggestion-list {
 		position: absolute;
 
-		background: var(--white);
-		border-radius: 0 0 var(--input-radius) var(--input-radius);
-		border: 1px solid var(--primary);
-		border-block-start: none;
+		@include wow-tooltip;
+		background: rgba(10, 10, 22, .97) padding-box;
 
 		max-block-size: 50vh;
 		overflow-x: auto;
 		z-index: 100;
 		max-inline-size: 100%;
 		min-inline-size: 100%;
-		margin-block-start: -2px;
-		margin-inline: -1px;
+		margin-block-start: 0;
 
 		button {
 			background: transparent;
 
 			font-size: .9rem;
 			inline-size: 100%;
-			color: var(--grey-800);
+			@include wow-text-highlight;
 			text-align: start;
 			box-shadow: none;
 			text-transform: none;
-			font-family: $family-sans-serif;
+			font-family: $wow-font;
 			font-weight: normal;
-			padding: .5rem .75rem;
+			padding: .375rem .75rem;
 			border: none;
 			cursor: pointer;
 
-			&:focus,
 			&:hover {
-				background: var(--grey-100);
-				box-shadow: none !important;
+				// The game tints this grey texture with the row's colour; multiply does the same here.
+				background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat var(--wow-gold);
+				background-blend-mode: multiply;
 			}
 
+			&:focus,
 			&:active {
-				background: var(--grey-100);
+				outline: none;
+				background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
+				box-shadow: none !important;
 			}
 		}
 	}

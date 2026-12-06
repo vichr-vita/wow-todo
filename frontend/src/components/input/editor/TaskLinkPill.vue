@@ -112,7 +112,7 @@ function onClick(e: MouseEvent) {
 	max-inline-size: 100%;
 	padding: .05em .5em;
 	border: 1px solid var(--grey-400);
-	border-radius: 9999px;
+	border-radius: 0;
 	background: var(--grey-200);
 	color: var(--text);
 	text-decoration: none;
@@ -134,9 +134,7 @@ function onClick(e: MouseEvent) {
 	}
 
 	.task-link-pill__title {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere;
 	}
 
 	.task-link-pill__done {

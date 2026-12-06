@@ -1,6 +1,5 @@
 <template>
-	<div class="content">
-		<h1>{{ $t('migrate.titleService', {name: migrator.name}) }}</h1>
+	<Card :title="$t('migrate.titleService', {name: migrator.name})">
 		<p>{{ $t('migrate.descriptionDo') }}</p>
 
 		<template v-if="!migrationRunning && previousMigrationFinishedAt === null">
@@ -68,15 +67,13 @@
 				<div class="migration-in-progress">
 					<img
 						:alt="migrator.name"
-						:src="migrator.icon"
+						:src="MIGRATION_KIND_ICONS[migrator.kind]"
 						class="logo"
 					>
-					<div class="progress-dots">
-						<span
-							v-for="i in progressDotsCount"
-							:key="i"
-						/>
-					</div>
+					<span
+						class="progress-hourglass"
+						aria-hidden="true"
+					/>
 					<Logo class="logo" />
 				</div>
 				<p>{{ $t('migrate.inProgress') }}</p>
@@ -126,7 +123,7 @@
 				{{ $t('home.goToOverview') }}
 			</XButton>
 		</div>
-	</div>
+	</Card>
 </template>
 
 <script lang="ts">
@@ -153,8 +150,9 @@ import {computed, nextTick, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
 
-import Logo from '@/assets/logo.svg?component'
+import Logo from '@/components/home/Logo.vue'
 import Message from '@/components/misc/Message.vue'
+import Card from '@/components/misc/Card.vue'
 import MigrationCredentialsForm, {type MigrationCredentials} from './MigrationCredentialsForm.vue'
 
 import {useQuery} from '@tanstack/vue-query'
@@ -165,7 +163,7 @@ import {isRequestContextAbort} from '@/client/requestContext'
 import {formatDateLong} from '@/helpers/time/formatDate'
 import {parseDateOrNull} from '@/helpers/parseDateOrNull'
 
-import {MIGRATORS, isMigratorOfKind, type Migrator} from './migrators'
+import {MIGRATORS, MIGRATION_KIND_ICONS, isMigratorOfKind, type Migrator} from './migrators'
 import {useTitle} from '@/composables/useTitle'
 import {useMigrationStore} from '@/stores/migration'
 import {getErrorText} from '@/message'
@@ -176,13 +174,10 @@ const props = defineProps<{
 	state?: string,
 }>()
 
-const PROGRESS_DOTS_COUNT = 8
-
 const {t, te} = useI18n({useScope: 'global'})
 const route = useRoute()
 const router = useRouter()
 
-const progressDotsCount = ref(PROGRESS_DOTS_COUNT)
 const authUrl = ref('')
 const auth = useMigrationAuthMutation()
 const startMigration = useStartMigrationMutation()
@@ -328,73 +323,11 @@ function confirmMigrateAgain() {
 	max-inline-size: 100px;
 }
 
-.progress-dots {
-	block-size: 40px;
-	inline-size: 140px;
-	overflow: visible;
-
-	span {
-		transition: all 500ms ease;
-		background: var(--grey-500);
-		block-size: 10px;
-		inline-size: 10px;
-		display: inline-block;
-		border-radius: 10px;
-		animation: wave 2s ease infinite;
-		margin-inline-end: 5px;
-
-		&:nth-child(1) {
-			animation-delay: 0;
-		}
-
-		&:nth-child(2) {
-			animation-delay: 100ms;
-		}
-
-		&:nth-child(3) {
-			animation-delay: 200ms;
-		}
-
-		&:nth-child(4) {
-			animation-delay: 300ms;
-		}
-
-		&:nth-child(5) {
-			animation-delay: 400ms;
-		}
-
-		&:nth-child(6) {
-			animation-delay: 500ms;
-		}
-
-		&:nth-child(7) {
-			animation-delay: 600ms;
-		}
-
-		&:nth-child(8) {
-			animation-delay: 700ms;
-		}
-	}
-}
-
-@keyframes wave {
-	0%, 40%, 100% {
-		transform: translate(0, 0);
-		background-color: var(--primary);
-	}
-	10% {
-		transform: translate(0, -15px);
-		background-color: var(--primary-dark);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	@keyframes wave {
-		10% {
-			transform: translate(0, 0);
-			background-color: var(--primary);
-		}
-	}
+// The game shows a still hourglass while it waits, never a looping animation.
+.progress-hourglass {
+	inline-size: 2rem;
+	block-size: 2rem;
+	background: url('#{$wow-textures}/common/mini-hourglass.png') center / contain no-repeat;
 }
 
 .migration-buttons {

@@ -11,8 +11,8 @@
 				keypath="input.datemathHelp.expression"
 				scope="global"
 			>
-				<code>now</code>
-				<code>||</code>
+				<span class="datemath-key">now</span>
+				<span class="datemath-key">||</span>
 			</i18n-t>
 		</p>
 		<p>
@@ -36,43 +36,43 @@
 		</p>
 		<p>{{ $t('misc.forExample') }}</p>
 		<ul>
-			<li><code>+1d</code>: {{ $t('input.datemathHelp.add1Day') }}</li>
-			<li><code>-1d</code>: {{ $t('input.datemathHelp.minus1Day') }}</li>
-			<li><code>/d</code>: {{ $t('input.datemathHelp.roundDay') }}</li>
+			<li><span class="datemath-key">+1d</span>: {{ $t('input.datemathHelp.add1Day') }}</li>
+			<li><span class="datemath-key">-1d</span>: {{ $t('input.datemathHelp.minus1Day') }}</li>
+			<li><span class="datemath-key">/d</span>: {{ $t('input.datemathHelp.roundDay') }}</li>
 		</ul>
 		<h3>{{ $t('input.datemathHelp.supportedUnits') }}</h3>
 		<table class="table">
 			<tbody>
 				<tr>
-					<td><code>s</code></td>
+					<td><span class="datemath-key">s</span></td>
 					<td>{{ $t('input.datemathHelp.units.seconds') }}</td>
 				</tr>
 				<tr>
-					<td><code>m</code></td>
+					<td><span class="datemath-key">m</span></td>
 					<td>{{ $t('input.datemathHelp.units.minutes') }}</td>
 				</tr>
 				<tr>
-					<td><code>h</code></td>
+					<td><span class="datemath-key">h</span></td>
 					<td>{{ $t('input.datemathHelp.units.hours') }}</td>
 				</tr>
 				<tr>
-					<td><code>H</code></td>
+					<td><span class="datemath-key">H</span></td>
 					<td>{{ $t('input.datemathHelp.units.hours') }}</td>
 				</tr>
 				<tr>
-					<td><code>d</code></td>
+					<td><span class="datemath-key">d</span></td>
 					<td>{{ $t('input.datemathHelp.units.days') }}</td>
 				</tr>
 				<tr>
-					<td><code>w</code></td>
+					<td><span class="datemath-key">w</span></td>
 					<td>{{ $t('input.datemathHelp.units.weeks') }}</td>
 				</tr>
 				<tr>
-					<td><code>M</code></td>
+					<td><span class="datemath-key">M</span></td>
 					<td>{{ $t('input.datemathHelp.units.months') }}</td>
 				</tr>
 				<tr>
-					<td><code>y</code></td>
+					<td><span class="datemath-key">y</span></td>
 					<td>{{ $t('input.datemathHelp.units.years') }}</td>
 				</tr>
 			</tbody>
@@ -82,31 +82,31 @@
 		<table class="table">
 			<tbody>
 				<tr>
-					<td><code>now</code></td>
+					<td><span class="datemath-key">now</span></td>
 					<td>{{ $t('input.datemathHelp.examples.now') }}</td>
 				</tr>
 				<tr>
-					<td><code>now+24h</code></td>
+					<td><span class="datemath-key">now+24h</span></td>
 					<td>{{ $t('input.datemathHelp.examples.in24h') }}</td>
 				</tr>
 				<tr>
-					<td><code>now/d</code></td>
+					<td><span class="datemath-key">now/d</span></td>
 					<td>{{ $t('input.datemathHelp.examples.today') }}</td>
 				</tr>
 				<tr>
-					<td><code>now/w</code></td>
+					<td><span class="datemath-key">now/w</span></td>
 					<td>{{ $t('input.datemathHelp.examples.beginningOfThisWeek') }}</td>
 				</tr>
 				<tr>
-					<td><code>now/w+1w</code></td>
+					<td><span class="datemath-key">now/w+1w</span></td>
 					<td>{{ $t('input.datemathHelp.examples.endOfThisWeek') }}</td>
 				</tr>
 				<tr>
-					<td><code>now+30d</code></td>
+					<td><span class="datemath-key">now+30d</span></td>
 					<td>{{ $t('input.datemathHelp.examples.in30Days') }}</td>
 				</tr>
 				<tr>
-					<td><code>{{ exampleDate }}||+1M/d</code></td>
+					<td><span class="datemath-key">{{ exampleDate }}||+1M/d</span></td>
 					<td>
 						<i18n-t
 							keypath="input.datemathHelp.examples.datePlusMonth"
@@ -144,5 +144,10 @@ p {
 
 .base-button {
 	display: inline;
+}
+
+// What to type prints as a gold keyword, like a slash command in the game's help text.
+.datemath-key {
+	@include wow-text-gold;
 }
 </style>

@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 
-export type GanttBarDateType = 'both' | 'startOnly' | 'endOnly'
+// dueOnly: a quest with only a deadline, drawn as a marker on its due day.
+export type GanttBarDateType = 'both' | 'startOnly' | 'endOnly' | 'dueOnly'
 
 export interface GanttBarModel {
 	id: string

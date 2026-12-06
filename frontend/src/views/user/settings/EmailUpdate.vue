@@ -29,12 +29,14 @@
 				</XButton>
 			</div>
 		</Message>
+		<p>
+			{{ $t('user.settings.emailIntro') }}
+		</p>
 		<form @submit.prevent="updateEmail">
 			<FormField
 				id="newEmail"
 				v-model="emailUpdate.new_email"
 				:label="$t('user.settings.updateEmailNew')"
-				:placeholder="$t('user.auth.emailPlaceholder')"
 				type="email"
 				name="email"
 				autocomplete="email"

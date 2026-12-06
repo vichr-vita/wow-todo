@@ -1,35 +1,32 @@
+<!-- The comment thread of a quest, printed as the party's chat log on the dark page of the
+     quest frame, with the chat edit box for a new line below. On a touch screen the line's
+     actions live in a right-click style menu that a tap on the line or the speaker opens. -->
 <template>
 	<div
 		v-if="enabled"
 		ref="commentsRef"
 		class="content details comments-container"
+		:class="{'is-touch': isTouch}"
 	>
 		<h2
 			v-if="canWrite || comments.length > 0"
 			class="comments-heading task-section-title"
 			:class="{'d-print-none': comments.length === 0}"
 		>
-			<span>
-				<span class="icon is-grey">
-					<Icon :icon="['far', 'comments']" />
-				</span>
-				{{ $t('task.comment.title') }}
-			</span>
+			<span>{{ $t('task.comment.title') }}</span>
 			<BaseButton
-				v-if="comments.length > 0"
+				v-if="comments.length > 0 && !isTouch"
 				class="comment-sort-button"
 				@click="toggleSortOrder"
 			>
-				<Icon :icon="commentSortOrder === 'asc' ? 'arrow-down-short-wide' : 'arrow-up-short-wide'" />
 				{{ commentSortOrder === 'asc' ? $t('task.comment.sortOldestFirst') : $t('task.comment.sortNewestFirst') }}
 			</BaseButton>
 		</h2>
 		<div class="comments">
 			<span
 				v-if="listPending"
-				class="is-flex is-align-items-center mbs-4 mbe-4 mis-2"
+				class="comment-status"
 			>
-				<span class="loader is-inline-block mie-2" />
 				{{ $t('task.comment.loading') }}
 			</span>
 			<div
@@ -37,56 +34,68 @@
 				:id="`comment-${c.id}`"
 				:key="c.id"
 				class="media comment"
+				@click="isTouch && openCommentMenu(c.id, $event)"
 			>
-				<figure class="media-left is-hidden-mobile">
-					<UserAvatar
-						:user="c.author"
-						:size="48"
-						class="image is-avatar"
-					/>
-					<figcaption class="is-sr-only">
-						{{ $t('misc.avatarOfUser', {user: getDisplayName(c.author)}) }}
-					</figcaption>
-				</figure>
 				<div class="media-content">
 					<div class="comment-info">
-						<UserAvatar
-							:user="c.author"
-							:size="20"
-							class="image is-avatar d-print-none"
-						/>
-						<strong>{{ getDisplayName(c.author) }}</strong>
+						<Dropdown
+							v-if="isTouch"
+							:ref="el => setRef(commentMenus, c.id, el)"
+							class="comment-menu"
+							:title="getDisplayName(c.author)"
+						>
+							<template #trigger="{toggleOpen, open}">
+								<BaseButton
+									class="comment-author"
+									aria-haspopup="menu"
+									:aria-expanded="open"
+									@click.stop="toggleOpen"
+								>
+									[{{ getDisplayName(c.author) }}]:
+								</BaseButton>
+							</template>
+							<template #default="{close}">
+								<DropdownItem
+									v-for="entry in getMenuEntries(c)"
+									:key="entry.title"
+									@click="() => { close(); entry.action() }"
+								>
+									{{ entry.title }}
+								</DropdownItem>
+							</template>
+						</Dropdown>
+						<strong
+							v-else
+							class="comment-author"
+						>[{{ getDisplayName(c.author) }}]:</strong>
 						<span
 							v-tooltip="formatDateLong(c.created)"
-							class="has-text-grey"
+							class="comment-date"
 						>
 							{{ formatDisplayDate(c.created) }}
 						</span>
 						<span
 							v-if="c.created && c.updated && +new Date(c.created) !== +new Date(c.updated)"
 							v-tooltip="formatDateLong(c.updated)"
+							class="comment-date"
 						>
 							· {{ $t('task.comment.edited', {date: formatDisplayDate(c.updated)}) }}
 						</span>
 						<a
+							v-if="!isTouch"
 							v-tooltip="$t('task.comment.permalink')"
 							:href="`#comment-${c.id}`"
 							class="comment-permalink"
-							:title="$t('task.comment.permalink')"
 							@click.prevent.stop="copy(getCommentUrl(`${c.id}`))"
-						>
-							<span class="is-sr-only">{{ $t('task.comment.permalink') }}</span>
-							<Icon icon="link" />
-						</a>
+						>{{ $t('task.comment.permalinkShort') }}</a>
 						<CustomTransition name="fade">
 							<span
 								v-if="
 									showLoading &&
 										saving === c.id
 								"
-								class="is-inline-flex"
+								class="comment-date"
 							>
-								<span class="loader is-inline-block mie-2" />
 								{{ $t('misc.saving') }}
 							</span>
 							<span
@@ -94,20 +103,23 @@
 									!showLoading &&
 										saved === c.id
 								"
-								class="has-text-success"
+								class="comment-date"
 							>
 								{{ $t('misc.saved') }}
 							</span>
 						</CustomTransition>
 					</div>
 					<Editor
+						:ref="el => setRef(commentEditors, c.id, el)"
 						:model-value="commentDrafts[c.id] ?? c.comment"
 						:is-edit-enabled="canWrite && c.author?.id === currentUserId"
 						:upload-callback="attachmentUpload"
 						:upload-enabled="true"
-						:bottom-actions="actions[c.id]"
+						:bottom-actions="isTouch ? [] : actions[c.id]"
+						:show-edit-button="!isTouch"
+						:edit-on-click="false"
 						:show-save="true"
-						:enable-discard-shortcut="true"
+						:save-on-escape="true"
 						:enable-mentions="true"
 						:project-id="projectId"
 						initial-mode="preview"
@@ -117,8 +129,10 @@
 							editComment(taskId)
 						}"
 					/>
-					<Reactions 
+					<Reactions
+						:ref="el => setRef(commentReactions, c.id, el)"
 						:model-value="c.reactions"
+						hide-add-button
 						class="mbs-2 d-print-none"
 						entity-kind="comments"
 						:entity-id="c.id"
@@ -137,27 +151,16 @@
 
 			<div
 				v-if="canWrite"
-				class="media comment d-print-none"
+				class="media comment new-comment d-print-none"
 				:class="{'new-comment-top': commentSortOrder === 'desc'}"
 			>
-				<figure class="media-left is-hidden-mobile">
-					<UserAvatar
-						:user="authStore.info"
-						:size="48"
-						class="image is-avatar"
-					/>
-					<figcaption class="is-sr-only">
-						{{ $t('misc.avatarOfUser', {user: getDisplayName(authStore.info)}) }}
-					</figcaption>
-				</figure>
 				<div class="media-content">
 					<div class="form">
 						<CustomTransition name="fade">
 							<span
 								v-if="showLoading && creating"
-								class="is-inline-flex"
+								class="comment-status"
 							>
-								<span class="loader is-inline-block mie-2" />
 								{{ $t('task.comment.creating') }}
 							</span>
 						</CustomTransition>
@@ -218,12 +221,14 @@
 import {useUpdateFrontendSettingsMutation} from '@/client/queries/account'
 import {ref, computed, nextTick, provide, watch, onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {useMediaQuery} from '@vueuse/core'
 
 import BaseButton from '@/components/base/BaseButton.vue'
+import Dropdown from '@/components/misc/Dropdown.vue'
+import DropdownItem from '@/components/misc/DropdownItem.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 import Editor from '@/components/input/AsyncEditor'
 import PaginationEmit from '@/components/misc/PaginationEmit.vue'
-import UserAvatar from '@/components/misc/UserAvatar.vue'
 
 import {useQuery} from '@tanstack/vue-query'
 import {
@@ -243,6 +248,7 @@ import {clearEditorDraft} from '@/helpers/editorDraftStorage'
 import {getDisplayName} from '@/helpers/user'
 import {useConfigStore} from '@/stores/config'
 import {useAuthStore} from '@/stores/auth'
+import {playSound} from '@/helpers/wowSound'
 import Reactions from '@/components/input/Reactions.vue'
 import {useCopyToClipboard} from '@/composables/useCopyToClipboard'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
@@ -302,6 +308,9 @@ const actions = computed(() => {
 		const list: {action: () => void, title: string}[] = [{
 			action: () => startReplyTo(comment),
 			title: t('task.comment.reply'),
+		}, {
+			action: () => commentReactions.get(comment.id)?.openEmojiPicker(),
+			title: t('task.comment.react'),
 		}]
 		if (comment.author?.id === currentUserId.value) {
 			list.push({
@@ -312,6 +321,50 @@ const actions = computed(() => {
 		return [comment.id, list]
 	}))
 })
+
+// Touch screens cannot point at a line to show its actions, so they get the line's menu instead.
+const isTouch = useMediaQuery('not (hover: hover)')
+
+const commentMenus = new Map<number, InstanceType<typeof Dropdown>>()
+const commentEditors = new Map<number, {setEdit: () => void}>()
+const commentReactions = new Map<number, InstanceType<typeof Reactions>>()
+
+// Keeps the per-comment component refs of the v-for, dropping the ones that unmount.
+function setRef<T>(refs: Map<number, T>, id: number, el: unknown) {
+	if (el) refs.set(id, el as T)
+	else refs.delete(id)
+}
+
+// The entries of a chat line's menu, ending in Cancel like the game's player menu.
+function getMenuEntries(comment: CommentResponse): {action: () => void, title: string}[] {
+	const isOwn = comment.author?.id === currentUserId.value
+	const entries: {action: () => void, title: string}[] = []
+	if (props.canWrite) {
+		entries.push({action: () => startReplyTo(comment), title: t('task.comment.reply')})
+		if (isOwn) entries.push({action: () => commentEditors.get(comment.id)?.setEdit(), title: t('input.editor.edit')})
+		entries.push({action: () => commentReactions.get(comment.id)?.openEmojiPicker(), title: t('task.comment.react')})
+	}
+	entries.push(
+		{action: () => copy(getCommentUrl(`${comment.id}`)), title: t('task.comment.permalinkShort')},
+		{
+			action: toggleSortOrder,
+			title: commentSortOrder.value === 'asc' ? t('task.comment.showNewestFirst') : t('task.comment.showOldestFirst'),
+		},
+	)
+	if (props.canWrite && isOwn) entries.push({action: () => toggleDelete(comment.id), title: t('misc.delete')})
+	entries.push({action: () => {}, title: t('misc.cancel')})
+	return entries
+}
+
+// A tap on the text of a line opens its menu. Taps on links, checkboxes, images, reactions
+// and a line being edited keep doing what they do.
+function openCommentMenu(id: number, event: MouseEvent) {
+	const target = event.target as Element
+	if (target.closest('a, button, input, label, img, [role="button"], .reactions, .dropdown-menu, .tiptap__wrapper-is-editing')) return
+	if (window.getSelection()?.toString()) return
+	playSound('click')
+	commentMenus.get(id)?.show()
+}
 
 const commentStorageKey = computed(() => `task-comment-${props.taskId}`)
 
@@ -428,6 +481,7 @@ async function addComment() {
 	if (!newCommentText.value || creating.value) return
 	const taskId = props.taskId
 	const text = newCommentText.value
+	// Sending a whisper is silent in the game; only a received one sounds.
 	creating.value = true
 	try {
 		await createMutation.mutateAsync({taskId, comment: text})
@@ -533,91 +587,42 @@ function getCommentUrl(commentId: string) {
 </script>
 
 <style lang="scss" scoped>
-.media {
-	align-items: flex-start;
+// Each comment is a line of party chat: the speaker in brackets and the text in the pale
+// blue of the party channel, the time in small grey print. The links that act on a line
+// (reply, edit, copy link) stay out of sight until the line is pointed at or focused.
+.comments-container {
+	--chat-party: #aaaaff;
+
+	scroll-margin-block-start: 4rem;
+	margin-block-start: wow-px(6);
+	padding-block-end: 0;
+	font-size: var(--wow-font-size);
+}
+
+.comments-container .comments-heading {
 	display: flex;
-	text-align: inherit;
-	padding-block-start: .5rem;
-
-	& + .media {
-		margin-block-start: .5rem;
-	}
-}
-
-.media-left {
-	flex-basis: auto;
-	flex-grow: 0;
-	flex-shrink: 0;
-	margin: 0 .5rem !important;
-}
-
-.comment-info {
-	display: flex;
-	align-items: center;
-	gap: .5rem;
-
-	img {
-		@media screen and (max-width: $tablet) {
-			display: block;
-			inline-size: 20px;
-			block-size: 20px;
-			padding-inline-end: 0;
-			margin-inline-end: .5rem;
-		}
-
-		@media screen and (min-width: $tablet) {
-			display: none;
-		}
-	}
-
-
-	span,
-	.comment-permalink {
-		font-size: .75rem;
-		line-height: 1;
-	}
-
-	.comment-permalink {
-		font-size: 1rem;
-		border: 1px solid transparent;
-		padding: 0.25rem;
-		border-radius: 1rem;
-		color: var(--grey, hsl(0, 0%, 48%));
-	}
-	.comment-permalink:hover {
-		color: var(--grey-dark, hsl(0, 0%, 29%));
-		border-color: var(--grey-dark, hsl(0, 0%, 29%));
-	}
-}
-
-.image.is-avatar {
-	border-radius: 100%;
-}
-
-.media-content {
-	flex-basis: auto;
-	flex-grow: 1;
-	flex-shrink: 1;
-	text-align: inherit;
-	inline-size: calc(100% - 48px - 2rem);
-}
-
-.comments-heading {
-	display: flex;
-	align-items: center;
+	flex-wrap: wrap;
+	align-items: baseline;
 	justify-content: space-between;
+	column-gap: .5rem;
+	margin: 0 0 wow-px(4);
+	padding-block-end: wow-px(2);
+	border-block-end: 1px solid rgba(107, 100, 87, .6);
+	@include wow-text-gold;
+	font-family: $wow-font;
+	font-size: 1em;
+	font-weight: 400;
 }
 
 .comment-sort-button {
-	font-size: .75rem;
+	color: var(--wow-gray);
+	font-family: $wow-font;
+	font-size: .8em;
 	font-weight: normal;
-	color: var(--grey-500);
-	display: inline-flex;
-	align-items: center;
-	gap: .25rem;
 
-	&:hover {
-		color: var(--grey-700);
+	&:hover,
+	&:focus-visible {
+		color: var(--wow-white);
 	}
 }
 
@@ -626,22 +631,123 @@ function getCommentUrl(commentId: string) {
 	flex-direction: column;
 }
 
-.new-comment-top {
-	order: -1;
-}
-
-.comments-container {
-	scroll-margin-block-start: 4rem;
+.media {
+	display: flex;
+	align-items: flex-start;
+	text-align: inherit;
+	padding-block: .15rem;
 }
 
 .media.comment {
+	// The editor prints its text in --text.
+	--text: var(--chat-party);
+
 	scroll-margin-block-start: 4rem;
 	transition: background-color .3s ease-out;
-	border-radius: $radius;
 }
 
 .media.comment.comment-highlight {
-	background-color: hsla(var(--primary-hsl), 0.18);
+	background-color: rgba(255, 209, 0, .18);
 	transition: background-color .15s ease-in;
+}
+
+.media-content {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	text-align: inherit;
+}
+
+.comment-info {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: .5rem;
+}
+
+.comment-author {
+	color: var(--chat-party);
+	font-family: $wow-font;
+	font-weight: normal;
+	text-shadow: 1px 1px 0 #000000;
+}
+
+.comment-date,
+.comment-permalink,
+.comment-status {
+	color: var(--wow-gray);
+	font-size: .8em;
+	line-height: 1.2;
+}
+
+.comment-permalink:hover,
+.comment-permalink:focus-visible {
+	color: var(--wow-white);
+}
+
+.comment :deep(.tiptap__editor) {
+	color: var(--text);
+	text-shadow: 1px 1px 0 #000000;
+}
+
+.comment :deep(.tiptap__editor-actions) {
+	margin-block: 0;
+	font-size: .8em;
+}
+
+@media (hover: hover) {
+	.comment-permalink,
+	.comment :deep(.tiptap__editor-actions) {
+		opacity: 0;
+		transition: opacity $transition;
+	}
+
+	.comment:hover,
+	.comment:focus-within {
+		.comment-permalink,
+		:deep(.tiptap__editor-actions) {
+			opacity: 1;
+		}
+	}
+}
+
+// On a touch screen the line's menu holds Edit, so the editor's own Edit link stays out.
+.comments-container.is-touch .comment:not(.new-comment) :deep(.tiptap__editor-actions) {
+	display: none;
+}
+
+// The chat edit box: a thin rounded border around a black field, the Send button under it.
+.media.comment.new-comment {
+	--text: var(--wow-white);
+
+	margin-block-start: wow-px(6);
+
+	:deep(.tiptap__wrapper) {
+		@include wow-tooltip;
+		padding: wow-px(2) wow-px(6);
+	}
+
+	// A chat line is short; the box grows with what is typed.
+	:deep(.tiptap__editor.tiptap__editor-is-edit-enabled) {
+		min-block-size: 3.5rem;
+	}
+
+	// Send sits on the Font button's line, at the other end of the edit box.
+	.form {
+		position: relative;
+	}
+
+	.field {
+		margin-block-end: 0;
+	}
+
+	.field:last-child {
+		position: absolute;
+		inset-block-end: 0;
+		inset-inline-end: 0;
+	}
+}
+
+.new-comment-top {
+	order: -1;
 }
 </style>

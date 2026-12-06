@@ -8,7 +8,9 @@ const showDocs = ref(false)
 
 <template>
 	<BaseButton
-		class="has-text-primary"
+		class="docs-link"
+		:aria-expanded="showDocs"
+		data-sound="click"
 		@click="showDocs = !showDocs"
 	>
 		{{ $t('filters.query.help.link') }}
@@ -16,7 +18,7 @@ const showDocs = ref(false)
 
 	<Expandable
 		:open="showDocs"
-		class="content"
+		class="content query-docs"
 	>
 		<p>{{ $t('filters.query.help.intro') }}</p>
 		<ul>
@@ -71,3 +73,33 @@ const showDocs = ref(false)
 		</ul>
 	</Expandable>
 </template>
+
+<style lang="scss" scoped>
+// A small gold text link, and the reference below it in white text with the fields
+// and examples in the chat font.
+.docs-link {
+	color: var(--wow-gold);
+	font-size: .85em;
+	text-shadow: 1px 1px 0 #000000;
+
+	&:hover,
+	&:focus-visible {
+		color: var(--wow-white);
+	}
+}
+
+.query-docs {
+	margin-block-start: .5rem;
+	color: var(--wow-white);
+	font-size: .85em;
+	text-shadow: 1px 1px 0 #000000;
+
+	:deep(code) {
+		padding: 0;
+		background: none;
+		color: var(--wow-gold);
+		font-family: $wow-font-chat;
+		font-size: 1.1em;
+	}
+}
+</style>

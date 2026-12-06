@@ -53,7 +53,7 @@
 		<div
 			class="calendar-month__grid"
 			role="grid"
-			@mouseleave="hovered = null"
+			@pointerleave="hovered = null"
 			@keydown="onKeydown"
 		>
 			<div
@@ -82,7 +82,7 @@
 					:class="cell.classes"
 					role="gridcell"
 					:aria-selected="cell.classes['is-selected']"
-					@mouseenter="mode === 'range' && (hovered = cell.date)"
+					@pointerenter="previewRangeTo(cell.date, $event)"
 				>
 					<button
 						type="button"
@@ -92,6 +92,7 @@
 						:aria-label="formatDate(cell.date, 'LL')"
 						:disabled="isDisabled(cell.date) || undefined"
 						:data-date="dateKey(cell.date)"
+						data-sound="click"
 						@click.stop="pick(cell.date)"
 						@focus="focusedDate = cell.date"
 					>
@@ -149,6 +150,16 @@ const today = startOfDay(new Date())
 const root = ref<HTMLElement | null>(null)
 const hovered = ref<Date | null>(null)
 
+// A mouse pointing at a day previews the range up to it. A touch screen has no pointing
+// before the tap, and the mouse events it fires after one would leave a stale preview, so
+// only a mouse on a device that can hover previews.
+const canHover = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)').matches === true
+function previewRangeTo(date: Date, event: PointerEvent) {
+	if (props.mode === 'range' && canHover && event.pointerType === 'mouse') {
+		hovered.value = date
+	}
+}
+
 const anchor = computed(() => props.mode === 'range' ? props.rangeStart : props.selected)
 
 const initialDate = (props.mode === 'range' ? props.rangeStart : props.selected) ?? today
@@ -162,13 +173,14 @@ function monthOf(date: Date) {
 const cells = computed(() => buildMonthGrid(view.value.year, view.value.month, weekStart.value)
 	.map(cell => ({...cell, classes: cellClasses(cell)})))
 
-// Follow outside changes (shortcut, v-model) but stay put when the new value is already on screen.
+// Follow outside changes (shortcut, v-model) but stay put when the new value lies in the month on screen.
+// The greyed days of the neighbouring months do not count: a range starting on one opens on its own month.
 watch(anchor, (date) => {
 	if (!date) {
 		return
 	}
 	focusedDate.value = date
-	if (!cells.value.some(cell => isSameDay(cell.date, date))) {
+	if (!cells.value.some(cell => cell.inMonth && isSameDay(cell.date, date))) {
 		view.value = monthOf(date)
 	}
 })
@@ -300,12 +312,15 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <style lang="scss" scoped>
+// The calendar always sits on a dark tooltip box or dialog, so it prints in the Classic
+// font colours directly: gold month title and weekdays, white days, grey days of other
+// months, and the quest log's highlight bars for the hovered and the picked day.
 .calendar-month {
 	--calendar-day-size: 2.125rem;
-	// Translucent so the span reads on both light and dark backgrounds (--primary-light is near-white in dark mode).
-	--calendar-range-bg: hsla(var(--primary-hsl), .15);
+	--calendar-range-bg: rgba(255, 209, 0, .14);
 	inline-size: 100%;
 	user-select: none;
+	font-family: $wow-font;
 
 	&.is-large {
 		--calendar-day-size: 2.625rem;
@@ -319,17 +334,45 @@ function onKeydown(event: KeyboardEvent) {
 	margin-block-end: .5rem;
 }
 
+// The round gold page buttons of the spellbook.
 .calendar-month__nav-button {
-	inline-size: 2rem;
-	block-size: 2rem;
-	display: grid;
-	place-items: center;
-	border-radius: $radius;
-	color: var(--grey-600);
-	transition: background-color $transition;
+	inline-size: wow-px(28);
+	block-size: wow-px(28);
+	background: url('#{$wow-textures}/buttons/ui-spellbookicon-prevpage-up.png') center / 100% 100% no-repeat;
 
-	&:hover {
-		background: var(--grey-100);
+	&:active {
+		background-image: url('#{$wow-textures}/buttons/ui-spellbookicon-prevpage-down.png');
+	}
+
+	&:last-child {
+		background-image: url('#{$wow-textures}/buttons/ui-spellbookicon-nextpage-up.png');
+
+		&:active {
+			background-image: url('#{$wow-textures}/buttons/ui-spellbookicon-nextpage-down.png');
+		}
+	}
+
+	@media (hover: hover) {
+		&:hover {
+			filter: brightness(1.25);
+		}
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+	}
+
+	:deep(svg) {
+		display: none;
+	}
+
+	@at-root .no-wow-assets & :deep(svg) {
+		display: inline;
+		color: var(--wow-gold);
+	}
+
+	[dir="rtl"] & {
+		transform: scaleX(-1);
 	}
 }
 
@@ -339,28 +382,33 @@ function onKeydown(event: KeyboardEvent) {
 	gap: .25rem;
 }
 
-// Both read as the plain "September 2026" heading; the native controls only show on interaction.
+// Both read as the plain gold "December 2026" title; the native controls only show on interaction.
 .calendar-month__month-select,
 .calendar-month__year-input {
 	appearance: none;
 	border: 0;
 	background: transparent;
 	padding: .125rem .25rem;
-	border-radius: $radius;
-	font-family: $vikunja-font;
-	font-weight: 700;
-	font-size: 1.05rem;
-	color: var(--grey-900);
+	border-radius: 0;
+	font-family: $wow-font;
+	font-weight: 400;
+	font-size: 1.1rem;
+	@include wow-text-gold;
 	cursor: pointer;
-	transition: background-color $transition;
 
-	&:hover {
-		background: var(--grey-100);
+	@media (hover: hover) {
+		&:hover {
+			color: var(--wow-white);
+		}
 	}
 
 	&:focus-visible {
-		outline: none;
-		@include focus-ring;
+		outline: 1px solid var(--wow-gold);
+	}
+
+	option {
+		background: var(--wow-surface);
+		color: var(--wow-white);
 	}
 }
 
@@ -375,12 +423,6 @@ function onKeydown(event: KeyboardEvent) {
 	inline-size: 3.25em;
 	min-inline-size: 3.25em;
 	field-sizing: content;
-	color: var(--grey-600);
-	font-weight: 500;
-
-	&:focus {
-		color: var(--grey-900);
-	}
 }
 
 .calendar-month__grid {
@@ -395,18 +437,15 @@ function onKeydown(event: KeyboardEvent) {
 
 .calendar-month__weekday {
 	text-align: center;
-	font-size: .7rem;
-	font-weight: 700;
-	letter-spacing: .03em;
-	text-transform: uppercase;
-	color: var(--grey-600);
+	font-size: .75rem;
+	@include wow-text-gold;
 	padding-block-end: .25rem;
 }
 
 .calendar-month__cell {
 	display: grid;
 	place-items: center;
-	block-size: calc(var(--calendar-day-size) + .375rem);
+	block-size: calc(var(--calendar-day-size) + .25rem);
 
 	&.is-in-range {
 		background: var(--calendar-range-bg);
@@ -421,60 +460,69 @@ function onKeydown(event: KeyboardEvent) {
 	}
 }
 
+// The quest log's highlight bar behind a day. The game tints this grey texture with the row's
+// colour; multiply does the same here.
+@mixin day-highlight {
+	background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat var(--wow-gold);
+	background-blend-mode: multiply;
+	outline: none;
+}
+
 .calendar-month__day {
 	inline-size: var(--calendar-day-size);
 	block-size: var(--calendar-day-size);
 	display: grid;
 	place-items: center;
-	border: 1.5px solid transparent;
-	border-radius: $radius;
+	border: 1px solid transparent;
+	border-radius: 0;
 	background: transparent;
 	font-family: inherit;
-	font-size: .9rem;
-	font-weight: 500;
+	font-size: .95rem;
 	font-variant-numeric: tabular-nums;
-	color: var(--grey-800);
+	@include wow-text-highlight;
 	cursor: pointer;
-	transition: background-color $transition, color $transition;
 
 	.is-large & {
-		font-size: 1rem;
+		font-size: 1.05rem;
 	}
 
 	.is-outside & {
-		color: var(--grey-500);
+		color: var(--wow-gray);
 	}
 
+	// Today prints in gold (GameFontNormal) among the white days, without a box.
 	&.is-today {
-		border-color: var(--primary);
-		color: var(--primary);
-		font-weight: 700;
+		color: var(--wow-gold);
 	}
 
-	&:hover:not(:disabled) {
-		background: var(--grey-100);
-	}
-
+	// Keyboard focus shows the same highlight bar as the pointer, with the number in gold. Only a
+	// device that can hover shows it under the pointer: a touch screen keeps :hover on the
+	// last tapped day, which would read as a second pick.
 	&:focus-visible {
-		outline: none;
-		@include focus-ring;
+		@include day-highlight;
+		color: var(--wow-gold);
 	}
 
-	.is-selected & {
-		background: var(--primary);
-		border-color: var(--primary);
-		color: var(--primary-invert);
-		font-weight: 700;
-		box-shadow: var(--shadow-sm);
-
-		&:hover {
-			background: var(--primary);
+	@media (hover: hover) {
+		&:hover:not(:disabled) {
+			@include day-highlight;
 		}
 	}
 
+	.is-selected &,
+	.is-selected &:hover,
+	.is-selected &:focus-visible {
+		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
+		color: var(--wow-white);
+	}
+
 	&:disabled {
-		color: var(--grey-300);
+		color: #4d4d4d;
 		cursor: not-allowed;
+	}
+
+	@at-root .no-wow-assets .is-selected & {
+		background: rgba(255, 209, 0, .35);
 	}
 }
 </style>

@@ -170,19 +170,26 @@ function clear() {
 	text-align: start;
 
 	&.is-recording {
-		border-color: var(--primary);
-		box-shadow: 0 0 0 0.125em rgba(var(--primary-rgb), 0.25);
+		box-shadow: 0 0 0 1px var(--wow-gold);
 	}
 }
 
+// The recorded keys sit on the same small red binding buttons as Shortcut.vue.
 kbd {
-	padding: .1rem .4rem;
-	border: 1px solid var(--grey-300);
-	background: var(--grey-100);
-	border-radius: 3px;
-	font-size: .85rem;
-	font-family: inherit;
-	line-height: 1.5;
+	display: inline-flex;
+	align-items: center;
+	min-block-size: wow-px(20);
+	padding: 0 wow-px(3);
+	border-style: solid;
+	border-color: transparent;
+	border-width: 4px 6px 5px;
+	@include wow-button-texture('up');
+	border-radius: 0;
+	background: none;
+	@include wow-text-highlight;
+	font-size: .8rem;
+	font-family: $wow-font;
+	line-height: 1;
 
 	& + kbd {
 		margin-inline-start: .15rem;
@@ -190,20 +197,20 @@ kbd {
 }
 
 .recording-hint {
-	color: var(--primary);
+	@include wow-text-gold;
 	font-size: .85rem;
 }
 
 .placeholder {
-	color: var(--grey-400);
+	color: var(--input-placeholder-color);
 }
 
 .clear-button {
-	color: var(--grey-500);
+	color: var(--wow-gold);
 	padding: .25rem;
 
 	&:hover {
-		color: var(--danger);
+		color: var(--wow-red);
 	}
 }
 </style>

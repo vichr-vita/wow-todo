@@ -7,14 +7,6 @@
 			class="tiptap__wrapper"
 			:class="{'tiptap__wrapper-is-editing': isEditing}"
 		>
-			<!-- Using v-show instead of v-if to avoid unmounting which causes race condition
-			 with tiptap's DOM manipulation. See: https://github.com/ueberdosis/tiptap/issues/7342 -->
-			<EditorToolbar
-				v-if="editor"
-				v-show="isEditing"
-				:editor="editor"
-				@imageUploadClicked="triggerImageInput"
-			/>
 			<BubbleMenu
 				v-if="editor"
 				v-show="isEditing"
@@ -23,63 +15,51 @@
 			>
 				<div class="editor-bubble__wrapper">
 					<BaseButton
-						v-tooltip="$t('input.editor.bold')"
-						:aria-label="$t('input.editor.bold')"
-						class="editor-bubble__button"
+						class="editor-bubble__button editor-bubble__button--text"
 						:class="{ 'is-active': editor.isActive('bold') }"
 						:aria-pressed="editor.isActive('bold')"
 						@click="() => editor?.chain().focus().toggleBold().run()"
 					>
-						<Icon :icon="['fas', 'bold']" />
+						{{ $t('input.editor.bold') }}
 					</BaseButton>
 					<BaseButton
-						v-tooltip="$t('input.editor.italic')"
-						:aria-label="$t('input.editor.italic')"
-						class="editor-bubble__button"
+						class="editor-bubble__button editor-bubble__button--text"
 						:class="{ 'is-active': editor.isActive('italic') }"
 						:aria-pressed="editor.isActive('italic')"
 						@click="() => editor?.chain().focus().toggleItalic().run()"
 					>
-						<Icon :icon="['fas', 'italic']" />
+						{{ $t('input.editor.italic') }}
 					</BaseButton>
 					<BaseButton
-						v-tooltip="$t('input.editor.underline')"
-						:aria-label="$t('input.editor.underline')"
-						class="editor-bubble__button"
+						class="editor-bubble__button editor-bubble__button--text"
 						:class="{ 'is-active': editor.isActive('underline') }"
 						:aria-pressed="editor.isActive('underline')"
 						@click="() => editor?.chain().focus().toggleUnderline().run()"
 					>
-						<Icon :icon="['fas', 'underline']" />
+						{{ $t('input.editor.underline') }}
 					</BaseButton>
 					<BaseButton
-						v-tooltip="$t('input.editor.strikethrough')"
-						:aria-label="$t('input.editor.strikethrough')"
-						class="editor-bubble__button"
+						class="editor-bubble__button editor-bubble__button--text"
 						:class="{ 'is-active': editor.isActive('strike') }"
 						:aria-pressed="editor.isActive('strike')"
 						@click="() => editor?.chain().focus().toggleStrike().run()"
 					>
-						<Icon :icon="['fas', 'strikethrough']" />
+						{{ $t('input.editor.strikethrough') }}
 					</BaseButton>
 					<BaseButton
-						v-tooltip="$t('input.editor.code')"
-						:aria-label="$t('input.editor.code')"
-						class="editor-bubble__button"
+						class="editor-bubble__button editor-bubble__button--text"
 						:class="{ 'is-active': editor.isActive('code') }"
 						:aria-pressed="editor.isActive('code')"
 						@click="() => editor?.chain().focus().toggleCode().run()"
 					>
-						<Icon :icon="['fas', 'code']" />
+						{{ $t('input.editor.code') }}
 					</BaseButton>
 					<BaseButton
-						v-tooltip="$t('input.editor.link')"
-						:aria-label="$t('input.editor.link')"
-						class="editor-bubble__button"
+						class="editor-bubble__button editor-bubble__button--text"
 						:class="{ 'is-active': editor.isActive('link') }"
 						@click="setLink"
 					>
-						<Icon :icon="['fas', 'link']" />
+						{{ $t('input.editor.link') }}
 					</BaseButton>
 				</div>
 			</BubbleMenu>
@@ -127,19 +107,43 @@
 			@change="addImage"
 		>
 
-		<ul
-			v-if="bottomActions.length === 0 && !isEditing && isEditEnabled"
-			class="tiptap__editor-actions d-print-none"
+		<!-- A red Edit button under the text, the same as Save once editing. -->
+		<div
+			v-if="showEditButton && bottomActions.length === 0 && !isEditing && isEditEnabled"
+			class="tiptap__edit-bar d-print-none"
 		>
-			<li>
-				<BaseButton
-					class="done-edit"
-					@click="() => setEdit()"
-				>
-					{{ $t('input.editor.edit') }}
-				</BaseButton>
-			</li>
-		</ul>
+			<XButton
+				class="done-edit"
+				variant="secondary"
+				:shadow="false"
+				@click="() => setEdit()"
+			>
+				{{ $t('input.editor.edit') }}
+			</XButton>
+		</div>
+		<!-- Save and the Format menu sit under the text like a frame's bottom button row.
+		 v-show instead of v-if keeps the toolbar mounted, avoiding a race with tiptap's DOM
+		 manipulation. See: https://github.com/ueberdosis/tiptap/issues/7342 -->
+		<div
+			v-show="isEditing"
+			class="tiptap__edit-bar d-print-none"
+		>
+			<XButton
+				v-if="isEditing && showSave && bottomActions.length === 0"
+				v-cy="'saveEditor'"
+				variant="secondary"
+				:shadow="false"
+				:disabled="!contentHasChanged"
+				@click="bubbleSave"
+			>
+				{{ $t('misc.save') }}
+			</XButton>
+			<EditorToolbar
+				v-if="editor"
+				:editor="editor"
+				@imageUploadClicked="triggerImageInput"
+			/>
+		</div>
 		<ul
 			v-if="bottomActions.length > 0"
 			class="tiptap__editor-actions d-print-none"
@@ -169,17 +173,6 @@
 				</BaseButton>
 			</li>
 		</ul>
-		<XButton
-			v-else-if="isEditing && showSave"
-			v-cy="'saveEditor'"
-			class="mbs-4"
-			variant="secondary"
-			:shadow="false"
-			:disabled="!contentHasChanged"
-			@click="bubbleSave"
-		>
-			{{ $t('misc.save') }}
-		</XButton>
 	</div>
 </template>
 
@@ -212,31 +205,43 @@ import {isEditorContentEmpty} from '@/helpers/editorContentEmpty'
 import inputPrompt from '@/helpers/inputPrompt'
 import {getScrollParent} from '@/helpers/getScrollParent'
 import {setLinkInEditor} from '@/components/input/editor/setLinkInEditor'
-import {saveEditorDraft, loadEditorDraft, clearEditorDraft} from '@/helpers/editorDraftStorage'
+import {saveEditorDraft, restorableEditorDraft, clearEditorDraft} from '@/helpers/editorDraftStorage'
 import {error} from '@/message'
 
 const props = withDefaults(defineProps<{
 	uploadCallback?: UploadCallback,
 	isEditEnabled?: boolean,
 	bottomActions?: BottomAction[],
+	// False keeps a single click on the text for the parent, such as a chat line's menu.
+	editOnClick?: boolean,
+	// False hides the Edit button under the text when the parent offers Edit elsewhere, such as a chat line's menu.
+	showEditButton?: boolean,
 	showSave?: boolean,
 	placeholder?: string,
 	editShortcut?: string,
-	enableDiscardShortcut?: boolean,
+	// Escape leaves edit mode and saves, like Escape in a game edit box: it drops focus and keeps the text.
+	saveOnEscape?: boolean,
 	enableMentions?: boolean,
 	projectId?: number,
 	storageKey?: string,
+	// The saved text a draft under storageKey is typed over, such as a quest's description on the server.
+	// A draft typed over other text is stale and is dropped instead of restored. Undefined for a field
+	// with no saved text, such as a new comment.
+	draftBase?: string,
 }>(), {
 	uploadCallback: undefined,
 	isEditEnabled: true,
 	bottomActions: () => [],
+	editOnClick: true,
+	showEditButton: true,
 	showSave: false,
 	placeholder: '',
 	editShortcut: '',
-	enableDiscardShortcut: false,
+	saveOnEscape: false,
 	enableMentions: false,
 	projectId: 0,
 	storageKey: '',
+	draftBase: undefined,
 })
 
 const emit = defineEmits(['save'])
@@ -327,23 +332,30 @@ if (props.enableMentions && props.projectId > 0) {
 	)
 }
 
-// Add a custom extension for the Escape key
-if (props.enableDiscardShortcut) {
-	extensions.push(Extension.create({
-		name: 'escapeKey',
-		// Below the suggestion plugins, so Escape closes an open slash or emoji menu instead of discarding the edit.
-		priority: 1,
+// Escape never discards what was typed. With saveOnEscape it saves and leaves edit mode; otherwise,
+// as in a chat edit box, it only drops focus (a new comment is not sent). ProseMirror cancels every
+// Escape it sees, so the window's Escape handling leaves this press alone and the next one closes the window.
+extensions.push(Extension.create({
+	name: 'escapeKey',
+	// Below the suggestion plugins, so Escape closes an open slash or emoji menu before it leaves the editor.
+	priority: 1,
 
-		addKeyboardShortcuts() {
-			return {
-				'Escape': () => {
-					exitEditMode()
-					return true
-				},
-			}
-		},
-	}))
-}
+	addKeyboardShortcuts() {
+		return {
+			'Escape': () => {
+				if (!isEditing.value) {
+					return false
+				}
+				if (props.saveOnEscape) {
+					saveAndExitEditMode()
+				} else {
+					editor.value?.commands.blur()
+				}
+				return true
+			},
+		}
+	},
+}))
 
 // eslint-disable-next-line vue/no-setup-props-reactivity-loss
 const editor = useEditor({
@@ -400,7 +412,7 @@ function bubbleNow() {
 
 	// Save to localStorage if storageKey is provided
 	if (props.storageKey) {
-		saveEditorDraft(props.storageKey, editorVal)
+		saveEditorDraft(props.storageKey, editorVal, props.draftBase ?? null)
 	}
 
 	modelValue.value = editorVal
@@ -421,20 +433,13 @@ function bubbleSave() {
 	}
 }
 
-function exitEditMode() {
-	editor.value?.commands.setContent(parseEditorHTML(editor.value, lastSavedState), {
-		...defaultSetContentOptions,
-		emitUpdate: false,
-	})
-
-	// Clear draft from localStorage when discarding changes
-	if (props.storageKey) {
-		clearEditorDraft(props.storageKey)
+// Escape's save: an unchanged editor just returns to preview, so it sends no empty save.
+function saveAndExitEditMode() {
+	if (contentHasChanged.value) {
+		bubbleSave()
 	}
-
-	if (isEditing.value) {
-		internalMode.value = 'preview'
-	}
+	internalMode.value = 'preview'
+	editor.value?.commands.blur()
 }
 
 async function setEditIfApplicable(event: MouseEvent) {
@@ -465,7 +470,7 @@ function setEdit(focus: boolean = true) {
 }
 
 onBeforeUnmount(() => {
-	if (props.enableDiscardShortcut) {
+	if (props.saveOnEscape) {
 		tiptapInstanceRef.value?.removeEventListener('keydown', handleEscapeKey)
 	}
 
@@ -619,27 +624,32 @@ onMounted(async () => {
 	}
 
 	// Add Escape key handler to prevent event bubbling when editing
-	if (props.enableDiscardShortcut) {
+	if (props.saveOnEscape) {
 		tiptapInstanceRef.value?.addEventListener('keydown', handleEscapeKey)
 	}
 
 	await nextTick()
 
-	// Load draft from localStorage if available
-	if (props.storageKey) {
-		const draft = loadEditorDraft(props.storageKey)
-		if (draft && isEditorContentEmpty(modelValue.value)) {
-			// Only load draft if current content is empty
-			// Set content and force edit mode for immediate editing
-			editor.value?.commands.setContent(parseEditorHTML(editor.value, draft), {
+	// An unsaved draft left by a reload or by leaving the page comes back in edit mode, over the saved
+	// text it was typed over, so typed text is never lost. A draft that already matches the saved text
+	// is spent, and one typed over text that has since changed is stale; both are dropped.
+	if (props.storageKey && editor.value) {
+		const draft = restorableEditorDraft(props.storageKey, props.draftBase ?? null)
+		if (draft) {
+			editor.value.commands.setContent(parseEditorHTML(editor.value, draft), {
 				...defaultSetContentOptions,
 				emitUpdate: false,
 			})
-			internalMode.value = 'edit'
 			// The normalized HTML, not the raw draft: a mismatch would make the
 			// modelValue watcher reset the editor into preview mode.
-			modelValue.value = editor.value?.getHTML() ?? draft
-			return
+			const restored = editor.value.getHTML()
+			if (restored !== modelValue.value) {
+				internalMode.value = 'edit'
+				contentHasChanged.value = true
+				modelValue.value = restored
+				return
+			}
+			clearEditorDraft(props.storageKey)
 		}
 	}
 
@@ -676,7 +686,7 @@ async function setReplyContent(value: string) {
 	editor.value.commands.focus('end')
 }
 
-defineExpose({setReplyContent})
+defineExpose({setReplyContent, setEdit})
 
 
 // See https://github.com/github/hotkey/discussions/85#discussioncomment-5214660
@@ -736,7 +746,26 @@ function handleContentClick(event: MouseEvent) {
 	if (image !== null) {
 		lightboxBlobUrl.value = image.src
 		lightboxAlt.value = image.alt
+		return
 	}
+
+	if (clickOpensEditing(event)) {
+		setEditIfApplicable(event)
+	}
+}
+
+// A single click on standalone text (a quest description) opens editing in place.
+// Editors with bottom actions or editOnClick off (comments) keep their Edit action instead, and links,
+// check boxes, mentions and a fresh text selection keep their own meaning.
+function clickOpensEditing(event: MouseEvent): boolean {
+	const target = event.target
+	if (!props.editOnClick || props.bottomActions.length > 0 || !(target instanceof Element)) {
+		return false
+	}
+	if (target.closest('a, button, input, label, [data-type="mention"]')) {
+		return false
+	}
+	return window.getSelection()?.isCollapsed ?? true
 }
 
 function closeLightbox() {
@@ -744,8 +773,9 @@ function closeLightbox() {
 }
 
 function handleEscapeKey(event: KeyboardEvent) {
-	// Only intercept Escape when discard shortcut is enabled
-	if (event.key !== 'Escape' || !props.enableDiscardShortcut) {
+	// Only an Escape the editor used (leaving edit mode, closing a menu) stays here, and
+	// ProseMirror has already left edit mode by the time it bubbles up. In preview it closes the window as usual.
+	if (event.key !== 'Escape' || !props.saveOnEscape || !(isEditing.value || event.defaultPrevented)) {
 		return
 	}
 
@@ -826,23 +856,25 @@ watch(
 </script>
 
 <style lang="scss">
+// The editor uses the colour tokens throughout, so it reads on dark frames and, with the
+// parchment ink tokens, as dark ink on parchment.
+// While editing, the text stays on the page like a letter on Classic stationery: no box,
+// only a faint wash under the lines and the Save and Format buttons below.
 .tiptap__wrapper {
-	// Transparent until focused so the box size never changes and the page stays flat, same pattern as .input.title
-	border: 1px solid transparent;
-	border-radius: $radius;
-	transition: border-color $transition;
+	border-radius: 0;
 
-	// The is-editing guard prevents a border flash when focusing checkboxes in preview mode
-	&.tiptap__wrapper-is-editing:focus-within {
-		border-color: var(--primary);
-		
-		.editor-toolbar {
-			border-end-start-radius: 0;
-			border-end-end-radius: 0;
-			border-color: transparent;
-			border-block-end-color: var(--grey-200);
-		}
+	&.tiptap__wrapper-is-editing {
+		background: var(--grey-50);
+		box-shadow: 0 1px 0 var(--border);
 	}
+}
+
+.tiptap__edit-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: .5rem;
+	margin-block-start: .75rem;
 }
 
 .tiptap__editor {
@@ -897,7 +929,7 @@ watch(
 	code {
 		background-color: var(--grey-200);
 		color: var(--grey-700);
-		border-radius: $radius;
+		border-radius: 0;
 	}
 
 	pre {
@@ -905,7 +937,7 @@ watch(
 		color: var(--grey-700);
 		font-family: JetBrainsMono, monospace;
 		padding: 0.75rem 1rem;
-		border-radius: $radius;
+		border-radius: 0;
 
 		code {
 			color: inherit;
@@ -971,18 +1003,18 @@ watch(
 		block-size: auto;
 
 		&.ProseMirror-selectednode {
-			outline: 3px solid var(--primary);
+			outline: 3px solid var(--input-focus-border-color);
 		}
 	}
 
 	blockquote {
 		padding-inline-start: 1rem;
-		border-inline-start: 2px solid rgba(#0d0d0d, 0.1);
+		border-inline-start: 2px solid var(--border);
 	}
 
 	hr {
 		border: none;
-		border-block-start: 2px solid rgba(#0d0d0d, 0.1);
+		border-block-start: 2px solid var(--border);
 		margin: 2rem 0;
 	}
 	
@@ -1022,7 +1054,7 @@ watch(
 			inset-inline-end: 0;
 			inset-block-start: 0;
 			inset-block-end: 0;
-			background: rgba(200, 200, 255, 0.4);
+			background: rgba(255, 209, 0, .25);
 			pointer-events: none;
 		}
 
@@ -1032,7 +1064,7 @@ watch(
 			inset-block-start: 0;
 			inset-block-end: -2px;
 			inline-size: 4px;
-			background-color: #aaddff;
+			background-color: var(--input-focus-border-color);
 			pointer-events: none;
 		}
 
@@ -1098,43 +1130,44 @@ ul[data-type='taskList'] {
 	}
 }
 
+// The selection menu floats in a Classic tooltip box and names each style in gold words.
+// It stays narrower than the narrowest frame page it opens in, wrapping onto a second line.
 .editor-bubble__wrapper {
-	background: var(--white);
-	border-radius: $radius;
-	border: 1px solid var(--grey-200);
-	box-shadow: var(--shadow-md);
+	@include wow-tooltip;
+	background: rgba(10, 10, 22, .97) padding-box;
 	display: flex;
-	overflow: hidden;
+	flex-wrap: wrap;
+	max-inline-size: min(21rem, calc(100vw - 7.5rem));
 }
 
 .editor-bubble__button {
-	color: var(--grey-700);
-	transition: all $transition;
+	color: var(--wow-gold);
 	background: transparent;
+	font-family: $wow-font;
+	text-shadow: 1px 1px 0 #000000;
 
-	svg {
-		box-sizing: border-box;
-		display: block;
-		inline-size: 2rem;
-		block-size: 2rem;
-		padding: .5rem;
-		margin: 0;
+	&:hover,
+	&.is-active {
+		color: var(--wow-white);
 	}
 
-	&:hover {
-		background: var(--grey-200);
+	&.is-active {
+		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
 	}
 
 	&--text {
-		padding: .5rem .75rem;
-		font-size: .9rem;
+		padding: .35rem .45rem;
+		font-size: .8rem;
 		white-space: nowrap;
 	}
 }
 
+// Edit and the comment actions are small plain words in the surrounding text colour
+// (ink on parchment), not web links.
 ul.tiptap__editor-actions {
+	font-family: $wow-font;
 	font-size: .8rem;
-	margin: 0;
+	margin: .25rem 0 0;
 
 	li {
 		display: inline-block;
@@ -1149,16 +1182,13 @@ ul.tiptap__editor-actions {
 		}
 	}
 
-	&, a {
-		color: var(--grey-500);
-
-		&.done-edit {
-			color: var(--primary);
-		}
+	&, button {
+		color: var(--text-muted);
 	}
 
-	a:hover {
-		text-decoration: underline;
+	button:hover,
+	button:focus-visible {
+		color: var(--text);
 	}
 }
 </style>

@@ -22,6 +22,7 @@
 			<BaseButton
 				:to="{ name: 'project.index', params: { projectId: project.id} }"
 				class="list-menu-link"
+				data-sound="quest-log-open"
 				:class="{'router-link-exact-active': currentProject?.id === project.id}"
 			>
 				<span
@@ -36,13 +37,19 @@
 					/>
 					<span
 						v-else-if="project.id < -1"
-						class="saved-filter-icon icon menu-item-icon"
+						class="saved-filter-icon icon menu-item-icon has-art"
+						style="
+
+--menu-art: url('/wow/textures/icons/inv_misc_spyglass_02.png')"
 					>
 						<Icon icon="filter" />
 					</span>
 					<span
 						v-else-if="isFavoritesPseudoProject(project)"
-						class="saved-filter-icon icon menu-item-icon"
+						class="saved-filter-icon icon menu-item-icon has-art"
+						style="
+
+--menu-art: url('/wow/textures/icons/inv_jewelry_talisman_01.png')"
 					>
 						<Icon icon="star" />
 					</span>
@@ -59,41 +66,14 @@
 				<span class="project-menu-title">{{ getProjectTitle(project) }}</span>
 				<span
 					v-if="project.is_shared"
-					v-tooltip="$t('project.sharedWithOthers')"
-					class="shared-icon"
-				>
-					<Icon icon="users" />
-					<span class="is-sr-only">{{ $t('project.sharedWithOthers') }}</span>
-				</span>
-			</BaseButton>
-			<BaseButton
-				v-if="canToggleFavorite"
-				class="favorite"
-				:class="{'is-favorite': project.is_favorite}"
-				@click="toggleProjectFavorite"
-			>
-				<span class="is-sr-only">{{ project.is_favorite ? $t('project.unfavorite') : $t('project.favorite') }}</span>
-				<Icon :icon="project.is_favorite ? 'star' : ['far', 'star']" />
+					class="is-sr-only"
+				>{{ $t('project.sharedWithOthers') }}</span>
 			</BaseButton>
 			<ProjectSettingsDropdown
 				v-if="typeof project.max_permission === 'number' && project.max_permission > PERMISSIONS.READ"
 				class="menu-list-dropdown"
 				:project="project"
-			>
-				<template #trigger="{toggleOpen, open}">
-					<BaseButton
-						class="menu-list-dropdown-trigger"
-						:aria-expanded="open"
-						@click="toggleOpen"
-					>
-						<span class="is-sr-only">{{ $t('project.openSettingsMenu') }}</span>
-						<Icon
-							icon="ellipsis-h"
-							class="icon"
-						/>
-					</BaseButton>
-				</template>
-			</ProjectSettingsDropdown>
+			/>
 		</div>
 		<ProjectsNavigation
 			v-if="childProjectsOpen && canCollapse"
@@ -120,13 +100,7 @@ import {getProjectTitle} from '@/helpers/getProjectTitle'
 import ColorBubble from '@/components/misc/ColorBubble.vue'
 import ProjectsNavigation from '@/components/home/ProjectsNavigation.vue'
 import {PERMISSIONS} from '@/constants/permissions'
-import {
-	getSavedFilterIdFromProjectId,
-	isFavoritesPseudoProject,
-	isSavedFilterProject,
-	usePatchProjectFavoriteMutation,
-} from '@/client/queries/projects'
-import {usePatchSavedFilterFavoriteMutation} from '@/client/queries/savedFilters'
+import {isFavoritesPseudoProject} from '@/client/queries/projects'
 
 const props = defineProps<{
 	project: ProjectResponse,
@@ -192,8 +166,6 @@ const isDropTarget = computed(() => {
 })
 
 const projectList = useProjects()
-const projectFavoriteMutation = usePatchProjectFavoriteMutation()
-const savedFilterFavoriteMutation = usePatchSavedFilterFavoriteMutation()
 const {currentProject} = useCurrentProject()
 
 // Persist open state across browser reloads. Using a separate ref for the state 
@@ -214,35 +186,6 @@ const childProjects = computed(() => {
 		.filter(p => !p.is_archived)
 })
 
-const canToggleFavorite = computed(() => {
-	// Allow favorite toggle for:
-	// 1. Regular projects (id > 0) with write permission
-	// 2. Saved filters (id < -1) - user owns their own filters
-	if (isFavoritesPseudoProject(props.project)) return false
-	if (props.project.id > 0) {
-		return typeof props.project.max_permission === 'number' &&
-			props.project.max_permission > PERMISSIONS.READ
-	}
-	// Saved filters (negative IDs except -1)
-	return isSavedFilterProject(props.project)
-})
-
-async function toggleProjectFavorite() {
-	const project = props.project
-	if (!canToggleFavorite.value || project.is_archived) {
-		return
-	}
-
-	const isFavorite = !project.is_favorite
-	if (isSavedFilterProject(project)) {
-		await savedFilterFavoriteMutation.mutateAsync({
-			id: getSavedFilterIdFromProjectId(project.id),
-			isFavorite,
-		})
-		return
-	}
-	await projectFavoriteMutation.mutateAsync({id: project.id, isFavorite})
-}
 </script>
 
 <style lang="scss" scoped>
@@ -252,29 +195,6 @@ async function toggleProjectFavorite() {
 
 .project-is-collapsed {
 	transform: rotate(-90deg);
-}
-
-.favorite {
-	transition: opacity $transition, color $transition;
-	opacity: 0;
-
-	&:hover,
-	&.is-favorite {
-		opacity: 1;
-		color: var(--warning);
-	}
-}
-
-.list-menu:hover > div > .favorite {
-	opacity: 1;
-}
-
-.list-menu:hover .color-bubble-wrapper > .drag-handle {
-	opacity: 1;
-}
-
-.list-menu:hover .color-bubble-wrapper > .color-bubble {
-	opacity: 0;
 }
 
 .color-bubble-wrapper {
@@ -302,6 +222,7 @@ async function toggleProjectFavorite() {
 	}
 }
 
+// The colour gem doubles as the drag handle; the grip glyph is for a checkout without art.
 .drag-handle {
 	opacity: 0;
 	cursor: grab;
@@ -317,16 +238,10 @@ async function toggleProjectFavorite() {
 	}
 }
 
+// A long zone name wraps onto a second line instead of being cut off.
 .project-menu-title {
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-.shared-icon {
-	flex-shrink: 0;
-	margin-inline-start: .375rem;
-	color: var(--grey-400);
-	font-size: .75rem;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
 }
 
 @media (pointer: coarse) {
@@ -345,10 +260,9 @@ async function toggleProjectFavorite() {
 }
 
 .navigation-item:has(*:focus-visible) {
-	box-shadow: 0 0 0 2px hsla(var(--primary-hsl), 0.5);
-	background-color: var(--white);
+	box-shadow: 0 0 0 1px hsla(var(--primary-hsl), 0.7);
 
-	.favorite, .menu-list-dropdown {
+	.menu-list-dropdown {
 		opacity: 1;
 	}
 }
@@ -360,12 +274,10 @@ async function toggleProjectFavorite() {
 
 .is-drop-target {
 	background-color: hsla(var(--primary-hsl), 0.15);
-	border-radius: $radius;
 
 	.navigation-item {
 		background-color: hsla(var(--primary-hsl), 0.1);
-		box-shadow: inset 0 0 0 2px var(--primary);
-		border-radius: $radius;
+		box-shadow: inset 0 0 0 1px var(--primary);
 	}
 }
 </style>

@@ -35,35 +35,34 @@ const textAlignClass = computed(() => TEXT_ALIGN_MAP[props.textAlign])
 </script>
 
 <style lang="scss" scoped>
+// An inline notice inside a frame: a dark inset well with a thin stone rim. It uses the
+// colour tokens, so on parchment it turns into ink on a faint darker patch.
 .message-wrapper {
-	border-radius: $radius;
-	background: var(--white);
-	// Modal dialogs set white text for their dark backdrop
+	background: var(--grey-100);
 	color: var(--text);
 }
 
 .message {
-	padding: .75rem 1rem;
-	border-radius: $radius;
+	padding: .5rem .75rem;
+	border: 1px solid var(--border);
+	font-size: .9rem;
+	line-height: 1.35;
 }
 
 .info {
-	border: 1px solid var(--primary);
-	background: hsla(var(--primary-hsl), .05);
+	color: var(--text);
 }
 
 .danger {
-	border: 1px solid var(--danger);
-	background: hsla(var(--danger-h), var(--danger-s), var(--danger-l), .05);
+	color: var(--danger-text);
+	border-color: currentColor;
 }
 
 .warning {
-	border: 1px solid var(--warning);
-	background: hsla(var(--warning-h), var(--warning-s), var(--warning-l), .05);
+	color: var(--warning);
 }
 
 .success {
-	border: 1px solid var(--success);
-	background: hsla(var(--success-h), var(--success-s), var(--success-l), .05);
+	color: var(--success-text);
 }
 </style>

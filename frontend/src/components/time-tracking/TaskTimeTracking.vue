@@ -164,9 +164,8 @@ async function onDelete(entry: ITimeEntry) {
 }
 
 .running-timer__comment {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
 }
 
 .running-timer__stop {

@@ -1,6 +1,8 @@
 import {createDateFromString} from '@/helpers/time/createDateFromString'
 import {parseDateOrNull} from '@/helpers/parseDateOrNull'
 import {toISOStringOrNull} from '@/helpers/time/toISOStringOrNull'
+import {startOfDay} from '@/helpers/time/dateMath'
+import {MILLISECONDS_A_HOUR} from '@/constants/date'
 import dayjs from 'dayjs'
 
 import {i18n} from '@/i18n'
@@ -45,6 +47,10 @@ export function formatDateShort(date: Date | string | null | undefined) {
 	return formatDate(date, 'lll')
 }
 
+// dayjs relativeTime threshold: below 22 hours it says "x hours", from there on days.
+const DAY_WORDING_FROM_HOURS = 22
+
+// Relative wording ("in 3 hours", "a day ago"); days are counted by calendar day.
 export const formatDateSince = (date: Date | string | null | undefined) => {
 	const parsed = toDate(date)
 	if (parsed === null) {
@@ -61,6 +67,16 @@ export const formatDateSince = (date: Date | string | null | undefined) => {
 	// `now` lags up to one tick, so fresh dates would otherwise read "in a few seconds".
 	if (Math.abs(parsed.getTime() - now.value.getTime()) < GLOBAL_NOW_INTERVAL) {
 		return i18n.global.t('time.justNow')
+	}
+
+	// From 22 hours on dayjs speaks in days but rounds the elapsed hours, so "tomorrow 17:00" picked
+	// just after midnight (~40 hours) would read "in 2 days". Count calendar days instead.
+	if (Math.abs(parsed.getTime() - now.value.getTime()) >= DAY_WORDING_FROM_HOURS * MILLISECONDS_A_HOUR) {
+		const dayStart = startOfDay(parsed)
+		const todayStart = startOfDay(now.value)
+		if (dayStart.getTime() !== todayStart.getTime()) {
+			return dayjs(dayStart).locale(locale).from(todayStart)
+		}
 	}
 
 	return dayjs(parsed).locale(locale).from(now.value)

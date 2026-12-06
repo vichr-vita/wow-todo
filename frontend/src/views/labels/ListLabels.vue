@@ -1,140 +1,185 @@
 <template>
 	<div
-		:class="{ 'is-loading': showLoading}"
-		class="loader-container"
+		:class="{ 'is-loading': showLoading, 'is-editing': isLabelEdit}"
+		class="loader-container tags-page"
 	>
-		<XButton
-			:to="{name:'labels.create'}"
-			class="is-pulled-end"
-			icon="plus"
+		<QuestLogFrame
+			:title="$t('label.title')"
+			heading-level="h1"
+			portrait="/wow/textures/icons/inv_misc_ribbon_01.png"
+			class="tags-frame"
 		>
-			{{ $t('label.create.header') }}
-		</XButton>
-
-		<div class="content">
-			<h1>{{ $t('label.manage') }}</h1>
-			<p v-if="labels.length > 0">
-				{{ $t('label.description') }}
+			<table
+				v-if="labels.length > 0"
+				class="roster tag-roster"
+			>
+				<thead>
+					<tr>
+						<th scope="col">
+							{{ $t('label.attributes.title') }}
+						</th>
+						<th
+							scope="col"
+							class="tag-count"
+						>
+							{{ $t('label.quests') }}
+						</th>
+						<th
+							scope="col"
+							class="tag-actions"
+						>
+							<span class="is-sr-only">{{ $t('label.edit.header') }}</span>
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr
+						v-for="(label, index) in labels"
+						:key="label.id"
+						:class="{'is-selected': isLabelEdit && labelEditLabel.id === label.id}"
+					>
+						<td>
+							<RouterLink
+								:to="{name: 'home', query: {labels: label.id}}"
+								:style="{color: getLabelColor(label) ? readableOnDark(getLabelColor(label)) : undefined}"
+								class="tag-name"
+								data-sound="window-open"
+							>
+								{{ label.title }}
+							</RouterLink>
+							<span
+								v-if="!isOwnLabel(label)"
+								class="tag-owner"
+							>
+								{{ $t('label.ownedBy', {owner: getDisplayName(label.created_by)}) }}
+							</span>
+						</td>
+						<td class="tag-count">
+							{{ questCountQueries[index]?.data?.total ?? '' }}
+						</td>
+						<td class="tag-actions">
+							<BaseButton
+								v-if="isOwnLabel(label)"
+								class="label-edit-button"
+								:aria-label="`${$t('label.edit.header')}: ${label.title}`"
+								data-sound="click"
+								@click="editLabel(label)"
+							>
+								{{ $t('menu.edit') }}
+							</BaseButton>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			<p
+				v-if="labels.length > 0"
+				class="tags-found"
+			>
+				{{ $t('label.found', {count: labels.length}, labels.length) }}
 			</p>
 			<p
 				v-else
-				class="has-text-centered has-text-grey is-italic"
+				class="no-tags"
 			>
 				{{ $t('label.newCTA') }}
-				<RouterLink :to="{name:'labels.create'}">
-					{{ $t('label.create.title') }}.
-				</RouterLink>
 			</p>
-		</div>
 
-		<div class="columns">
-			<div class="labels-list column">
-				<RouterLink
-					v-for="label in labels"
-					:key="label.id"
-					:to="{name: 'home', query: {labels: label.id}}"
-					:style="getLabelStyles(label)"
-					class="tag"
+			<template #footer>
+				<XButton
+					:to="{name:'labels.create'}"
 				>
-					<span>{{ label.title }}</span>
-					<BaseButton
-						v-if="userInfo?.id === label.created_by?.id"
-						class="label-edit-button is-small"
-						:aria-label="$t('label.edit.header')"
-						@click.stop.prevent="editLabel(label)"
-					>
-						<Icon
-							icon="pen"
-							class="icon"
-						/>
-					</BaseButton>
-				</RouterLink>
-			</div>
-			<div
-				v-if="isLabelEdit"
-				class="column is-4"
+					{{ $t('label.create.header') }}
+				</XButton>
+			</template>
+		</QuestLogFrame>
+
+		<QuestLogFrame
+			v-if="isLabelEdit"
+			class="tag-edit-panel"
+			:title="$t('label.edit.header')"
+			portrait="/wow/textures/icons/inv_misc_ribbon_01.png"
+			emit-close
+			@close="() => isLabelEdit = false"
+		>
+			<form
+				class="tag-edit-form wow-option-rows"
+				@submit.prevent="editLabelSubmit()"
 			>
-				<Card
-					:title="$t('label.edit.header')"
-					:show-close="true"
-					@close="() => isLabelEdit = false"
+				<FormField
+					v-model="labelEditLabel.title"
+					:label="$t('label.attributes.title')"
+					type="text"
+				/>
+				<FormField :label="$t('label.attributes.description')">
+					<Editor
+						v-if="editorActive"
+						v-model="labelEditLabel.description"
+						class="wow-note-box"
+						:placeholder="$t('label.attributes.descriptionPlaceholder')"
+					/>
+				</FormField>
+				<FormField :label="$t('label.attributes.color')">
+					<ColorPicker v-model="labelEditLabel.hex_color" />
+				</FormField>
+			</form>
+
+			<template #footer>
+				<XButton
+					:aria-label="$t('task.label.delete.header')"
+					@click="showDeleteDialoge(labelEditLabel)"
 				>
-					<form @submit.prevent="editLabelSubmit()">
-						<FormField
-							v-model="labelEditLabel.title"
-							:label="$t('label.attributes.title')"
-							:placeholder="$t('label.attributes.titlePlaceholder')"
-							type="text"
-						/>
-						<FormField :label="$t('label.attributes.description')">
-							<Editor
-								v-if="editorActive"
-								v-model="labelEditLabel.description"
-								:placeholder="$t('label.attributes.description')"
-							/>
-						</FormField>
-						<FormField :label="$t('label.attributes.color')">
-							<ColorPicker v-model="labelEditLabel.hex_color" />
-						</FormField>
-						<div class="field has-addons">
-							<div class="control is-expanded">
-								<XButton
-									:loading="loading"
-									class="is-fullwidth"
-									type="submit"
-								>
-									{{ $t('misc.save') }}
-								</XButton>
-							</div>
-							<div class="control">
-								<XButton
-									icon="trash-alt"
-									danger
-									:aria-label="$t('task.label.delete.header')"
-									@click="showDeleteDialoge(labelEditLabel)"
-								/>
-							</div>
-						</div>
-					</form>
-				</Card>
-			</div>
+					{{ $t('misc.delete') }}
+				</XButton>
+				<XButton
+					:loading="loading"
+					class="tag-edit-save"
+					@click="editLabelSubmit()"
+				>
+					{{ $t('misc.save') }}
+				</XButton>
+			</template>
+		</QuestLogFrame>
 
-			<Modal
-				:enabled="showDeleteModal"
-				@close="showDeleteModal = false"
-				@submit="deleteLabel(labelToDelete)"
-			>
-				<template #header>
-					<span>{{ $t('task.label.delete.header') }}</span>
-				</template>
+		<Modal
+			:enabled="showDeleteModal"
+			@close="showDeleteModal = false"
+			@submit="deleteLabel(labelToDelete)"
+		>
+			<template #header>
+				<span>{{ $t('task.label.delete.header') }}</span>
+			</template>
 
-				<template #text>
-					<p>
-						{{ $t('task.label.delete.text1') }}<br>
-						{{ $t('task.label.delete.text2') }}
-					</p>
-				</template>
-			</Modal>
-		</div>
+			<template #text>
+				<p>
+					{{ $t('task.label.delete.text1') }}<br>
+					{{ $t('task.label.delete.text2') }}
+				</p>
+			</template>
+		</Modal>
 	</div>
 </template>
 
 <script setup lang="ts">
 import {computed, nextTick, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {useQueries} from '@tanstack/vue-query'
 
 import BaseButton from '@/components/base/BaseButton.vue'
 import Editor from '@/components/input/AsyncEditor'
 import ColorPicker from '@/components/input/ColorPicker.vue'
 import FormField from '@/components/input/FormField.vue'
+import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 
 import {useAuthStore} from '@/stores/auth'
+import {getDisplayName} from '@/helpers/user'
 
 import { useTitle } from '@/composables/useTitle'
-import {useLabelStyles} from '@/composables/useLabelStyles'
+import {getLabelColor} from '@/composables/useLabelStyles'
+import {readableOnDark} from '@/helpers/color/readableOnDark'
 import {useLabels} from '@/composables/useLabels'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import {
+	openQuestCountQuery,
 	type UpdateLabelInput,
 	useDeleteLabelMutation,
 	useUpdateLabelMutation,
@@ -155,11 +200,18 @@ const authStore = useAuthStore()
 const userInfo = computed(() => authStore.info)
 
 const {labels, isPending} = useLabels()
+const questCountQueries = useQueries({
+	queries: computed(() => labels.value.map(label => openQuestCountQuery(label.id ?? 0))),
+})
+
+// Tags from zones shared with you carry their owner's name; only your own can be edited.
+function isOwnLabel(label: Label) {
+	return label.created_by?.id === userInfo.value?.id
+}
 const updateLabelMutation = useUpdateLabelMutation()
 const deleteLabelMutation = useDeleteLabelMutation()
 const loading = computed(() => isPending.value || updateLabelMutation.isPending.value || deleteLabelMutation.isPending.value)
 const showLoading = useDelayedLoading(loading)
-const {getLabelStyles} = useLabelStyles()
 
 function deleteLabel(label?: Label) {
 	if (!label) {
@@ -176,7 +228,7 @@ function editLabelSubmit() {
 }
 
 function editLabel(label: Label) {
-	if (typeof label.id === 'undefined' || label.created_by?.id !== userInfo.value?.id) {
+	if (typeof label.id === 'undefined' || !isOwnLabel(label)) {
 		return
 	}
 	labelEditLabel.value = {
@@ -203,19 +255,107 @@ function showDeleteDialoge(label: Label) {
 </script>
 
 <style lang="scss" scoped>
-.label-edit-button {
-	border-radius: 100%;
-	background-color: rgba(0,0,0,0.2);
-	inline-size: 1rem;
-	block-size: 1rem;
+// The tag list frame with the edit form as a dialog box beside it.
+.tags-page {
 	display: flex;
-  	align-items: center;
-  	justify-content: center;
-	color: #ffffff; // always white
-	margin-inline-start: .25rem;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 1rem;
+}
 
-	.icon {
-		block-size: .5rem;
+.tags-frame {
+	flex: 1 1 28rem;
+	min-inline-size: 0;
+	max-inline-size: 48rem;
+	margin-block-end: 0;
+}
+
+.tag-edit-panel {
+	flex: 1 1 20rem;
+}
+
+// A phone has no room beside the roster, so Edit Tag takes its place until it closes.
+@media screen and (max-width: $tablet) {
+	.tags-page.is-editing .tags-frame {
+		display: none;
 	}
+}
+
+.no-tags {
+	padding-block: wow-px(24);
+	color: var(--wow-white);
+	text-align: center;
+	text-shadow: 1px 1px 0 #000000;
+}
+
+// The roster of the Who list: column header tabs, compact rows, tag names in their own colour
+// lifted to read on the dark frame (like class colours), the count in white, and the
+// "N Tags" line in gold under the list.
+.tag-roster {
+	td {
+		padding-block: wow-px(1);
+	}
+
+	.is-selected {
+		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
+	}
+
+	.tag-name {
+		overflow-wrap: anywhere;
+		text-shadow: 1px 1px 0 #000000;
+
+		&:hover,
+		&:focus-visible {
+			filter: brightness(1.3);
+		}
+	}
+
+	.tag-owner {
+		color: var(--wow-gray);
+		font-size: .85em;
+		white-space: nowrap;
+	}
+
+	.tag-count {
+		inline-size: 1%;
+		text-align: center;
+		white-space: nowrap;
+	}
+
+	.tag-actions {
+		inline-size: 1%;
+		text-align: end;
+	}
+
+	// The edit column has no header of its own, so it gets no tab.
+	thead th.tag-actions {
+		border-image: none;
+	}
+}
+
+.tags-found {
+	@include wow-text-gold;
+	margin-block-start: wow-px(10);
+	font-size: .85em;
+	text-align: center;
+}
+
+.label-edit-button {
+	color: var(--wow-gold);
+	font-size: .85em;
+
+	&:hover,
+	&:focus-visible {
+		color: var(--wow-white);
+	}
+}
+
+.tag-edit-form {
+	padding-inline: wow-px(4);
+}
+
+// Delete at the left end of the button row, Save at the right, as in the guild frame.
+.tag-edit-save {
+	margin-inline-start: auto;
 }
 </style>

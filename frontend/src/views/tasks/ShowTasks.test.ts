@@ -53,7 +53,7 @@ async function mountUpcoming() {
 				Card: true,
 				XButton: true,
 				'i18n-t': true,
-				DatepickerWithRange: {render: () => null},
+				DateRangeMenu: {render: () => null},
 			},
 			directives: {tooltip: () => {}, cy: () => {}},
 		},

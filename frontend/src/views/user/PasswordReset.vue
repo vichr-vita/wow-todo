@@ -13,12 +13,11 @@
 			<Message variant="success">
 				{{ successMessage }}
 			</Message>
-			<XButton
-				:to="{ name: 'user.login' }"
-				class="mbs-4"
-			>
-				{{ $t('user.auth.login') }}
-			</XButton>
+			<div class="glue-buttons mbs-4">
+				<XButton :to="{ name: 'user.login' }">
+					{{ $t('user.auth.login') }}
+				</XButton>
+			</div>
 		</div>
 		<form
 			v-if="!successMessage"
@@ -29,22 +28,20 @@
 				<label
 					class="label"
 					for="password"
-				>{{ $t('user.auth.password') }}</label>
+				>{{ $t('user.settings.newPassword') }}</label>
 				<Password
 					v-model="credentials.password"
 					@submit="resetPassword"
 				/>
 			</div>
 
-			<div class="field is-grouped">
-				<div class="control">
-					<XButton
-						:loading="passwordResetMutation.isPending.value"
-						@click="resetPassword"
-					>
-						{{ $t('user.auth.resetPassword') }}
-					</XButton>
-				</div>
+			<div class="glue-buttons">
+				<XButton
+					:loading="passwordResetMutation.isPending.value"
+					@click="resetPassword"
+				>
+					{{ $t('user.auth.resetPassword') }}
+				</XButton>
 			</div>
 		</form>
 	</div>

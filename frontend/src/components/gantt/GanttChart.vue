@@ -19,7 +19,7 @@
 			<GanttVerticalGridLines
 				:timeline-data="timelineData"
 				:total-width="totalWidth"
-				:height="ganttRows.length * 40"
+				:height="totalHeight"
 				:day-width-pixels="dayWidthPixels"
 			/>
 
@@ -38,8 +38,8 @@
 							:key="`band-${bandIndex}`"
 							class="gantt-group-band"
 							:style="{
-								top: `${band.startIndex * ROW_HEIGHT}px`,
-								height: `${(band.endIndex - band.startIndex + 1) * ROW_HEIGHT}px`,
+								top: `${band.startIndex * rowLayout.rowHeight}px`,
+								height: `${(band.endIndex - band.startIndex + 1) * rowLayout.rowHeight}px`,
 								left: `${band.left}px`,
 								width: `${band.width}px`,
 							}"
@@ -51,7 +51,10 @@
 								:key="rowId"
 								:index="index"
 							>
-								<div class="gantt-row-content">
+								<div
+									class="gantt-row-content"
+									:style="{minBlockSize: `${rowLayout.rowHeight}px`}"
+								>
 									<GanttRowBars
 										:bars="ganttBars[index] ?? []"
 										:total-width="totalWidth"
@@ -66,6 +69,8 @@
 										:row-id="rowId"
 										:is-parent="ganttBars[index]?.[0]?.meta?.isParent ?? false"
 										:is-collapsed="collapsedTaskIds.has(Number(ganttBars[index]?.[0]?.id))"
+										:caption="captions?.[index]"
+										:caption-line-count="captionLineCount"
 										@barPointerDown="handleBarPointerDown"
 										@startResize="startResize"
 										@updateTask="updateGanttTask"
@@ -79,19 +84,24 @@
 							:arrows="relationArrows"
 							:width="totalWidth"
 							:height="totalHeight"
-							:row-height="ROW_HEIGHT"
+							:row-height="rowLayout.rowHeight"
 						/>
 					</div>
 				</template>
 			</GanttChartBody>
 		</div>
 	</div>
+	<!-- Every quest can fall outside the range, undated ones included: they sit at the default dates. -->
+	<Nothing v-if="!isLoading && !dayjsLanguageLoading && ganttRows.length === 0">
+		{{ $t('project.gantt.empty') }}
+	</Nothing>
 </template>
 
 <script setup lang="ts">
 import {parseDateOrNull} from '@/helpers/parseDateOrNull'
 import {computed, ref, watch, toRefs, nextTick, onMounted, onBeforeUnmount, onUnmounted} from 'vue'
 import {useRouter} from 'vue-router'
+import {useI18n} from 'vue-i18n'
 import dayjs from 'dayjs'
 import {useDayjsLanguageSync} from '@/i18n/useDayjsLanguageSync'
 
@@ -114,6 +124,9 @@ import GanttVerticalGridLines from '@/components/gantt/GanttVerticalGridLines.vu
 import GanttTimelineHeader from '@/components/gantt/GanttTimelineHeader.vue'
 import GanttRelationArrows from '@/components/gantt/GanttRelationArrows.vue'
 import Loading from '@/components/misc/Loading.vue'
+import Nothing from '@/components/misc/Nothing.vue'
+import {BAR_HEIGHT, COLLAPSE_TOGGLE_WIDTH, ganttRowLayout, questName, wrapLabel} from '@/components/gantt/ganttLabel'
+import {clampToTimeline} from '@/components/gantt/ganttBand'
 
 import {getCalendarDayDiff, getNaturalDayCount, roundToNaturalDayBoundary} from '@/helpers/time/roundToNaturalDayBoundary'
 
@@ -133,7 +146,11 @@ const emit = defineEmits<{
 }>()
 
 const DAY_WIDTH_PIXELS_MIN = 30
+// A panel narrower than this (a phone) squeezes the whole range into view instead of scrolling sideways.
+const FIT_RANGE_BELOW_PIXELS = 600
 const dayWidthPixels = ref(0)
+// A narrow chart prints each quest name as a caption above its bar, since there is no room beside it.
+const isNarrowChart = ref(false)
 let resizeObserver: ResizeObserver | undefined
 
 const {tasks, filters} = toRefs(props)
@@ -292,6 +309,12 @@ function transformTaskToGanttBar(node: GanttTaskTreeNode): GanttBarModel {
 		defaultEnd.setDate(defaultEnd.getDate() + DEFAULT_SPAN_DAYS)
 		endDate = getRoundedDate(defaultEnd, defaultEnd, false)
 		dateType = 'startOnly'
+	} else if (!effectiveStartDate && effectiveEndDate && !parseDateOrNull(t.end_date) && !node.isParent) {
+		// Only a deadline: a marker on the due day rather than a bar.
+		startDate = getRoundedDate(effectiveEndDate, effectiveEndDate, true)
+		endDate = new Date(startDate)
+		endDate.setHours(23, 59, 59, 999)
+		dateType = 'dueOnly'
 	} else if (!effectiveStartDate && effectiveEndDate) {
 		endDate = getRoundedDate(effectiveEndDate, effectiveEndDate, false)
 		const defaultStart = new Date(endDate)
@@ -299,8 +322,11 @@ function transformTaskToGanttBar(node: GanttTaskTreeNode): GanttBarModel {
 		startDate = getRoundedDate(defaultStart, defaultStart, true)
 		dateType = 'endOnly'
 	} else {
-		startDate = getRoundedDate(undefined, props.defaultTaskStartDate, true)
-		endDate = getRoundedDate(undefined, props.defaultTaskEndDate, false)
+		// An undated quest has no place on the timeline, so it sits at the start of the visible range
+		// (with the default span) and is always in view, whatever range is chosen.
+		const defaultSpanMs = new Date(props.defaultTaskEndDate).getTime() - new Date(props.defaultTaskStartDate).getTime()
+		startDate = new Date(dateFromDate.value)
+		endDate = roundToNaturalDayBoundary(new Date(startDate.getTime() + defaultSpanMs), false)
 		dateType = 'both'
 	}
 
@@ -343,10 +369,20 @@ function updateDayWidthPixels() {
 
 	const dayCount = getTimelineDayCount()
 
-	dayWidthPixels.value = Math.max(
-		maxWidth / dayCount,
-		DAY_WIDTH_PIXELS_MIN,
-	)
+	isNarrowChart.value = maxWidth > 0 && maxWidth < FIT_RANGE_BELOW_PIXELS
+
+	// A panel that is not laid out yet measures 0 and keeps the minimum.
+	if (maxWidth <= 0) {
+		dayWidthPixels.value = DAY_WIDTH_PIXELS_MIN
+		return
+	}
+	if (maxWidth < FIT_RANGE_BELOW_PIXELS || maxWidth / dayCount >= DAY_WIDTH_PIXELS_MIN) {
+		dayWidthPixels.value = maxWidth / dayCount
+		return
+	}
+	// A range wider than the panel scrolls. The panel then shows a whole number of days,
+	// so no day column is cut at either edge.
+	dayWidthPixels.value = maxWidth / Math.floor(maxWidth / DAY_WIDTH_PIXELS_MIN)
 }
 
 // The container only exists once loading finished, so measure and observe when the element appears
@@ -362,7 +398,23 @@ watch(ganttContainer, el => {
 	updateDayWidthPixels()
 	resizeObserver = new ResizeObserver(updateDayWidthPixels)
 	resizeObserver.observe(el)
+	scrollToToday(el)
 }, {flush: 'post', immediate: true})
+
+// When the timeline itself is wider than its panel (long ranges), it opens at today
+// instead of at the start of the range, which usually lies in the past. Otherwise it opens at the range start.
+async function scrollToToday(el: HTMLElement) {
+	await nextTick()
+	el.scrollLeft = 0
+	const todayIndex = getCalendarDayDiff(dateFromDate.value, new Date())
+	// Judged by the timeline's own width, so nothing drawn past it can invite a scroll into blank space.
+	if (todayIndex <= 0 || todayIndex >= getTimelineDayCount() || totalWidth.value <= el.clientWidth + 1) {
+		return
+	}
+	// Today sits a third of the way in, with the scroll resting on a day boundary.
+	const daysBeforeToday = Math.floor(el.clientWidth / 3 / dayWidthPixels.value)
+	el.scrollLeft = Math.max(0, todayIndex - daysBeforeToday) * dayWidthPixels.value
+}
 
 onMounted(() => window.addEventListener('resize', updateDayWidthPixels))
 
@@ -433,8 +485,30 @@ watch(
 	{deep: true, immediate: true},
 )
 
+// Caption lines are measured in the quest font, so they are laid out again once it loads.
+const fontsLoaded = ref(false)
+onMounted(() => document.fonts?.ready.then(() => { fontsLoaded.value = true }))
+
+const {t} = useI18n({useScope: 'global'})
+const CAPTION_SIDE_PADDING = 8
+
+const captions = computed(() => {
+	if (!isNarrowChart.value || totalWidth.value <= 0) {
+		return null
+	}
+	void fontsLoaded.value
+	// A parent's caption starts with its collapse arrow, so its lines are shorter.
+	return ganttBars.value.map(([bar]) => wrapLabel(
+		[questName(bar?.meta?.label || bar?.id || '', bar?.meta?.isDone, t('task.attributes.done')), bar?.meta?.projectTitle].filter(Boolean).join('  '),
+		totalWidth.value - CAPTION_SIDE_PADDING - (bar?.meta?.isParent ? COLLAPSE_TOGGLE_WIDTH : 0),
+	))
+})
+const captionLineCount = computed(() => captions.value
+	? Math.max(1, ...captions.value.map(lines => lines.length))
+	: 0)
+const rowLayout = computed(() => ganttRowLayout(captionLineCount.value))
+
 // Compute bar positions for arrow rendering
-const ROW_HEIGHT = 40
 
 const barPositions = computed(() => {
 	const positions = new Map<number, GanttBarPosition>()
@@ -446,7 +520,7 @@ const barPositions = computed(() => {
 			const taskId = Number(bar.id)
 			let x = computeBarX(bar.start)
 			let width = computeBarWidth(bar)
-			const y = rowIndex * ROW_HEIGHT + ROW_HEIGHT / 2
+			const y = rowIndex * rowLayout.value.rowHeight + rowLayout.value.barY + BAR_HEIGHT / 2
 
 			// Apply drag/resize offset for the active bar
 			if (ds && bar.id === ds.barId && dragPixelOffset !== 0) {
@@ -482,7 +556,7 @@ const relationArrows = computed<GanttArrow[]>(() => {
 	return buildRelationArrows(tasks.value, barPositions.value, hiddenToAncestor.value)
 })
 
-const totalHeight = computed(() => ganttRows.value.length * ROW_HEIGHT)
+const totalHeight = computed(() => ganttRows.value.length * rowLayout.value.rowHeight)
 
 // Compute parent-child group bands for visual grouping background
 const GROUP_BAND_PADDING = 12
@@ -525,8 +599,7 @@ const parentGroupBands = computed(() => {
 				bands.push({
 					startIndex: i,
 					endIndex,
-					left: minX - GROUP_BAND_PADDING,
-					width: maxX - minX + GROUP_BAND_PADDING * 2,
+					...clampToTimeline(minX - GROUP_BAND_PADDING, maxX - minX + GROUP_BAND_PADDING * 2, totalWidth.value),
 				})
 			}
 		}
@@ -846,9 +919,9 @@ onUnmounted(() => {
 
 .gantt-group-band {
 	position: absolute;
-	background: hsla(var(--primary-h), var(--primary-s), var(--primary-l), 0.06);
-	border: 1px solid hsla(var(--primary-h), var(--primary-s), var(--primary-l), 0.12);
-	border-radius: 6px;
+	background: rgba(255, 209, 0, .05);
+	border: 1px solid rgba(255, 209, 0, .15);
+	border-radius: 0;
 	pointer-events: none;
 	z-index: 1;
 }
@@ -860,7 +933,6 @@ onUnmounted(() => {
 
 .gantt-row-content {
 	position: relative;
-	min-block-size: 40px;
 	inline-size: 100%;
 }
 </style>

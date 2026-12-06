@@ -77,6 +77,7 @@ vi.mock('@vueuse/router', () => ({
 
 vi.mock('vue-router', () => ({
 	useRouter: () => ({push: vi.fn(), currentRoute: {value: {fullPath: '/', params: {}}}}),
+	useRoute: () => ({name: 'project.kanban', params: {}}),
 }))
 
 vi.mock('vue-i18n', async importOriginal => ({
@@ -106,6 +107,7 @@ async function mountKanban(stubs: Record<string, unknown> = {}, projectId = 1) {
 			directives: {focus: () => {}, tooltip: () => {}, cy: () => {}},
 			stubs: {
 				ProjectWrapper: {template: '<div><slot name="default"/></div>'},
+				QuestLogFrame: {template: '<div><slot name="controls"/><slot name="default"/></div>'},
 				...stubs,
 			},
 		},

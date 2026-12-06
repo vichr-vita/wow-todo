@@ -12,7 +12,6 @@
 						v-model="apiUrl"
 						v-focus
 						class="input"
-						:placeholder="$t('apiConfig.urlPlaceholder')"
 						required
 						type="url"
 						@keyup.enter="setApiUrl"
@@ -35,19 +34,20 @@
 			<i18n-t
 				keypath="apiConfig.use"
 				scope="global"
+				tag="span"
 			>
 				<span
 					v-tooltip="apiUrl"
 					class="url"
-				> {{ apiDomain }} </span>
+				>{{ apiDomain }}</span>
 			</i18n-t>
-			<br>
-			<ButtonLink
+			<XButton
+				variant="secondary"
 				class="api-config__change-button"
 				@click="() => (configureApi = true)"
 			>
 				{{ $t('apiConfig.change') }}
-			</ButtonLink>
+			</XButton>
 		</div>
 
 		<Message
@@ -69,7 +69,6 @@ import {checkAndSetApiUrl} from '@/helpers/checkAndSetApiUrl'
 import {success} from '@/message'
 
 import Message from '@/components/misc/Message.vue'
-import ButtonLink from '@/components/misc/ButtonLink.vue'
 
 const props = withDefaults(defineProps<{
 	configureOpen?: boolean
@@ -126,21 +125,25 @@ async function setApiUrl() {
 </script>
 
 <style lang="scss" scoped>
+// The realm in gold and white print, with a red glue button to change it below,
+// like the game's realm list button in the corner of the glue screens.
 .api-config {
-	margin-block-end: .75rem;
+	@include wow-text-gold;
 }
 
 .api-url-info {
-	font-size: .9rem;
-	text-align: end;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: wow-px(4);
+	text-shadow: 1px 1px 0 #000000;
+
+	@media screen and (max-width: $tablet - 1) {
+		align-items: center;
+	}
 }
 
 .url {
-	border-block-end: 1px dashed var(--primary);
-}
-
-.api-config__change-button {
-	display: inline-block;
-    color: var(--link);
+	color: var(--wow-white);
 }
 </style>

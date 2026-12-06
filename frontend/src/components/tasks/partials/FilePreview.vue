@@ -1,54 +1,17 @@
+<!-- The icon inside a quest item slot: the image thumbnail, or a Classic item icon for the file type. -->
 <template>
-	<!-- Preview image -->
 	<img
 		v-if="blobUrl"
 		:src="blobUrl"
+		class="item-thumbnail"
 		alt="Attachment preview"
 	>
-
-	<!-- PDF icon -->
-	<div
-		v-else-if="isPdf"
-		class="icon-wrapper"
-	>
-		<Icon
-			size="6x"
-			icon="file-pdf"
-		/>
-	</div>
-
-	<!-- Audio icon -->
-	<div
-		v-else-if="isAudio"
-		class="icon-wrapper"
-	>
-		<Icon
-			size="6x"
-			icon="volume-high"
-		/>
-	</div>
-
-	<!-- Video icon -->
-	<div
-		v-else-if="isVideo"
-		class="icon-wrapper"
-	>
-		<Icon
-			size="6x"
-			icon="play"
-		/>
-	</div>
-
-	<!-- Fallback -->
-	<div
+	<img
 		v-else
-		class="icon-wrapper"
+		class="item-icon"
+		:src="`/wow/textures/icons/${itemIcon}.png`"
+		alt=""
 	>
-		<Icon
-			size="6x"
-			icon="file"
-		/>
-	</div>
 </template>
 
 <script setup lang="ts">
@@ -63,9 +26,21 @@ const props = defineProps<{
 }>()
 
 const blobUrl = ref<string | undefined>(undefined)
-const isPdf = computed(() => props.modelValue && canPreviewPdf(props.modelValue))
-const isAudio = computed(() => props.modelValue && canPreviewAudio(props.modelValue))
-const isVideo = computed(() => props.modelValue && canPreviewVideo(props.modelValue))
+
+const ARCHIVE_MIME = /zip|tar|rar|7z|compressed/
+
+// Picks an item that reads as the file: a book for pdfs, a bell for audio, a spyglass for
+// video, a note for text, a crate for archives and a scroll for everything else.
+const itemIcon = computed(() => {
+	const attachment = props.modelValue
+	const mime = (attachment?.file?.mime ?? '').toLowerCase()
+	if (attachment && canPreviewPdf(attachment)) return 'inv_misc_book_09'
+	if (attachment && canPreviewAudio(attachment)) return 'inv_misc_bell_01'
+	if (attachment && canPreviewVideo(attachment)) return 'inv_misc_spyglass_02'
+	if (mime.startsWith('text/')) return 'inv_misc_note_01'
+	if (ARCHIVE_MIME.test(mime)) return 'inv_crate_01'
+	return 'inv_scroll_03'
+})
 
 function isPreviewable(attachment?: IAttachment): attachment is IAttachment & AttachmentIdentity {
 	return Boolean(attachment?.id && attachment.task_id && canPreviewImage(attachment))
@@ -106,12 +81,12 @@ onBeforeUnmount(() => releaseAttachmentUrl(blobUrl.value))
 
 <style scoped lang="scss">
 img {
+	display: block;
 	inline-size: 100%;
-	border-radius: $radius;
-	object-fit: cover;
+	block-size: 100%;
 }
 
-.icon-wrapper {
-	color: var(--grey-500);
+.item-thumbnail {
+	object-fit: cover;
 }
 </style>

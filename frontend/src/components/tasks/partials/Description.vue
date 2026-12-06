@@ -21,7 +21,6 @@
 					class="is-small has-text-success"
 					aria-hidden="true"
 				>
-					<Icon icon="check" />
 					{{ $t('misc.saved') }}
 				</span>
 			</CustomTransition>
@@ -40,12 +39,13 @@
 			:placeholder="$t('task.description.placeholder')"
 			:show-save="true"
 			edit-shortcut="KeyE"
-			:enable-discard-shortcut="true"
+			:save-on-escape="true"
 			:enable-mentions="true"
 			:project-id="modelValue.project_id"
 			:storage-key="descriptionStorageKey"
+			:draft-base="modelValue.description ?? ''"
 			@update:modelValue="saveWithDelay"
-			@save="save"
+			@save="saveFromEditor"
 		/>
 	</div>
 </template>
@@ -54,6 +54,7 @@
 import {ref, computed, watch, onBeforeUnmount} from 'vue'
 import {onBeforeRouteLeave} from 'vue-router'
 import {useI18n} from 'vue-i18n'
+import {useEventListener} from '@vueuse/core'
 
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 import Editor from '@/components/input/AsyncEditor'
@@ -64,6 +65,7 @@ import {generateAttachmentUrl} from '@/helpers/attachments'
 import type {Task as ITask} from '@/client/generated'
 import {useUploadAttachmentsMutation} from '@/client/queries/attachments'
 import {useUpdateTaskMutation} from '@/client/queries/taskMutations'
+import {playSound} from '@/helpers/wowSound'
 
 const props = defineProps<{
 	modelValue: ITask,
@@ -191,6 +193,24 @@ onBeforeUnmount(async () => {
 })
 
 onBeforeRouteLeave(() => save())
+
+// Reloading or leaving the site skips the saves above, so the browser asks first, as it does
+// for the title. Text typed anyway is kept as an editor draft and comes back on the next visit.
+useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
+	if (hasChanges.value || saving.value) {
+		event.preventDefault()
+		event.returnValue = ''
+	}
+})
+
+// The editor's Save button and its save shortcut: the one place a description save
+// is the user's own action, so only it plays the quest update sound.
+function saveFromEditor() {
+	if (hasChanges.value) {
+		playSound('quest-update')
+	}
+	return save()
+}
 
 async function save() {
 	if (!hasChanges.value) {

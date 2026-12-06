@@ -11,14 +11,10 @@
 				@click="selectItem(index)"
 			>
 				<span class="emoji-glyph">{{ item.emoji }}</span>
-				<div class="emoji-info">
-					<p class="emoji-shortcode">
-						:{{ item.shortcode }}:
-					</p>
-					<p class="emoji-annotation">
-						{{ item.annotation }}
-					</p>
-				</div>
+				<span
+					class="emoji-shortcode"
+					:title="item.annotation"
+				>:{{ item.shortcode }}:</span>
 			</button>
 		</template>
 		<div
@@ -86,16 +82,18 @@ defineExpose({onKeyDown})
 </script>
 
 <style lang="scss" scoped>
+// A UIDropDownMenu of emoji: tooltip box, one row each with the glyph and its shortcode,
+// the highlight bar on the selected row.
 .emoji-items {
-	padding: 0.2rem;
+	padding: wow-px(4) wow-px(2);
 	position: relative;
-	border-radius: 0.5rem;
-	background: var(--white);
-	color: var(--grey-900);
-	overflow: hidden;
-	font-size: 0.9rem;
-	box-shadow: var(--shadow-md);
-	min-inline-size: 240px;
+	@include wow-tooltip;
+	background: rgb(10, 10, 22) padding-box;
+	color: var(--wow-white);
+	font-family: $wow-font;
+	text-shadow: 1px 1px 0 #000000;
+	font-size: .85rem;
+	min-inline-size: 12rem;
 	max-block-size: 300px;
 	overflow-y: auto;
 }
@@ -103,54 +101,42 @@ defineExpose({onKeyDown})
 .emoji-item {
 	display: flex;
 	align-items: center;
+	gap: .5rem;
 	margin: 0;
 	inline-size: 100%;
 	text-align: start;
 	background: transparent;
-	border-radius: $radius;
+	border-radius: 0;
 	border: 0;
-	padding: 0.4rem 0.6rem;
-	transition: background-color $transition;
+	padding: .1rem 1rem .1rem .75rem;
+	color: inherit;
+	font-family: inherit;
+	font-size: inherit;
+	cursor: pointer;
 
-	&.is-selected, &:hover {
-		background: var(--grey-100);
-		cursor: pointer;
+	&.is-selected {
+		background: url('#{$wow-textures}/buttons/ui-listbox-highlight.png') center / 100% 100% no-repeat;
+	}
+
+	&:hover:not(.is-selected, .no-results) {
+		// The game tints this grey texture with the row's colour; multiply does the same here.
+		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat var(--wow-gold);
+		background-blend-mode: multiply;
 	}
 
 	&.no-results {
-		color: var(--grey-500);
+		color: var(--wow-gray);
 		cursor: default;
 	}
 }
 
 .emoji-glyph {
-	font-size: 1.4rem;
-	margin-inline-end: 0.75rem;
+	font-size: 1.1rem;
 	flex-shrink: 0;
 }
 
-.emoji-info {
-	display: flex;
-	flex-direction: column;
-	min-inline-size: 0;
-	flex: 1;
-
-	p {
-		margin: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-}
-
 .emoji-shortcode {
-	font-family: monospace;
-	font-weight: 500;
-	color: var(--grey-800);
-}
-
-.emoji-annotation {
-	font-size: 0.75rem;
-	color: var(--grey-500);
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
 }
 </style>

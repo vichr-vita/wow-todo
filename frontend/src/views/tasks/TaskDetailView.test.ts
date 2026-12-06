@@ -25,6 +25,8 @@ vi.mock('vue-i18n', async importOriginal => ({
 }))
 
 vi.mock('@/i18n/lang/en.json', () => ({default: {}}))
+const playSound = vi.hoisted(() => vi.fn())
+vi.mock('@/helpers/wowSound', () => ({playSound}))
 
 import {ApiError} from '@/client/problem'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -86,13 +88,36 @@ async function mountDetail(taskId = 1, {visited = [], backdropView, stubs = {}}:
 		global: {
 			plugins: [createPinia(), router, [VueQueryPlugin, {queryClient}]],
 			mocks: {$t: (key: string) => key},
-			stubs: {Icon: true, XButton: true, Modal: true, TaskPropertyRow: false, ...stubs},
+			stubs: {Icon: true, XButton: true, Modal: true, TaskPropertyRow: false, WowScrollArea: false, ...stubs},
 			directives: {tooltip: () => {}, cy: () => {}, shortcut: () => {}},
 		},
 	})
 	await flushPromises()
 	return wrapper
 }
+
+describe('TaskDetailView open sound', () => {
+	beforeEach(() => {
+		playSound.mockClear()
+		sdk.tasksRead.mockReset()
+		sdk.tasksRead.mockImplementation(async ({path}: {path: {task: number}}) => ({data: serverTask(path.task)}))
+	})
+
+	it('plays the quest log open sound once when a quest opens', async () => {
+		await mountDetail()
+
+		expect(playSound.mock.calls.filter(([name]) => name === 'quest-log-open')).toHaveLength(1)
+	})
+
+	it('plays it again when the window switches to another quest', async () => {
+		const wrapper = await mountDetail()
+		playSound.mockClear()
+
+		await wrapper.setProps({taskId: 2})
+
+		expect(playSound).toHaveBeenCalledExactlyOnceWith('quest-log-open')
+	})
+})
 
 describe('TaskDetailView draft', () => {
 	beforeEach(() => {
@@ -149,6 +174,7 @@ describe('TaskDetailView mark done and go back', () => {
 		sdk.tasksRead.mockImplementation(async ({path}: {path: {task: number}}) => ({data: serverTask(path.task)}))
 		sdk.patchTasksRead.mockReset()
 		sdk.patchTasksRead.mockImplementation(async () => ({data: serverTask(1, {done: true})}))
+		window.history.replaceState(null, '')
 	})
 
 	function pressShiftT() {
@@ -158,6 +184,8 @@ describe('TaskDetailView mark done and go back', () => {
 	it('marks the task done and returns to the project list it was opened from', async () => {
 		projects[5] = {id: 5, title: 'Origin'}
 		const wrapper = await mountDetail(1, {visited: ['/projects/5', {path: '/tasks/1', state: {back: '/projects/5'}}]})
+		// The opener trackWindowOpeners records for a quest opened from the zone one history entry back.
+		window.history.replaceState({position: 1, windowOpener: {path: '/projects/5', position: 0}}, '')
 
 		pressShiftT()
 		await flushPromises()
@@ -326,8 +354,20 @@ describe('TaskDetailView property sidebar', () => {
 		expect(wrapper.find('.sidebar-toolbar').exists()).toBe(false)
 	})
 
+	it('keeps an unset optional attribute out of the frame until it is added', async () => {
+		serve({repeat_after: 0, repeat_mode: 0, hex_color: ''})
+		const wrapper = await mountDetail()
+		expect(wrapper.find('.property-repeat').exists()).toBe(false)
+		expect(wrapper.find('.property-color').exists()).toBe(false)
+
+		document.body.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyC', key: 'c', bubbles: true}))
+		await flushPromises()
+
+		expect(wrapper.find('.property-color').exists()).toBe(true)
+		expect(wrapper.find('.property-repeat').exists()).toBe(false)
+	})
+
 	it.each([
-		[{repeat_after: 0, repeat_mode: 0}, 'misc.notSet'],
 		[{repeat_after: 172800, repeat_mode: 0}, 'task.repeat.summary.days:{"count":2}'],
 		[{repeat_after: 0, repeat_mode: 1}, 'task.repeat.monthly'],
 		[{repeat_after: 604800, repeat_mode: 2}, 'task.repeat.summary.fromCurrentDate:{"interval":"task.repeat.summary.weeks:{\\"count\\":1}"}'],

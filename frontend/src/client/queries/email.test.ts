@@ -55,7 +55,7 @@ it('reports an immediate change when the server confirms without a pending email
 		},
 	})
 	expect(client.getQueryData(accountKeys.user(1))).toEqual(normalizeUserInfo(account))
-	expect(success).toHaveBeenCalledWith({message: 'Your email address was successfully updated.'})
+	expect(success).toHaveBeenCalledWith({message: 'Email address changed.'})
 })
 
 it('clears the cached pending email when the change is cancelled', async () => {

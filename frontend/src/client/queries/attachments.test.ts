@@ -131,6 +131,6 @@ describe('attachments', () => {
 		expect(client.getQueryData(attachmentKeys.blob(1, 4))).toBe('blob:other')
 		expect(client.getQueryCache().getAll()).toHaveLength(before - 2)
 		expect(client.getQueryState(boardKey)?.isInvalidated).toBe(true)
-		expect(success).toHaveBeenCalledWith({message: 'The attachment was successfully deleted.'})
+		expect(success).toHaveBeenCalledWith({message: 'Quest item destroyed.'})
 	})
 })

@@ -1,27 +1,25 @@
 <template>
 	<span class="trash-row-actions">
 		<BaseButton
-			v-tooltip="$t('trash.restore')"
 			v-cy="restoreCy"
 			:data-trash-action="TRASH_ROW_ACTION.restore"
 			class="trash-action"
-			:aria-label="$t('trash.restore')"
 			:aria-disabled="pending || undefined"
+			data-sound="click"
 			@click="emit('restore')"
 		>
-			<Icon icon="undo" />
+			{{ $t('trash.restore') }}
 		</BaseButton>
 		<BaseButton
 			v-if="canDeleteForever"
-			v-tooltip="$t('trash.deleteForever')"
 			v-cy="deleteForeverCy"
 			:data-trash-action="TRASH_ROW_ACTION.deleteForever"
 			class="trash-action trash-action--danger"
-			:aria-label="$t('trash.deleteForever')"
 			:aria-disabled="pending || undefined"
+			data-sound="menu-open"
 			@click="emit('deleteForever')"
 		>
-			<Icon icon="trash-alt" />
+			{{ $t('trash.deleteForever') }}
 		</BaseButton>
 	</span>
 </template>
@@ -54,26 +52,26 @@ const emit = defineEmits<{
 <style lang="scss" scoped>
 .trash-row-actions {
 	display: inline-flex;
-	gap: .25rem;
+	flex-wrap: wrap;
+	gap: .25rem .75rem;
 }
 
+// Small gold text actions that brighten on hover, like Edit in the guild roster.
 .trash-action {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	inline-size: 2rem;
-	block-size: 2rem;
-	border-radius: $radius;
-	color: var(--grey-500);
-	transition: color $transition, background-color $transition;
+	color: var(--wow-gold);
+	font-size: .85em;
+	text-shadow: 1px 1px 0 #000000;
+	white-space: nowrap;
+	transition: color $transition;
 
-	&:hover {
-		color: var(--primary);
-		background-color: var(--grey-200);
+	&:hover,
+	&:focus-visible {
+		color: var(--wow-white);
 	}
 
-	&--danger:hover {
-		color: var(--danger);
+	&--danger:hover,
+	&--danger:focus-visible {
+		color: var(--wow-red);
 	}
 }
 </style>

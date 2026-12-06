@@ -10,6 +10,7 @@ import {
 import type {Label, LabelWritable} from '@/client/generated'
 import {queryClient} from '@/client/queryClient'
 import {fetchAllPages} from './fetchAllPages'
+import {tasksQuery} from './tasks'
 import {colorFromHex} from '@/helpers/color/colorFromHex'
 import {i18n} from '@/i18n'
 import {success} from '@/message'
@@ -52,6 +53,13 @@ export function labelsQuery() {
 		select: sortLabelsAlphabetically,
 		staleTime: 5 * 60 * 1000,
 	})
+}
+
+// The open quests that carry a tag, for the Quests column of the Tags roster. One quest per
+// page keeps the request small, and the page's total is the count. It lives under the task
+// list keys, so quest changes refresh it.
+export function openQuestCountQuery(labelId: number) {
+	return tasksQuery({params: {filter: `labels in ${labelId} && done = false`, per_page: 1}})
 }
 
 export function ensureLabels(): Promise<Label[]> {

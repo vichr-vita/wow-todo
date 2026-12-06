@@ -16,7 +16,7 @@ test.describe('Project View Gantt', () => {
 		}
 
 		function includeSubprojectsCheckbox(page: Page) {
-			return page.locator('label.base-checkbox__label').filter({hasText: 'Include subprojects'})
+			return page.locator('label.base-checkbox__label').filter({hasText: 'Include subzones'})
 		}
 
 		test('Stays checked after toggling it', async ({authenticatedPage: page}) => {
@@ -45,7 +45,7 @@ test.describe('Project View Gantt', () => {
 			await checkbox.click()
 			await expect(checkbox.locator('input[type="checkbox"]')).toBeChecked()
 
-			await page.locator('label.base-checkbox__label').filter({hasText: 'Show tasks without date'}).click()
+			await page.locator('label.base-checkbox__label').filter({hasText: 'Show undated quests'}).click()
 
 			await expect(page).toHaveURL(/include_subprojects=true/)
 			await expect(checkbox.locator('input[type="checkbox"]')).toBeChecked()
@@ -64,13 +64,14 @@ test.describe('Project View Gantt', () => {
 		await page.reload()
 		await page.waitForLoadState('networkidle')
 
-		// Open the date range picker
-		const dateInput = page.locator('.project-gantt .gantt-options .date-range-input__trigger')
-		await expect(dateInput).toBeVisible()
-		await dateInput.click()
+		// Open the custom range calendar from the range menu
+		const rangeBox = page.locator('.project-gantt .date-range-menu__box')
+		await expect(rangeBox).toBeVisible()
+		await rangeBox.click()
+		await page.locator('.project-gantt .date-range-menu__entry').filter({hasText: 'Custom Range'}).click()
 
 		// Wait for the calendar to be visible and open
-		const calendar = page.locator('.project-gantt .date-range-input .popup.is-open')
+		const calendar = page.locator('.project-gantt .date-range-menu .popup.is-open')
 		await expect(calendar).toBeVisible({timeout: 10000})
 
 		// Verify the first weekday in the calendar is Monday
@@ -126,7 +127,7 @@ test.describe('Project View Gantt', () => {
 		})
 		await page.goto('/projects/1/2')
 
-		await page.locator('.gantt-options .fancy-checkbox').filter({hasText: 'Show tasks without date'}).click()
+		await page.locator('.project-gantt .fancy-checkbox').filter({hasText: 'Show undated quests'}).click()
 
 		await expect(page.locator('.gantt-rows')).not.toBeEmpty()
 		await expect(page.locator('.gantt-rows')).toContainText(tasks[0].title)
@@ -172,12 +173,25 @@ test.describe('Project View Gantt', () => {
 
 		await page.goto('/projects/1/2')
 
-		await page.locator('.project-gantt .gantt-options .date-range-input__trigger').click()
-		await page.locator('.project-gantt .date-range-input .calendar-month__day').first().click()
-		await page.locator('.project-gantt .date-range-input .calendar-month__day').last().click()
+		await page.locator('.project-gantt .date-range-menu__box').click()
+		await page.locator('.project-gantt .date-range-menu__entry').filter({hasText: 'Custom Range'}).click()
+		await page.locator('.project-gantt .date-range-menu .calendar-month__day').first().click()
+		await page.locator('.project-gantt .date-range-menu .calendar-month__day').last().click()
 
-		await expect(page).toHaveURL(/dateFrom=2022-09-25/)
-		await expect(page).toHaveURL(/dateTo=2022-11-05/)
+		// The calendar opens on November 2022, the month the default range starts in.
+		await expect(page).toHaveURL(/dateFrom=2022-10-30/)
+		await expect(page).toHaveURL(/dateTo=2022-12-10/)
+	})
+
+	test('Should step the date range with the page arrows', async ({authenticatedPage: page}) => {
+		await ProjectFactory.create(1)
+		await ProjectViewFactory.create(1, {id: 2, project_id: 1, view_kind: 1})
+		await page.goto('/projects/1/2?dateFrom=2022-09-25&dateTo=2022-10-01')
+
+		await page.locator('.project-gantt .date-range-menu__step.is-later').click()
+
+		await expect(page).toHaveURL(/dateFrom=2022-10-02/)
+		await expect(page).toHaveURL(/dateTo=2022-10-08/)
 	})
 
 	test('Should change the date range based on date query parameters', async ({authenticatedPage: page}) => {
@@ -188,7 +202,7 @@ test.describe('Project View Gantt', () => {
 		await expect(page.locator('.gantt-timeline-months')).toContainText('September 2022')
 		await expect(page.locator('.gantt-timeline-months')).toContainText('October 2022')
 		await expect(page.locator('.gantt-timeline-months')).toContainText('November 2022')
-		await expect(page.locator('.project-gantt .gantt-options .date-range-input__trigger')).toHaveText('Sep 25, 2022 – Nov 5, 2022')
+		await expect(page.locator('.project-gantt .date-range-menu__value')).toHaveText('Sep 25 – Nov 5 \'22')
 	})
 
 	test('Should open a task when double clicked on it', async ({authenticatedPage: page}) => {
@@ -224,7 +238,7 @@ test.describe('Project View Gantt', () => {
 		await expect(page).toHaveURL(/\/tasks\//)
 
 		// Close the modal
-		await page.locator('dialog[open] .modal-container > .close').click()
+		await page.locator('dialog[open] .quest-frame__close:visible').first().click()
 
 		// Verify the date range query parameters are preserved
 		await expect(page).toHaveURL(/dateFrom=2022-09-25/)

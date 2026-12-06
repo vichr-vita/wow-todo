@@ -48,7 +48,7 @@ describe('McpClientGuide', () => {
 	it('explains ChatGPT support without offering credentials', async () => {
 		mountGuide()
 		await wrapper.get('select').setValue('chatgpt')
-		expect(wrapper.text()).toContain('OAuth')
+		expect(wrapper.text()).toContain('needs a sign-in')
 		expect(wrapper.text()).not.toContain(token)
 		expect(wrapper.find('button').exists()).toBe(false)
 	})

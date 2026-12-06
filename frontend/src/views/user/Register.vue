@@ -10,12 +10,11 @@
 			>
 				{{ $t(inviteState.status === 'invalid' ? 'user.auth.inviteInvalid' : 'user.auth.inviteLoadFailed') }}
 			</Message>
-			<RouterLink
-				:to="{name: 'user.login'}"
-				class="inline-link"
-			>
-				{{ $t('user.auth.login') }}
-			</RouterLink>
+			<div class="glue-buttons">
+				<XButton :to="{name: 'user.login'}">
+					{{ $t('user.auth.login') }}
+				</XButton>
+			</div>
 		</template>
 	</template>
 	<div v-else-if="isInvite || configStore.auth.local.registration_enabled">
@@ -49,7 +48,6 @@
 				v-focus
 				:label="$t('user.auth.username')"
 				name="username"
-				:placeholder="$t('user.auth.usernamePlaceholder')"
 				required
 				type="text"
 				autocomplete="username"
@@ -63,7 +61,6 @@
 				v-model="credentials.email"
 				:label="$t('user.auth.email')"
 				name="email"
-				:placeholder="$t('user.auth.emailPlaceholder')"
 				required
 				type="email"
 				:error="emailError"
@@ -76,7 +73,7 @@
 				<label
 					class="label"
 					for="password"
-				>{{ $t('user.auth.password') }}</label>
+				>{{ $t('user.auth.accountPassword') }}</label>
 				<Password
 					v-model="credentials.password"
 					:validate-initially="validatePasswordInitially"
@@ -91,15 +88,22 @@
 				</p>
 			</div>
 
-			<XButton
-				id="register-submit"
-				:loading="isLoading"
-				class="mie-2"
-				:disabled="!everythingValid"
-				@click="submit"
-			>
-				{{ $t('user.auth.createAccount') }}
-			</XButton>
+			<div class="glue-buttons">
+				<XButton
+					id="register-submit"
+					:loading="isLoading"
+					:disabled="!everythingValid"
+					@click="submit"
+				>
+					{{ $t('user.auth.createAccount') }}
+				</XButton>
+				<XButton
+					:to="{ name: 'user.login' }"
+					variant="secondary"
+				>
+					{{ $t('user.auth.login') }}
+				</XButton>
+			</div>
 
 			<Message
 				v-if="configStore.demo_mode_enabled"
@@ -110,16 +114,6 @@
 				{{ $t('demo.accountWillBeDeleted') }}<br>
 				<strong class="is-uppercase">{{ $t('demo.everythingWillBeDeleted') }}</strong>
 			</Message>
-
-			<p class="mbs-2">
-				{{ $t('user.auth.alreadyHaveAnAccount') }}
-				<RouterLink
-					:to="{ name: 'user.login' }"
-					class="inline-link"
-				>
-					{{ $t('user.auth.login') }}
-				</RouterLink>
-			</p>
 		</form>
 	</div>
 	<Message
@@ -148,6 +142,7 @@ import {useRedirectToLastVisited} from '@/composables/useRedirectToLastVisited'
 import {useAuthStore} from '@/stores/auth'
 import {useConfigStore} from '@/stores/config'
 import {validatePassword} from '@/helpers/validatePasswort'
+import {playSound} from '@/helpers/wowSound'
 
 const isInvite = ref(hasInviteLink())
 type InviteState = {status: 'loading' | 'invalid' | 'error'} | {status: 'ready', link: PublicInviteLink}
@@ -295,6 +290,7 @@ async function submit() {
 		} else {
 			await authStore.register(toRaw(credentials))
 		}
+		playSound('enter-world')
 		redirectIfSaved()
 	} catch (e: unknown) {
 		if (isInvite.value && e instanceof Object && 'code' in e && e.code === 2005) {
@@ -327,10 +323,3 @@ async function submit() {
 	}
 }
 </script>
-
-<style lang="scss" scoped>
-// Underline links sitting inside body text so they're not distinguished by color alone
-.inline-link {
-	text-decoration: underline;
-}
-</style>

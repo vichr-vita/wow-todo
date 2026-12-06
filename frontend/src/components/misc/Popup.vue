@@ -9,6 +9,7 @@
 		v-if="asSheet && openValue"
 		variant="sheet"
 		:title="sheetTitle"
+		escape-sound="menu-close"
 		@close="close"
 	>
 		<template
@@ -51,6 +52,7 @@ import {autoUpdate, computePosition, flip, offset, shift, size, type Placement} 
 
 import Modal from '@/components/misc/Modal.vue'
 import {useIsMobile} from '@/composables/useIsMobile'
+import {playSound} from '@/helpers/wowSound'
 
 const props = withDefaults(defineProps<{
 	open?: boolean
@@ -110,6 +112,7 @@ function toggle() {
 	}
 	openValue.value = !openValue.value
 	emit('update:open', openValue.value)
+	playSound(openValue.value ? 'menu-open' : 'menu-close')
 	return openValue.value
 }
 
@@ -135,6 +138,7 @@ function onToggle(event: Event) {
 	}
 
 	// Outside click or Escape: the browser closed the popover, so mirror it into our state.
+	playSound('menu-close')
 	closedByLightDismiss = true
 	setTimeout(() => {
 		closedByLightDismiss = false
@@ -172,6 +176,7 @@ function dismissWithoutPopoverApi() {
 		return
 	}
 
+	playSound('menu-close')
 	closedByLightDismiss = true
 	setTimeout(() => {
 		closedByLightDismiss = false
@@ -236,13 +241,46 @@ onScopeDispose(() => {
 <style scoped lang="scss">
 // :where() keeps the popover reset at zero specificity so consumers can still style :deep(.popup).
 :where(.popup) {
+	// A popup floats on a dark Classic box even when its trigger sits on parchment, so it
+	// restores the dark frame's colour tokens that the parchment ink mixin redefines.
+	--text: var(--wow-white);
+	--text-strong: var(--wow-gold);
+	--text-light: var(--wow-header);
+	--text-muted: #9d9d9d;
+	--link: var(--primary);
+	--link-hover: var(--wow-white);
+	--border: hsl(34, 11%, 22%);
+	--card-border-color: var(--border);
+	--white: hsla(var(--white-h), var(--white-s), var(--white-l), var(--white-a));
+	--scheme-main: var(--white);
+	--grey-50: hsl(var(--grey-50-hsl));
+	--grey-100: hsl(var(--grey-100-hsl));
+	--grey-200: hsl(32, 12%, 16%);
+	--grey-300: hsl(34, 11%, 27%);
+	--grey-400: hsl(36, 10%, 42%);
+	--grey-500: hsl(var(--grey-500-hsl));
+	--grey-600: hsl(40, 14%, 72%);
+	--grey-700: hsl(42, 20%, 82%);
+	--grey-800: hsl(44, 30%, 90%);
+	--grey-900: hsl(var(--grey-900-hsl));
+	--input-color: var(--wow-white);
+	--input-background-color: rgba(0, 0, 0, .55);
+	--input-border-color: var(--wow-metal);
+	--input-placeholder-color: #8c8c8c;
+	--input-hover-border-color: #a39a88;
+	--input-focus-border-color: var(--wow-gold);
+	--danger-text: var(--danger);
+	--success-text: var(--success);
+	--wow-heading: var(--wow-gold);
+
 	position: fixed;
 	inset: unset;
 	margin: 0;
 	border: 0;
 	padding: 0;
 	background: transparent;
-	color: inherit;
+	color: var(--wow-white);
+	text-shadow: 1px 1px 0 #000000;
 	overflow-y: auto;
 	opacity: 0;
 	// Fade in only: the closing fade would need display/overlay allow-discrete, which paints badly

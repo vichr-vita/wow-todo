@@ -2,12 +2,47 @@
 	<svg
 		class="gantt-row-bars"
 		:width="totalWidth"
-		height="40"
+		:height="layout.rowHeight"
 		xmlns="http://www.w3.org/2000/svg"
 		role="img"
 		:aria-label="$t('project.gantt.taskBarsForRow', { rowId })"
 		:data-row-id="rowId"
 	>
+		<!-- The status bar texture, stretched over each bar's box and multiplied onto its colour. -->
+		<defs>
+			<pattern
+				:id="`statusbar-${rowId}`"
+				width="1"
+				height="1"
+				patternContentUnits="objectBoundingBox"
+			>
+				<image
+					:href="'/wow/textures/targetingframe/ui-statusbar.png'"
+					width="1"
+					height="1"
+					preserveAspectRatio="none"
+				/>
+			</pattern>
+			<!-- Darkens a bar's last stretch where it runs on past the chart's date range. -->
+			<linearGradient
+				:id="`overflow-fade-${rowId}`"
+				x1="0"
+				y1="0"
+				x2="1"
+				y2="0"
+			>
+				<stop
+					offset="0%"
+					stop-color="#000"
+					stop-opacity="0"
+				/>
+				<stop
+					offset="100%"
+					stop-color="#000"
+					stop-opacity=".85"
+				/>
+			</linearGradient>
+		</defs>
 		<GanttBarPrimitive
 			v-for="bar in bars"
 			:key="bar.id"
@@ -50,28 +85,118 @@
 						stop-opacity="0"
 					/>
 				</linearGradient>
+				<!-- The same fade as a mask, so the bar texture and rim fade with the colour. -->
+				<linearGradient
+					:id="`fade-gradient-${bar.id}`"
+					x1="0"
+					y1="0"
+					x2="1"
+					y2="0"
+				>
+					<stop
+						:offset="bar.meta?.dateType === 'endOnly' ? '0%' : '60%'"
+						stop-color="#fff"
+						:stop-opacity="bar.meta?.dateType === 'endOnly' ? 0 : 1"
+					/>
+					<stop
+						:offset="bar.meta?.dateType === 'endOnly' ? '40%' : '100%'"
+						stop-color="#fff"
+						:stop-opacity="bar.meta?.dateType === 'endOnly' ? 1 : 0"
+					/>
+				</linearGradient>
+				<mask :id="`fade-${bar.id}`">
+					<rect
+						:x="getBarX(bar)"
+						:y="BAR_Y"
+						:width="getBarWidth(bar)"
+						:height="BAR_HEIGHT"
+						:fill="`url(#fade-gradient-${bar.id})`"
+					/>
+				</mask>
 			</defs>
+
+			<!-- A quest with only a deadline: a diamond on its due day in the difficulty colour,
+			     shaded with the status bar texture and rimmed in gold like the parent diamonds. -->
+			<g
+				v-if="isDueOnly(bar)"
+				class="gantt-due-marker"
+			>
+				<polygon
+					:points="getDueMarkerPoints(bar)"
+					class="gantt-due-marker-shadow"
+				/>
+				<polygon
+					v-tooltip="getBarTooltip(bar)"
+					:points="getDueMarkerPoints(bar)"
+					:fill="getBarFill(bar)"
+					:opacity="bar.meta?.isDone ? 0.5 : 1"
+					class="gantt-bar"
+					role="button"
+					:aria-label="getBarAriaLabel(bar)"
+					:aria-pressed="isRowFocused"
+					@pointerdown="handleBarPointerDown(bar, $event)"
+				/>
+				<polygon
+					:points="getDueMarkerPoints(bar)"
+					:fill="`url(#statusbar-${rowId})`"
+					class="gantt-bar-texture"
+				/>
+				<polygon
+					:points="getDueMarkerPoints(bar)"
+					class="gantt-due-marker-rim"
+				/>
+			</g>
 
 			<!-- Main bar (regular task) -->
 			<rect
-				v-if="!bar.meta?.isParent"
+				v-else-if="!bar.meta?.isParent"
 				v-tooltip="getBarTooltip(bar)"
 				:x="getBarX(bar)"
-				:y="4"
+				:y="BAR_Y"
 				:width="getBarWidth(bar)"
-				:height="32"
-				:rx="4"
+				:height="BAR_HEIGHT"
+				:rx="3"
 				:fill="getBarFillAttr(bar)"
 				:opacity="bar.meta?.isDone ? 0.5 : 1"
-				:stroke="getBarStroke(bar)"
-				:stroke-width="getBarStrokeWidth(bar)"
-				:stroke-dasharray="isDateless(bar) ? '5,5' : 'none'"
 				class="gantt-bar"
 				role="button"
 				:aria-label="getBarAriaLabel(bar)"
 				:aria-pressed="isRowFocused"
 				@pointerdown="handleBarPointerDown(bar, $event)"
 			/>
+			<!-- An undated bar has no texture: on its faint fill the texture would paint its own grey. -->
+			<rect
+				v-if="!bar.meta?.isParent && !isDateless(bar) && !isDueOnly(bar)"
+				:x="getBarX(bar)"
+				:y="BAR_Y"
+				:width="getBarWidth(bar)"
+				:height="BAR_HEIGHT"
+				:rx="2"
+				:fill="`url(#statusbar-${rowId})`"
+				:opacity="bar.meta?.isDone ? 0.5 : 1"
+				:mask="isPartialDate(bar) ? `url(#fade-${bar.id})` : undefined"
+				class="gantt-bar-texture"
+			/>
+			<rect
+				v-if="!bar.meta?.isParent && !isDueOnly(bar)"
+				:x="getBarX(bar)"
+				:y="BAR_Y"
+				:width="getBarWidth(bar)"
+				:height="BAR_HEIGHT"
+				:rx="3"
+				:mask="isPartialDate(bar) ? `url(#fade-${bar.id})` : undefined"
+				class="gantt-bar-border"
+				:class="{'is-undated': isDateless(bar)}"
+			/>
+			<!-- A quest without dates is an empty, parchment-tinted status bar marked with the
+			     grey question mark of a quest not yet done, so it reads as "no dates yet". -->
+			<text
+				v-if="!bar.meta?.isParent && isDateless(bar)"
+				:x="Math.max(getBarX(bar), 0) + UNDATED_MARK_INSET"
+				:y="BAR_Y + BAR_HEIGHT / 2 + 5"
+				class="gantt-undated-mark"
+				aria-hidden="true"
+			>?</text>
 
 			<!-- Parent summary bar (full height with diamond endpoints) -->
 			<g
@@ -85,44 +210,62 @@
 			>
 				<rect
 					:x="getBarX(bar)"
-					:y="4"
+					:y="BAR_Y"
 					:width="getBarWidth(bar)"
-					:height="32"
-					:rx="4"
+					:height="BAR_HEIGHT"
+					:rx="3"
 					:fill="getBarFillAttr(bar)"
 					:opacity="bar.meta?.isDone ? 0.5 : 1"
-					:stroke="getBarStroke(bar)"
-					:stroke-width="getBarStrokeWidth(bar)"
+					:stroke="isDateless(bar) ? 'var(--wow-metal)' : 'none'"
+					:stroke-width="isDateless(bar) ? 1.5 : 0"
 					:stroke-dasharray="bar.meta?.hasDerivedDates ? '4,2' : 'none'"
 				/>
-				<!-- Left diamond -->
+				<rect
+					:x="getBarX(bar)"
+					:y="BAR_Y"
+					:width="getBarWidth(bar)"
+					:height="BAR_HEIGHT"
+					:rx="2"
+					:fill="`url(#statusbar-${rowId})`"
+					class="gantt-bar-texture"
+				/>
+				<rect
+					:x="getBarX(bar)"
+					:y="BAR_Y"
+					:width="getBarWidth(bar)"
+					:height="BAR_HEIGHT"
+					:rx="3"
+					class="gantt-bar-border"
+				/>
+				<!-- The end diamonds, left out on a bar too short to show them apart from it. -->
 				<polygon
+					v-if="hasParentDiamonds(bar)"
 					:points="getLeftDiamondPoints(bar)"
-					:fill="getParentDiamondFill(bar)"
+					:fill="getParentDiamondFill()"
 					:stroke="getBarFillAttr(bar)"
 					stroke-width="1"
 					:opacity="bar.meta?.isDone ? 0.5 : 1"
 				/>
-				<!-- Right diamond -->
 				<polygon
+					v-if="hasParentDiamonds(bar)"
 					:points="getRightDiamondPoints(bar)"
-					:fill="getParentDiamondFill(bar)"
+					:fill="getParentDiamondFill()"
 					:stroke="getBarFillAttr(bar)"
 					stroke-width="1"
 					:opacity="bar.meta?.isDone ? 0.5 : 1"
 				/>
 			</g>
 
-			<!-- Left resize handle (hidden for endOnly bars) -->
+			<!-- Left resize handle (hidden for endOnly bars and deadline markers) -->
 			<rect
-				v-if="bar.meta?.dateType !== 'endOnly'"
+				v-if="bar.meta?.dateType !== 'endOnly' && !isDueOnly(bar)"
 				:x="getBarX(bar) - RESIZE_HANDLE_OFFSET"
-				:y="4"
+				:y="BAR_Y"
 				:width="6"
-				:height="32"
+				:height="BAR_HEIGHT"
 				:rx="3"
-				fill="var(--white)"
-				stroke="var(--primary)"
+				fill="var(--wow-gold)"
+				stroke="#000"
 				stroke-width="1"
 				class="gantt-resize-handle gantt-resize-left"
 				role="button"
@@ -130,16 +273,16 @@
 				@pointerdown="startResize(bar, 'start', $event)"
 			/>
 
-			<!-- Right resize handle (hidden for startOnly bars) -->
+			<!-- Right resize handle (hidden for startOnly bars and deadline markers) -->
 			<rect
-				v-if="bar.meta?.dateType !== 'startOnly'"
+				v-if="bar.meta?.dateType !== 'startOnly' && !isDueOnly(bar)"
 				:x="getBarX(bar) + getBarWidth(bar) - RESIZE_HANDLE_OFFSET"
-				:y="4"
+				:y="BAR_Y"
 				:width="6"
-				:height="32"
+				:height="BAR_HEIGHT"
 				:rx="3"
-				fill="var(--white)"
-				stroke="var(--primary)"
+				fill="var(--wow-gold)"
+				stroke="#000"
 				stroke-width="1"
 				class="gantt-resize-handle gantt-resize-right"
 				role="button"
@@ -147,29 +290,56 @@
 				@pointerdown="startResize(bar, 'end', $event)"
 			/>
 
-			<!-- Task label with clipping -->
-			<defs>
-				<clipPath :id="`clip-${bar.id}`">
-					<rect
-						:x="getBarX(bar) + 2"
-						:y="4"
-						:width="getBarWidth(bar) - 4"
-						:height="32"
-						:rx="4"
-					/>
-				</clipPath>
-			</defs>
+			<!-- A quest that runs on past the date range fades out at the chart's edge under
+			     a gold arrow pointing the way it continues, instead of stopping dead. -->
+			<template
+				v-for="edge in getOverflowEdges(bar)"
+				:key="edge"
+			>
+				<rect
+					:x="edge === 'end' ? totalWidth - OVERFLOW_FADE_WIDTH : 0"
+					:y="BAR_Y"
+					:width="OVERFLOW_FADE_WIDTH"
+					:height="BAR_HEIGHT"
+					:fill="`url(#overflow-fade-${rowId})`"
+					:transform="edge === 'start' ? `rotate(180 ${OVERFLOW_FADE_WIDTH / 2} ${BAR_Y + BAR_HEIGHT / 2})` : undefined"
+					class="gantt-bar-overflow"
+				/>
+				<polygon
+					:points="getOverflowArrowPoints(edge)"
+					class="gantt-bar-overflow gantt-bar-overflow-arrow"
+				/>
+			</template>
+
+			<!-- On a narrow chart the quest name is a caption above the bar, wrapped onto as
+			     many lines as it needs. -->
 			<text
-				:x="getBarTextX(bar)"
-				:y="24"
-				:text-anchor="bar.meta?.dateType === 'endOnly' ? 'end' : 'start'"
-				class="gantt-bar-text"
-				:fill="getBarTextColor(bar)"
-				:text-decoration="bar.meta?.isDone ? 'line-through' : 'none'"
-				:clip-path="`url(#clip-${bar.id})`"
+				v-if="caption"
+				:x="getCaptionX(bar) + captionIndent"
+				:y="layout.captionTop"
+				class="gantt-bar-text is-outside"
+				:class="{'is-done': bar.meta?.isDone}"
 				aria-hidden="true"
 			>
-				{{ bar.meta?.label || bar.id }}<tspan
+				<tspan
+					v-for="(line, lineIndex) in caption"
+					:key="lineIndex"
+					:x="getCaptionX(bar) + captionIndent"
+					:dy="CAPTION_LINE_HEIGHT"
+				>{{ line }}</tspan>
+			</text>
+			<!-- The quest name: inside the bar when it fits, otherwise beside it, never cut. -->
+			<text
+				v-else
+				:x="getBarLabel(bar).x"
+				:y="BAR_Y + BAR_HEIGHT / 2 + 5"
+				:text-anchor="getBarLabel(bar).anchor"
+				class="gantt-bar-text"
+				:class="{'is-outside': !getBarLabel(bar).inside, 'is-done': bar.meta?.isDone}"
+				:fill="getBarTextColor(bar)"
+				aria-hidden="true"
+			>
+				{{ getBarName(bar) }}<tspan
 					v-if="bar.meta?.projectTitle"
 					class="gantt-bar-project"
 					dx="6"
@@ -177,11 +347,12 @@
 			</text>
 		</GanttBarPrimitive>
 
-		<!-- Collapse/expand chevron for parent tasks — rendered after bars so it paints on top -->
+		<!-- Collapse/expand arrow for parent tasks: before the caption on a narrow chart, beside
+		     or just inside the bar on a wide one. Rendered after the bars so it paints on top. -->
 		<g
 			v-if="isParent && bars[0]"
 			class="gantt-collapse-toggle"
-			:transform="`translate(${Math.max(0, getBarX(bars[0]) - 14)}, 14)`"
+			:transform="`translate(${collapseTogglePosition.x}, ${collapseTogglePosition.y})`"
 			role="button"
 			:aria-label="isCollapsed
 				? $t('project.gantt.expandGroup', { task: bars[0]?.meta?.label || '' })
@@ -200,12 +371,12 @@
 			<polygon
 				v-if="isCollapsed"
 				points="2,0 10,5 2,10"
-				fill="var(--grey-500)"
+				fill="var(--wow-gold)"
 			/>
 			<polygon
 				v-else
 				points="0,2 10,2 5,10"
-				fill="var(--grey-500)"
+				fill="var(--wow-gold)"
 			/>
 		</g>
 	</svg>
@@ -217,10 +388,11 @@ import dayjs from 'dayjs'
 import {useI18n} from 'vue-i18n'
 
 import type {GanttBarModel} from '@/composables/useGanttBar'
-import {getTextColor, LIGHT} from '@/helpers/color/getTextColor'
 import {getNaturalDayCount} from '@/helpers/time/roundToNaturalDayBoundary'
 
 import GanttBarPrimitive from './primitives/GanttBarPrimitive.vue'
+import {BAR_HEIGHT, CAPTION_LINE_HEIGHT, COLLAPSE_TOGGLE_WIDTH, ganttRowLayout, measureLabel, questName} from './ganttLabel'
+import {difficultyColor} from '@/helpers/wowDifficulty'
 
 const props = defineProps<{
 	bars: GanttBarModel[]
@@ -243,6 +415,10 @@ const props = defineProps<{
 	rowId: string
 	isParent: boolean
 	isCollapsed: boolean
+	// The name wrapped into caption lines above the bar, on a narrow chart only.
+	caption?: string[]
+	// Caption lines every row of the chart has room for.
+	captionLineCount?: number
 }>()
 
 const emit = defineEmits<{
@@ -255,28 +431,74 @@ const emit = defineEmits<{
 const {t} = useI18n({useScope: 'global'})
 
 const RESIZE_HANDLE_OFFSET = 3
+// A slim Classic status bar, like the reputation and skill bars: centred in a wide chart's
+// row, under the caption lines in a narrow one.
+const layout = computed(() => ganttRowLayout(props.captionLineCount ?? 0))
+const BAR_Y = computed(() => layout.value.barY)
+// The blue of the skill bars, for quests without a difficulty or colour.
+const SKILL_BAR_BLUE = '#2533b4'
 const LABEL_PADDING = 8
+const DIAMOND_SIZE = 5
+// A parent bar narrower than three diamonds would vanish under its end diamonds.
+const PARENT_DIAMONDS_MIN_WIDTH = DIAMOND_SIZE * 2 * 3
+// The collapse arrow glyph is 10px square.
+const COLLAPSE_GLYPH_SIZE = 10
+const COLLAPSE_GLYPH_GAP = 2
+const DUE_MARKER_RADIUS = 13
+// How far the diamond's black outline reaches past its points; half the .gantt-due-marker-shadow stroke.
+const DUE_MARKER_OUTLINE = 2
 
-let measureCtx: CanvasRenderingContext2D | null | undefined
-function measureLabel(text: string): number {
-	if (measureCtx === undefined) {
-		measureCtx = document.createElement('canvas').getContext('2d')
-		if (measureCtx) {
-			const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-			// Must match .gantt-bar-text font-size
-			measureCtx.font = `${rootFontSize * 0.85}px ${getComputedStyle(document.body).fontFamily}`
-		}
-	}
-	return measureCtx ? measureCtx.measureText(text).width : text.length * 8
-}
 
-// Tooltip only for bars too narrow to show their full label
-function getBarTooltip(bar: GanttBarModel): string | undefined {
+// The faded parchment of an undated quest's bar, and where its question mark sits.
+const UNDATED_BAR_FILL = 'rgba(214, 184, 128, .2)'
+const UNDATED_MARK_INSET = 6
+const UNDATED_MARK_WIDTH = 10
+
+const OVERFLOW_FADE_WIDTH = 36
+const OVERFLOW_ARROW_WIDTH = 9
+
+// Every bar shows its quest name in a tooltip on hover, like a GameTooltip over a status bar.
+// A bar cut off by the date range also says on which side it continues.
+function getBarTooltip(bar: GanttBarModel): string {
 	const label = bar.meta?.label || bar.id
-	if (measureLabel(label) + LABEL_PADDING * 2 <= getBarWidth.value(bar)) {
-		return undefined
+	const edges = getOverflowEdges(bar)
+	if (edges.includes('start')) {
+		return `${label} (${t('project.gantt.startsEarlier', {date: bar.start.toLocaleDateString()})})`
+	}
+	if (edges.includes('end')) {
+		return `${label} (${t('project.gantt.endsLater', {date: bar.end.toLocaleDateString()})})`
 	}
 	return label
+}
+
+// The chart edges a bar runs past. A partial-date bar already fades out on its open end,
+// and a dateless placeholder has no real dates, so neither gets a marker there.
+function getOverflowEdges(bar: GanttBarModel): ('start' | 'end')[] {
+	if (isDateless(bar) || isDueOnly(bar)) {
+		return []
+	}
+	const start = getBarX.value(bar)
+	const end = start + getBarWidth.value(bar)
+	const edges: ('start' | 'end')[] = []
+	if (start < 0 && end > 0 && bar.meta?.dateType !== 'endOnly') {
+		edges.push('start')
+	}
+	if (end > props.totalWidth && start < props.totalWidth && bar.meta?.dateType !== 'startOnly') {
+		edges.push('end')
+	}
+	return edges
+}
+
+// A gold arrowhead just inside the chart edge, centred on the bar, pointing outwards.
+function getOverflowArrowPoints(edge: 'start' | 'end'): string {
+	const top = BAR_Y.value + 4
+	const bottom = BAR_Y.value + BAR_HEIGHT - 4
+	const middle = BAR_Y.value + BAR_HEIGHT / 2
+	if (edge === 'end') {
+		const tip = props.totalWidth - 3
+		return `${tip - OVERFLOW_ARROW_WIDTH},${top} ${tip},${middle} ${tip - OVERFLOW_ARROW_WIDTH},${bottom}`
+	}
+	return `${3 + OVERFLOW_ARROW_WIDTH},${top} 3,${middle} ${3 + OVERFLOW_ARROW_WIDTH},${bottom}`
 }
 
 function addDays(dateOrValue: Date | string | number, days: number): Date {
@@ -335,63 +557,144 @@ const getBarWidth = computed(() => (bar: GanttBarModel) => {
 	return computeBarWidth(bar)
 })
 
-const getBarTextX = computed(() => (bar: GanttBarModel) => {
-	if (bar.meta?.dateType === 'endOnly') {
-		return getBarX.value(bar) + getBarWidth.value(bar) - 8
+// Where the quest name goes. It sits inside the visible part of the bar when it fits;
+// otherwise it is printed beside the bar, to the right if the chart has room there and to
+// the left if not, the way a cast bar's text is never cut off. Parent bars keep clear of
+// their diamonds and of the collapse arrow on their left.
+const getBarLabel = computed(() => (bar: GanttBarModel): {x: number, anchor: 'start' | 'end', inside: boolean} => {
+	const label = [getBarName(bar), bar.meta?.projectTitle].filter(Boolean).join('  ')
+	const labelWidth = measureLabel(label)
+	// A deadline marker is never wide enough for its name, which goes beside the diamond.
+	const markerCenter = getDueMarkerCenter(bar)
+	const barStart = isDueOnly(bar) ? markerCenter - DUE_MARKER_RADIUS : getBarX.value(bar)
+	const barEnd = isDueOnly(bar) ? markerCenter + DUE_MARKER_RADIUS : barStart + getBarWidth.value(bar)
+	const visibleStart = Math.max(barStart, 0)
+	const visibleEnd = Math.min(barEnd, props.totalWidth)
+
+	// A collapse arrow inside the bar's start pushes the name along.
+	const toggleInside = bar.meta?.isParent && collapseTogglePosition.value.insideBar
+	// So does the question mark of an undated quest.
+	const undatedMark = isDateless(bar) && !bar.meta?.isParent ? UNDATED_MARK_INSET + UNDATED_MARK_WIDTH : 0
+	const insideStart = toggleInside ? collapseTogglePosition.value.x + COLLAPSE_TOGGLE_WIDTH : visibleStart + Math.max(LABEL_PADDING, undatedMark)
+
+	if (!isDueOnly(bar) && labelWidth + LABEL_PADDING <= visibleEnd - insideStart) {
+		return bar.meta?.dateType === 'endOnly'
+			? {x: visibleEnd - LABEL_PADDING, anchor: 'end', inside: true}
+			: {x: insideStart, anchor: 'start', inside: true}
 	}
-	// When the bar starts before the visible range, clamp text to the left edge
-	// so the title remains visible within the visible portion of the bar.
-	return Math.max(getBarX.value(bar) + 8, 8)
+
+	const outsideGap = LABEL_PADDING + (hasParentDiamonds(bar) ? DIAMOND_SIZE * 2 : 0)
+	const afterX = barEnd + outsideGap
+	const beforeX = barStart - outsideGap - (props.isParent && !toggleInside ? COLLAPSE_TOGGLE_WIDTH : 0)
+	const roomAfter = props.totalWidth - afterX
+	if (roomAfter >= labelWidth) {
+		return {x: afterX, anchor: 'start', inside: false}
+	}
+	if (beforeX >= labelWidth) {
+		return {x: beforeX, anchor: 'end', inside: false}
+	}
+	// Neither side has room (a narrow chart on a phone): the name slides left until it
+	// ends inside the chart and runs over the bar in white, as it does inside a bar.
+	return {x: Math.max(LABEL_PADDING / 2, props.totalWidth - labelWidth - LABEL_PADDING / 2), anchor: 'start', inside: true}
+})
+
+// A caption starts where the bar starts and slides left only as far as it must to end
+// inside the chart. A parent's caption starts with its collapse arrow, which the text follows.
+function getCaptionX(bar: GanttBarModel): number {
+	const width = captionIndent.value + Math.max(...(props.caption ?? []).map(measureLabel))
+	const start = Math.max(getBarX.value(bar), 0) + (hasParentDiamonds(bar) ? DIAMOND_SIZE : 0)
+	return Math.max(LABEL_PADDING / 2, Math.min(start, props.totalWidth - width - LABEL_PADDING / 2))
+}
+
+const captionIndent = computed(() => props.isParent ? COLLAPSE_TOGGLE_WIDTH : 0)
+
+// Where the parent's collapse arrow sits. On a narrow chart it leads the caption, so it never
+// lands on a short bar or its diamonds. On a wide chart it sits left of the bar and its start
+// diamond, or, when the bar starts too near the chart's left edge for that, just inside the
+// bar after its start diamond or overflow arrow.
+const collapseTogglePosition = computed((): {x: number, y: number, insideBar: boolean} => {
+	const bar = props.bars[0]
+	if (!bar) return {x: 0, y: 0, insideBar: false}
+	const barY = BAR_Y.value + (BAR_HEIGHT - COLLAPSE_GLYPH_SIZE) / 2
+	if (props.caption) {
+		// Level with the first caption line's lowercase letters.
+		const y = layout.value.captionTop + CAPTION_LINE_HEIGHT - COLLAPSE_GLYPH_SIZE - 1
+		return {x: getCaptionX(bar), y, insideBar: false}
+	}
+	const startDecoration = hasParentDiamonds(bar) ? DIAMOND_SIZE : 0
+	const besideX = getBarX.value(bar) - startDecoration - COLLAPSE_GLYPH_GAP - COLLAPSE_GLYPH_SIZE
+	if (besideX >= 0) return {x: besideX, y: barY, insideBar: false}
+	const afterStart = getOverflowEdges(bar).includes('start')
+		? 3 + OVERFLOW_ARROW_WIDTH
+		: getBarX.value(bar) + startDecoration
+	return {x: Math.max(afterStart, 0) + COLLAPSE_GLYPH_GAP + 1, y: barY, insideBar: true}
 })
 
 // Diamond endpoint helpers for parent summary bars
-const DIAMOND_SIZE = 5
+
+function hasParentDiamonds(bar: GanttBarModel): boolean {
+	return Boolean(bar.meta?.isParent) && getBarWidth.value(bar) >= PARENT_DIAMONDS_MIN_WIDTH
+}
 
 function getLeftDiamondPoints(bar: GanttBarModel): string {
 	const x = getBarX.value(bar) - DIAMOND_SIZE
-	const cy = 20 // vertical center of the bar
+	const cy = BAR_Y.value + BAR_HEIGHT / 2
 	return `${x},${cy} ${x + DIAMOND_SIZE},${cy - DIAMOND_SIZE} ${x + DIAMOND_SIZE * 2},${cy} ${x + DIAMOND_SIZE},${cy + DIAMOND_SIZE}`
 }
 
 function getRightDiamondPoints(bar: GanttBarModel): string {
 	const x = getBarX.value(bar) + getBarWidth.value(bar) + DIAMOND_SIZE
-	const cy = 20
+	const cy = BAR_Y.value + BAR_HEIGHT / 2
 	return `${x - DIAMOND_SIZE * 2},${cy} ${x - DIAMOND_SIZE},${cy - DIAMOND_SIZE} ${x},${cy} ${x - DIAMOND_SIZE},${cy + DIAMOND_SIZE}`
 }
 
-function getParentDiamondFill(bar: GanttBarModel): string {
-	// Use a darker shade for contrast on the full-height bar
-	if (bar.meta?.color) {
-		return 'var(--white)'
-	}
-	return 'var(--white)'
+function getParentDiamondFill(): string {
+	return 'var(--wow-gold)'
+}
+
+// Where the deadline diamond is centred: on the due day, moved in just far enough that the
+// whole diamond and its outline stay inside the chart when the day is at either end.
+function getDueMarkerCenter(bar: GanttBarModel): number {
+	const center = getBarX.value(bar) + getBarWidth.value(bar) / 2
+	const reach = DUE_MARKER_RADIUS + DUE_MARKER_OUTLINE
+	return Math.min(Math.max(center, reach), Math.max(reach, props.totalWidth - reach))
+}
+
+// The deadline diamond, centred on the due day and a little taller than a bar.
+function getDueMarkerPoints(bar: GanttBarModel): string {
+	const cx = getDueMarkerCenter(bar)
+	const cy = BAR_Y.value + BAR_HEIGHT / 2
+	const r = DUE_MARKER_RADIUS
+	return `${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`
 }
 
 function isPartialDate(bar: GanttBarModel) {
 	return bar.meta?.dateType === 'startOnly' || bar.meta?.dateType === 'endOnly'
 }
 
-function isDateless(bar: GanttBarModel) {
-	return !bar.meta?.hasActualDates && !isPartialDate(bar)
+function isDueOnly(bar: GanttBarModel) {
+	return bar.meta?.dateType === 'dueOnly'
 }
 
+function isDateless(bar: GanttBarModel) {
+	return !bar.meta?.hasActualDates && !isPartialDate(bar) && !isDueOnly(bar)
+}
+
+// Bars are tinted like the game tints its status bars: the quest's own colour when it has
+// one, otherwise its difficulty colour, otherwise the skill bar blue. Completed quests go grey.
 function getBarFill(bar: GanttBarModel) {
-	// Partial dates still have "actual" dates on one side — use the task color
-	if (isPartialDate(bar)) {
-		if (bar.meta?.color) {
-			return bar.meta.color
-		}
-		return 'var(--primary)'
+	if (isDateless(bar)) {
+		// A parent without dates of its own keeps its faint summary outline.
+		return bar.meta?.isParent ? 'rgba(255, 255, 255, .06)' : UNDATED_BAR_FILL
 	}
-
-	if (bar.meta?.hasActualDates) {
-		if (bar.meta?.color) {
-			return bar.meta.color
-		}
-		return 'var(--primary)'
+	if (bar.meta?.isDone) {
+		return 'var(--wow-difficulty-trivial)'
 	}
-
-	return 'var(--grey-100)'
+	if (bar.meta?.color) {
+		return bar.meta.color
+	}
+	const task = bar.meta?.task as {priority?: number} | undefined
+	return difficultyColor(task?.priority) ?? SKILL_BAR_BLUE
 }
 
 function getBarFillAttr(bar: GanttBarModel): string {
@@ -401,30 +704,14 @@ function getBarFillAttr(bar: GanttBarModel): string {
 	return getBarFill(bar)
 }
 
-function getBarStroke(bar: GanttBarModel) {
-	if (isDateless(bar)) {
-		return 'var(--grey-300)' // Gray for dashed border
-	}
-	return 'none'
+// The name printed on the bar, with "(Complete)" after a finished quest.
+function getBarName(bar: GanttBarModel): string {
+	return questName(bar.meta?.label || bar.id, bar.meta?.isDone, t('task.attributes.done'))
 }
 
-function getBarStrokeWidth(bar: GanttBarModel) {
-	if (isDateless(bar)) {
-		return '2'
-	}
-	return '0'
-}
-
+// Status bar text is always white with a black outline; dateless placeholders read grey.
 function getBarTextColor(bar: GanttBarModel) {
-	if (isDateless(bar)) {
-		return 'var(--grey-800)'
-	}
-
-	if (bar.meta?.color) {
-		return getTextColor(bar.meta.color)
-	}
-
-	return LIGHT
+	return isDateless(bar) ? 'var(--wow-header)' : 'var(--wow-white)'
 }
 
 function getBarAriaLabel(bar: GanttBarModel): string {
@@ -437,6 +724,8 @@ function getBarAriaLabel(bar: GanttBarModel): string {
 		dateType = t('project.gantt.partialDatesStart')
 	} else if (bar.meta?.dateType === 'endOnly') {
 		dateType = t('project.gantt.partialDatesEnd')
+	} else if (isDueOnly(bar)) {
+		dateType = t('project.gantt.deadlineOnly')
 	} else if (bar.meta?.hasActualDates) {
 		dateType = t('project.gantt.scheduledDates')
 	} else {
@@ -468,7 +757,7 @@ function startResize(bar: GanttBarModel, edge: 'start' | 'end', event: PointerEv
 		pointer-events: all;
 
 		&:hover {
-			opacity: 0.8;
+			filter: brightness(1.25);
 		}
 
 		&:active {
@@ -487,22 +776,101 @@ function startResize(bar: GanttBarModel, edge: 'start' | 'end', event: PointerEv
 	cursor: pointer;
 
 	&:hover polygon {
-		fill: var(--grey-700);
+		fill: var(--wow-white);
 	}
 
 	&:focus {
 		outline: none;
 
 		polygon {
-			fill: var(--primary);
+			fill: var(--wow-white);
 		}
 	}
 }
 
-.gantt-bar-text {
-	font-size: .85rem;
+.gantt-bar-overflow {
+	pointer-events: none;
+}
+
+.gantt-bar-overflow-arrow {
+	fill: var(--wow-gold);
+	stroke: #000000;
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+
+.gantt-bar-texture {
+	mix-blend-mode: multiply;
+	pointer-events: none;
+}
+
+// The deadline diamond: a black outline under a gold rim, so it reads on every row shade.
+.gantt-due-marker-shadow {
+	fill: none;
+	stroke: #000000;
+	stroke-width: 4;
+	stroke-linejoin: round;
+	pointer-events: none;
+}
+
+.gantt-due-marker-rim {
+	fill: none;
+	stroke: var(--wow-gold);
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+	pointer-events: none;
+}
+
+// The thin grey rim of the skill and reputation bars.
+.gantt-bar-border {
+	fill: none;
+	stroke: #9a9a9a;
+	stroke-width: 1.5;
+	pointer-events: none;
+}
+
+// An undated bar's rim is faint, so it reads as an empty slot of the frame.
+.gantt-bar-border.is-undated {
+	stroke-opacity: .45;
+}
+
+// The grey "?" of a quest giver whose quest is not done yet.
+.gantt-undated-mark {
+	font-family: $wow-font;
+	font-size: 1rem;
+	font-weight: 700;
+	fill: var(--wow-gray);
+	stroke: #000000;
+	stroke-width: 2.5px;
+	stroke-linejoin: round;
+	paint-order: stroke;
 	pointer-events: none;
 	user-select: none;
+}
+
+// GameFontHighlightSmall: white with a hard black outline so it reads on every bar colour.
+.gantt-bar-text {
+	font-family: $wow-font;
+	font-size: .85rem;
+	stroke: #000000;
+	stroke-width: 2.5px;
+	stroke-linejoin: round;
+	paint-order: stroke;
+	pointer-events: none;
+	user-select: none;
+}
+
+// A name printed beside its bar reads as a status bar caption: gold, like a label. It sits on
+// the bare chart, where the gold today line and the week rules can cross it, so its black
+// outline is thick enough to fill the gaps between the letters and break the line around them.
+.gantt-bar-text.is-outside {
+	fill: var(--wow-gold);
+	stroke-width: 5px;
+}
+
+// A finished quest is greyed out like a trivial one in the quest log, wherever its name sits.
+.gantt-bar-text.is-done {
+	fill: var(--wow-difficulty-trivial);
 }
 
 .gantt-bar-project {
@@ -537,7 +905,7 @@ function startResize(bar: GanttBarModel, edge: 'start' | 'end', event: PointerEv
 	outline: none; // Remove default browser outline
 	
 	.gantt-bar {
-		stroke: var(--primary) !important;
+		stroke: var(--wow-gold) !important;
 		stroke-width: 3 !important;
 	}
 }

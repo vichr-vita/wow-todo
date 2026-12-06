@@ -53,7 +53,8 @@ test.describe('Editor link prompt inside the Kanban task popup', () => {
 		await editor.click()
 		await page.keyboard.press('ControlOrMeta+a')
 
-		await description.locator('.editor-toolbar__button').filter({hasText: 'Link'}).click()
+		await description.getByRole('button', {name: 'Format'}).click()
+		await description.locator('.editor-toolbar .dropdown-item').filter({hasText: 'Link'}).click()
 
 		const urlInput = dialog.locator('input.input[placeholder="URL"]')
 		await expect(urlInput).toBeVisible()
@@ -110,7 +111,8 @@ test.describe('Editor link prompt inside the Kanban task popup', () => {
 		await editor.click()
 		await page.keyboard.press('ControlOrMeta+a')
 
-		await description.locator('.editor-toolbar__button').filter({hasText: 'Link'}).click()
+		await description.getByRole('button', {name: 'Format'}).click()
+		await description.locator('.editor-toolbar .dropdown-item').filter({hasText: 'Link'}).click()
 
 		const urlInput = dialog.locator('input.input[placeholder="URL"]')
 		await expect(urlInput).toBeVisible()

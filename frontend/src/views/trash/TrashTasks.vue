@@ -7,7 +7,6 @@
 			<XButton
 				v-cy="'emptyTaskTrash'"
 				variant="secondary"
-				icon="trash-alt"
 				danger
 				:aria-disabled="total === 0 || undefined"
 				@click="openEmptyModal()"
@@ -20,12 +19,10 @@
 			ref="listElement"
 			tabindex="-1"
 		>
-			<Card
+			<div
 				v-if="items.length > 0"
-				:padding="false"
-				class="has-overflow"
-				:has-content="false"
-				:loading="isFetching"
+				class="loader-container"
+				:class="{'is-loading': showListLoading}"
 			>
 				<ul class="trashed-tasks">
 					<li
@@ -56,12 +53,12 @@
 						/>
 					</li>
 				</ul>
-			</Card>
+			</div>
 			<p
 				v-else-if="showEmptyState"
 				ref="emptyStateElement"
 				tabindex="-1"
-				class="has-text-centered has-text-grey is-italic"
+				class="trash-empty"
 			>
 				{{ $t('trash.noTasks') }}
 			</p>
@@ -104,7 +101,6 @@
 import {computed} from 'vue'
 import {useQuery} from '@tanstack/vue-query'
 
-import Card from '@/components/misc/Card.vue'
 import Modal from '@/components/misc/Modal.vue'
 import PaginationEmit from '@/components/misc/PaginationEmit.vue'
 import SingleTaskInlineReadonly from '@/components/tasks/partials/SingleTaskInlineReadonly.vue'
@@ -122,6 +118,7 @@ import {
 import {useDeletedLabel} from '@/composables/useDeletedLabel'
 import {useTrashList} from '@/composables/useTrashList'
 import {formatDateLong} from '@/helpers/time/formatDate'
+import {useDelayedLoading} from '@/composables/useDelayedLoading'
 
 const deletedLabel = useDeletedLabel({
 	unknown: 'trash.deleted',
@@ -158,28 +155,30 @@ const {
 	empty: useEmptyTaskTrashMutation(),
 })
 
+const showListLoading = useDelayedLoading(isFetching)
 </script>
 
 <style lang="scss" scoped>
 .trashed-tasks {
 	list-style: none;
 	margin: 0;
-	padding: .5rem;
+	padding: 0;
 }
 
 .trashed-task {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	padding: .4rem;
-	border-radius: $radius;
-	transition: background-color $transition;
+	padding: wow-px(1) wow-px(4);
 
-	&:hover {
-		background-color: var(--grey-100);
+	&:hover,
+	&:focus-within {
+		background: url('#{$wow-textures}/questframe/ui-questlogtitlehighlight.png') center / 100% 100% no-repeat;
 	}
 
+	// The quest text gives way so the meta and actions stay on its line when they fit.
 	.task {
+		flex: 1 1 16rem;
 		cursor: default;
 	}
 }
@@ -187,8 +186,29 @@ const {
 .trashed-task-meta {
 	margin-inline-start: auto;
 	padding-inline: .75rem;
-	color: var(--grey-500);
-	font-size: .85rem;
+	color: var(--wow-gray);
+	font-size: .85em;
+	text-shadow: 1px 1px 0 #000000;
 	white-space: nowrap;
+}
+
+// On a phone the meta line starts under the quest title and the actions keep to the right
+// on the next line, like a mail line's sender and expiry.
+@media screen and (max-width: $tablet) {
+	.trashed-task-meta {
+		margin-inline-start: wow-px(20);
+		padding-inline: 0;
+	}
+
+	.trashed-task :deep(.trash-row-actions) {
+		margin-inline-start: auto;
+	}
+}
+
+.trash-empty {
+	padding-block: wow-px(24);
+	color: var(--wow-white);
+	text-align: center;
+	text-shadow: 1px 1px 0 #000000;
 }
 </style>

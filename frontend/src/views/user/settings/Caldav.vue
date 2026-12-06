@@ -6,24 +6,12 @@
 		<p>
 			{{ $t('user.settings.caldav.howTo') }}
 		</p>
-		<FormField
-			v-model="caldavUrl"
-			type="text"
-			readonly
-			:aria-label="$t('user.settings.caldav.urlLabel')"
-		>
-			<template #addon>
-				<XButton
-					v-tooltip="$t('misc.copy')"
-					:shadow="false"
-					icon="paste"
-					:aria-label="$t('misc.copy')"
-					@click="copy(caldavUrl)"
-				/>
-			</template>
-		</FormField>
+		<CopyAddress
+			:address="caldavUrl"
+			:label="$t('user.settings.caldav.urlLabel')"
+		/>
 
-		<h5 class="mbs-5 mbe-4 has-text-weight-bold">
+		<h5 class="section-title">
 			{{ $t('user.settings.caldav.tokens') }}
 		</h5>
 
@@ -68,8 +56,12 @@
 					v-for="tk in tokens"
 					:key="tk.id"
 				>
-					<td>{{ tk.id }}</td>
-					<td>{{ formatDateShort(tk.created) }}</td>
+					<td :data-label="$t('misc.id')">
+						{{ tk.id }}
+					</td>
+					<td :data-label="$t('misc.created')">
+						{{ formatDateShort(tk.created) }}
+					</td>
 					<td class="has-text-end">
 						<XButton
 							variant="secondary"
@@ -104,7 +96,6 @@
 		</Message>
 
 		<XButton
-			icon="plus"
 			class="mbe-4"
 			:loading="createMutation.isPending.value"
 			@click="createToken"
@@ -131,10 +122,9 @@ import {useRouteQuery} from '@vueuse/router'
 import {CALDAV_DOCS} from '@/urls'
 import {useTitle} from '@/composables/useTitle'
 import {useClampedPage} from '@/composables/useClampedPage'
-import {useCopyToClipboard} from '@/composables/useCopyToClipboard'
 import BaseButton from '@/components/base/BaseButton.vue'
 import Message from '@/components/misc/Message.vue'
-import FormField from '@/components/input/FormField.vue'
+import CopyAddress from './CopyAddress.vue'
 import Pagination from '@/components/misc/Pagination.vue'
 import {useQuery} from '@tanstack/vue-query'
 import {caldavTokensQuery, useCreateCaldavTokenMutation, useDeleteCaldavTokenMutation} from '@/client/queries/caldavTokens'
@@ -143,8 +133,6 @@ import { formatDateShort } from '@/helpers/time/formatDate'
 import type {Token} from '@/client/generated'
 import {useConfigStore} from '@/stores/config'
 import {useAuthStore} from '@/stores/auth'
-
-const copy = useCopyToClipboard()
 
 const {t} = useI18n({useScope: 'global'})
 useTitle(() => `${t('user.settings.caldav.title')} - ${t('user.settings.title')}`)
@@ -182,3 +170,13 @@ const username = computed(() => authStore.info?.username)
 const caldavUrl = computed(() => `${configStore.apiBase}/dav/principals/${username.value}/`)
 const isLocalUser = computed(() => authStore.info?.is_local_user)
 </script>
+
+<style lang="scss" scoped>
+// A sub-heading inside the panel, gold like the game's option group titles.
+.section-title {
+	@include wow-text-gold;
+	font-size: 1rem;
+	font-weight: 400;
+	margin-block: wow-px(12) wow-px(4);
+}
+</style>

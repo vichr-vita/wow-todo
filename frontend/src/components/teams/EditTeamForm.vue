@@ -1,17 +1,24 @@
 <template>
-	<Card
-		class="is-fullwidth"
-		:title="$t('team.edit.title', {team: team.name})"
+	<!-- The guild's own details in a second frame under the roster, with the same title
+	     plate, as option rows like the Guild Control frame. Its corner button rolls it up
+	     like the guild info pane. -->
+	<QuestLogFrame
+		class="guild-info"
+		:title="$t('team.edit.info')"
+		portrait="/wow/textures/icons/inv_misc_note_01.png"
+		collapsible
 	>
-		<form @submit.prevent="save()">
+		<form
+			:id="formId"
+			class="wow-option-rows"
+			@submit.prevent="save()"
+		>
 			<FormField
 				id="teamtext"
 				v-model="teamDraft.name"
-				v-focus
 				:label="$t('team.attributes.name')"
 				:disabled="membersLoading"
 				:loading="membersLoading"
-				:placeholder="$t('team.attributes.namePlaceholder')"
 				type="text"
 				:error="showErrorTeamnameRequired && teamDraft.name === '' ? $t('team.attributes.nameRequired') : null"
 			/>
@@ -31,41 +38,39 @@
 				<Editor
 					id="teamdescription"
 					v-model="teamDraft.description"
+					class="wow-note-box"
 					:class="{ disabled: loading }"
 					:disabled="loading"
-					:placeholder="$t('team.attributes.descriptionPlaceholder')"
 				/>
 			</FormField>
-
-			<div class="field has-addons mbs-4">
-				<div class="control is-fullwidth">
-					<XButton
-						:loading="loading"
-						class="is-fullwidth"
-						type="submit"
-					>
-						{{ $t('misc.save') }}
-					</XButton>
-				</div>
-				<div class="control">
-					<XButton
-						:loading="loading"
-						danger
-						icon="trash-alt"
-						:aria-label="$t('team.edit.delete.header')"
-						@click="emit('delete')"
-					/>
-				</div>
-			</div>
 		</form>
-	</Card>
+
+		<!-- Disband at the left, Save at the right, like the guild control buttons. -->
+		<template #footer>
+			<XButton
+				:loading="loading"
+				@click="emit('delete')"
+			>
+				{{ $t('team.edit.delete.header') }}
+			</XButton>
+			<XButton
+				class="is-end"
+				:loading="loading"
+				type="submit"
+				:form="formId"
+			>
+				{{ $t('misc.save') }}
+			</XButton>
+		</template>
+	</QuestLogFrame>
 </template>
 
 <script lang="ts" setup>
-import {ref} from 'vue'
+import {ref, useId} from 'vue'
 import Editor from '@/components/input/AsyncEditor'
 import FancyCheckbox from '@/components/input/FancyCheckbox.vue'
 import FormField from '@/components/input/FormField.vue'
+import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 import {createTeamDraft} from '@/client/queries/teams'
 import {useConfigStore} from '@/stores/config'
 import type {Team, TeamWritable} from '@/client/generated'
@@ -82,6 +87,7 @@ const emit = defineEmits<{
 }>()
 
 const configStore = useConfigStore()
+const formId = useId()
 // eslint-disable-next-line vue/no-setup-props-reactivity-loss -- seeded once so refetches keep the draft; parent keys on team id
 const teamDraft = ref(createTeamDraft(props.team))
 const showErrorTeamnameRequired = ref(false)
@@ -93,3 +99,8 @@ function save() {
 }
 </script>
 
+<style lang="scss" scoped>
+.guild-info {
+	margin-block-end: 0;
+}
+</style>

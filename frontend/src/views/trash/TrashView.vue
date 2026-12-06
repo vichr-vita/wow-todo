@@ -1,7 +1,11 @@
 <template>
-	<div class="content is-max-width-desktop">
-		<h1>{{ $t('trash.title') }}</h1>
-		<div class="trash-header">
+	<QuestLogFrame
+		:title="$t('trash.title')"
+		heading-level="h1"
+		portrait="/wow/textures/icons/inv_crate_01.png"
+		class="trash-frame"
+	>
+		<template #controls>
 			<SwitchView
 				is="nav"
 				:aria-label="$t('trash.tabs.label')"
@@ -21,11 +25,18 @@
 					{{ $t('quickActions.projects') }}
 				</BaseButton>
 			</SwitchView>
-			<!-- Each tab teleports its own actions here -->
-			<div id="trash-actions" />
-		</div>
+		</template>
+
 		<RouterView />
-	</div>
+
+		<template #footer>
+			<!-- Each tab teleports its own actions here -->
+			<div
+				id="trash-actions"
+				class="trash-actions"
+			/>
+		</template>
+	</QuestLogFrame>
 </template>
 
 <script setup lang="ts">
@@ -34,6 +45,7 @@ import {useI18n} from 'vue-i18n'
 
 import BaseButton from '@/components/base/BaseButton.vue'
 import SwitchView from '@/components/misc/SwitchView.vue'
+import QuestLogFrame from '@/components/misc/QuestLogFrame.vue'
 import {useTitle} from '@/composables/useTitle'
 
 const route = useRoute()
@@ -42,12 +54,12 @@ useTitle(() => t('trash.title'))
 </script>
 
 <style lang="scss" scoped>
-.trash-header {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1rem;
-	margin-block-end: 1rem;
+.trash-frame {
+	margin-inline: auto;
+	max-inline-size: 60rem;
+}
+
+.trash-actions {
+	margin-inline-start: auto;
 }
 </style>

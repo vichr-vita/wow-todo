@@ -15,14 +15,18 @@
 		</template>
 		<template #content="{close}">
 			<Card class="sort-popup">
-				<p class="sort-description has-text-grey is-size-7">
+				<p class="sort-description">
 					{{ $t('sorting.description') }}
 				</p>
 				<div class="field">
+					<label
+						class="label"
+						:for="selectId"
+					>{{ $t('misc.sortBy') }}</label>
 					<div class="select is-fullwidth">
 						<select
+							:id="selectId"
 							v-model="selected"
-							:aria-label="$t('misc.sortBy')"
 						>
 							<option
 								v-for="o in options"
@@ -36,16 +40,18 @@
 				</div>
 				<div class="actions">
 					<XButton
-						variant="tertiary"
-						@click="close()"
-					>
-						{{ $t('misc.cancel') }}
-					</XButton>
-					<XButton
 						variant="primary"
+						data-sound="menu-close"
 						@click="applySort(close)"
 					>
 						{{ $t('sorting.apply') }}
+					</XButton>
+					<XButton
+						variant="secondary"
+						data-sound="menu-close"
+						@click="close()"
+					>
+						{{ $t('misc.cancel') }}
 					</XButton>
 				</div>
 			</Card>
@@ -54,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import {ref, computed, watch} from 'vue'
+import {ref, computed, watch, useId} from 'vue'
 import {useI18n} from 'vue-i18n'
 import XButton from '@/components/input/Button.vue'
 import Popup from '@/components/misc/Popup.vue'
@@ -68,6 +74,8 @@ const {t} = useI18n({useScope: 'global'})
 
 const trigger = ref<InstanceType<typeof XButton> | null>(null)
 const triggerEl = computed<HTMLElement | null>(() => trigger.value?.$el ?? null)
+
+const selectId = useId()
 
 const MANUAL = 'position:asc'
 const selected = ref<string>(MANUAL)
@@ -116,9 +124,14 @@ function applySort(close: () => void) {
 </script>
 
 <style scoped lang="scss">
+// A small options dialog: white help text, a gold label over the dropdown, Okay and Cancel at the bottom.
 .sort-popup {
 	margin: 0;
-	min-inline-size: 18rem;
+	inline-size: min(20rem, calc(100vw - 1rem));
+
+	:deep(.card-content) {
+		padding: wow-px(8) wow-px(10);
+	}
 
 	:deep(.card-content .content) {
 		display: flex;
@@ -126,17 +139,20 @@ function applySort(close: () => void) {
 	}
 
 	.sort-description {
-		margin-block-end: 1rem;
+		margin-block-end: .75rem;
+		@include wow-text-highlight;
+		font-size: .85rem;
+		line-height: 1.35;
 	}
 
 	.field {
-		margin-block-end: 1rem;
+		margin-block-end: .75rem;
 	}
 
 	.actions {
 		display: flex;
 		justify-content: flex-end;
-		gap: .5rem;
+		gap: wow-px(4);
 	}
 }
 </style>

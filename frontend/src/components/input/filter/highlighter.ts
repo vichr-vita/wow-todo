@@ -13,7 +13,6 @@ import {
 import {getLabelByExactTitle} from '@/client/queries/labels'
 import type {Label} from '@/client/generated'
 import {getLabelColor} from '@/composables/useLabelStyles'
-import {getTextColor} from '@/helpers/color/getTextColor'
 import {Node} from '@tiptap/pm/model'
 
 export const filterHighlighterKey = new PluginKey<DecorationSet>('filterHighlighter')
@@ -112,11 +111,11 @@ export function decorateDocument(doc: Node, labels: Label[]) {
 
 				if (label) {
 					const color = getLabelColor(label)
-					// Use label color if found
+					// A known tag prints in its own colour, like a coloured chat name
 					decorations.push(
 						Decoration.inline(from, to, {
 							class: 'label-value',
-							style: `background-color: ${color}; color: ${getTextColor(color)};`,
+							style: `color: ${color};`,
 						}),
 					)
 					

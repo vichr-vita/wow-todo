@@ -12,6 +12,7 @@ import {
 } from '@/client/queries/projectViews'
 import ViewEditForm from '@/components/project/views/ViewEditForm.vue'
 import XButton from '@/components/input/Button.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
 import {PERMISSIONS} from '@/constants/permissions'
 import Message from '@/components/misc/Message.vue'
 import {draggableFor} from '@/components/base/Draggable'
@@ -142,6 +143,19 @@ async function saveView(view: ProjectView) {
 	}
 }
 
+// The arrow buttons move a view one place: the keyboard and tap counterpart of dragging.
+function moveView(index: number, offset: -1 | 1) {
+	const target = index + offset
+	const reordered = [...views.value]
+	const [view] = reordered.splice(index, 1)
+	if (!view || target < 0 || target > reordered.length) {
+		return
+	}
+	reordered.splice(target, 0, view)
+	views.value = reordered
+	void saveViewPosition({newIndex: target})
+}
+
 async function saveViewPosition(e: {newIndex: number}) {
 	const view = views.value[e.newIndex]
 	if (!view?.id) {
@@ -173,6 +187,7 @@ async function saveViewPosition(e: {newIndex: number}) {
 		:title="$t('project.views.header')"
 		:primary-label="$t('misc.save')"
 		:has-primary-action="false"
+		scroll-body
 	>
 		<ErrorMessage v-if="loadError" />
 		<template v-else>
@@ -202,8 +217,10 @@ async function saveViewPosition(e: {newIndex: number}) {
 				v-if="views?.length > 0"
 				class="has-horizontal-overflow"
 			>
-				<table class="table has-actions is-striped is-hoverable is-fullwidth">
-					<thead>
+				<!-- A key bindings style list: the view's name in gold, its kind in gray, its buttons at the end.
+				The column headers stay for screen readers only. -->
+				<table class="table has-actions is-fullwidth view-list">
+					<thead class="is-sr-only">
 						<tr>
 							<th>{{ $t('project.views.title') }}</th>
 							<th>{{ $t('project.views.kind') }}</th>
@@ -220,7 +237,7 @@ async function saveViewPosition(e: {newIndex: number}) {
 						:animation="100"
 						@end="saveViewPosition"
 					>
-						<template #item="{element: v}">
+						<template #item="{element: v, index}">
 							<tr>
 								<template v-if="viewToEdit !== null && viewToEdit.id === v.id">
 									<td colspan="3">
@@ -235,27 +252,51 @@ async function saveViewPosition(e: {newIndex: number}) {
 									</td>
 								</template>
 								<template v-else>
-									<td>{{ v.title }}</td>
-									<td>{{ v.view_kind }}</td>
+									<td class="view-name">
+										{{ v.title }}
+									</td>
+									<td class="view-kind">
+										{{ $t(`project.${v.view_kind}.title`) }}
+									</td>
 									<td class="has-text-end actions">
 										<XButton
 											v-if="isAdmin"
-											class="is-danger mie-2"
+											class="is-danger"
 											:aria-label="$t('project.views.delete')"
-											icon="trash-alt"
 											@click="() => {
 												viewIdToDelete = v.id ?? null
 												showDeleteModal = true
 											}"
-										/>
+										>
+											{{ $t('misc.delete') }}
+										</XButton>
 										<XButton
 											v-if="isAdmin"
-											icon="pen"
 											:aria-label="$t('project.views.edit')"
+											data-sound="click"
 											@click="viewToEdit = {...v}"
-										/>
-										<span class="icon handle">
-											<Icon icon="grip-lines" />
+										>
+											{{ $t('input.editor.edit') }}
+										</XButton>
+										<!-- The game's up and down arrows: press one to move the view a place, or drag them. -->
+										<span
+											v-tooltip="$t('project.views.dragToSort')"
+											class="handle"
+										>
+											<BaseButton
+												class="move-button is-up"
+												:aria-label="$t('project.views.moveUp', {view: v.title})"
+												:disabled="index === 0"
+												data-sound="click"
+												@click="moveView(index, -1)"
+											/>
+											<BaseButton
+												class="move-button is-down"
+												:aria-label="$t('project.views.moveDown', {view: v.title})"
+												:disabled="index === views.length - 1"
+												data-sound="click"
+												@click="moveView(index, 1)"
+											/>
 										</span>
 									</td>
 								</template>
@@ -282,15 +323,82 @@ async function saveViewPosition(e: {newIndex: number}) {
 	</Modal>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
+.view-list td {
+	vertical-align: middle;
+
+	// Narrower cells on a phone leave "Quest Log" room for one line beside the buttons.
+	@media screen and (max-width: $tablet) {
+		padding-inline: .4em;
+	}
+}
+
+.view-name {
+	@include wow-text-gold;
+}
+
+.view-kind {
+	color: var(--wow-gray);
+	white-space: nowrap;
+}
+
 .handle {
+	display: flex;
+	flex: none;
+	flex-direction: column;
 	cursor: grab;
-	margin-inline-start: .25rem;
+}
+
+// The scroll bar's arrow buttons; the art fills the middle 20 of its 32 pixels.
+.move-button {
+	inline-size: wow-px(20);
+	block-size: wow-px(19);
+	background: url('#{$wow-textures}/buttons/ui-scrollbar-scrollupbutton-up.png') center / 160% 160% no-repeat;
+
+	&:active:not(:disabled) {
+		background-image: url('#{$wow-textures}/buttons/ui-scrollbar-scrollupbutton-down.png');
+	}
+
+	&:disabled {
+		background-image: url('#{$wow-textures}/buttons/ui-scrollbar-scrollupbutton-disabled.png');
+		cursor: default;
+	}
+
+	&.is-down {
+		background-image: url('#{$wow-textures}/buttons/ui-scrollbar-scrolldownbutton-up.png');
+
+		&:active:not(:disabled) {
+			background-image: url('#{$wow-textures}/buttons/ui-scrollbar-scrolldownbutton-down.png');
+		}
+
+		&:disabled {
+			background-image: url('#{$wow-textures}/buttons/ui-scrollbar-scrolldownbutton-disabled.png');
+		}
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--wow-gold);
+	}
 }
 
 .actions {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: flex-end;
+	gap: wow-px(6);
+
+	// On a phone Delete and Edit share a line and the arrows sit under them, side by side.
+	@media screen and (max-width: $tablet) {
+		display: grid;
+		grid-template-columns: repeat(2, auto);
+		justify-content: end;
+
+		.handle {
+			grid-column: 1 / -1;
+			flex-direction: row;
+			justify-self: end;
+		}
+	}
 }
 </style>

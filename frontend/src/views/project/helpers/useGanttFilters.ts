@@ -28,8 +28,17 @@ export interface GanttFilters {
 
 const DEFAULT_SHOW_TASKS_WITHOUT_DATES = false
 
-const DEFAULT_DATEFROM_DAY_OFFSET = -15
-const DEFAULT_DATETO_DAY_OFFSET = +55
+// The default range fits the frame without scrolling sideways: two weeks on a phone, a week
+// back and three and a half ahead on a wider screen.
+const isPhone = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 768px)').matches === true
+const DEFAULT_DATEFROM_DAY_OFFSET = isPhone ? -3 : -7
+const DEFAULT_DATETO_DAY_OFFSET = isPhone ? +10 : +24
+
+// The default range as datemath with an exclusive end, for the "Around Today" entry of the range menu.
+export const GANTT_DEFAULT_RANGE = {
+	from: `now/d${DEFAULT_DATEFROM_DAY_OFFSET}d`,
+	to: `now/d+${DEFAULT_DATETO_DAY_OFFSET + 1}d`,
+} as const
 
 const now = new Date()
 
@@ -41,19 +50,29 @@ function getDefaultDateTo() {
 	return new Date(now.getFullYear(), now.getMonth(), now.getDate() + DEFAULT_DATETO_DAY_OFFSET).toISOString()
 }
 
+// A query without showTasksWithoutDates, such as a link that only sets the dates, keeps
+// `currentShowTasksWithoutDates`.
 // FIXME: use zod for this
-function ganttRouteToFilters(route: Partial<RouteLocationNormalized>, projectId: number, viewId: number): GanttFilters {
+function ganttRouteToFilters(
+	route: Partial<RouteLocationNormalized>,
+	projectId: number,
+	viewId: number,
+	currentShowTasksWithoutDates = DEFAULT_SHOW_TASKS_WITHOUT_DATES,
+): GanttFilters {
+	const showTasksWithoutDates = route.query?.showTasksWithoutDates as string | undefined
 	return {
 		projectId,
 		viewId,
 		dateFrom: parseDateProp(route.query?.dateFrom as DateKebab) || getDefaultDateFrom(),
 		dateTo: parseDateProp(route.query?.dateTo as DateKebab) || getDefaultDateTo(),
-		showTasksWithoutDates: parseBooleanProp(route.query?.showTasksWithoutDates as string) || DEFAULT_SHOW_TASKS_WITHOUT_DATES,
+		showTasksWithoutDates: showTasksWithoutDates === undefined
+			? currentShowTasksWithoutDates
+			: parseBooleanProp(showTasksWithoutDates),
 	}
 }
 
 function ganttGetDefaultFilters(projectId: number, viewId: number): GanttFilters {
-	return ganttRouteToFilters({}, projectId, viewId)
+	return ganttRouteToFilters({}, projectId, viewId, DEFAULT_SHOW_TASKS_WITHOUT_DATES)
 }
 
 // FIXME: use zod for this
@@ -141,6 +160,10 @@ export function useGanttFilters(
 		queryParam: includeSubprojectsParam,
 	} = useIncludeSubprojects(viewGetter)
 
+	// The filters as they stand, so a route that leaves out the undated toggle keeps it. Unset
+	// while useRouteFilters reads the initial route.
+	const current: {filters?: Ref<GanttFilters>} = {}
+
 	// Ids come from the props and not from the route: while the task detail modal is open, gantt
 	// renders as its backdrop and the current route is the task, without any project params.
 	const {
@@ -150,10 +173,11 @@ export function useGanttFilters(
 	} = useRouteFilters<GanttFilters>(
 		route,
 		() => ganttGetDefaultFilters(projectId.value, viewId.value),
-		r => ganttRouteToFilters(r, projectId.value, viewId.value),
+		r => ganttRouteToFilters(r, projectId.value, viewId.value, current.filters?.value.showTasksWithoutDates),
 		filters => ganttFiltersToRoutePreservingQuery(filters, route.value.query),
 		['project.view'],
 	)
+	current.filters = filters
 
 	// Sync filters to store whenever they change (for view tab navigation)
 	watch(
