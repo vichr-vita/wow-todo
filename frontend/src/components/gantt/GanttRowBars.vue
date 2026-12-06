@@ -158,15 +158,13 @@
 				:rx="3"
 				:fill="getBarFillAttr(bar)"
 				:opacity="bar.meta?.isDone ? 0.5 : 1"
-				:stroke="getBarStroke(bar)"
-				:stroke-width="getBarStrokeWidth(bar)"
-				:stroke-dasharray="isDateless(bar) ? '5,5' : 'none'"
 				class="gantt-bar"
 				role="button"
 				:aria-label="getBarAriaLabel(bar)"
 				:aria-pressed="isRowFocused"
 				@pointerdown="handleBarPointerDown(bar, $event)"
 			/>
+			<!-- An undated bar has no texture: on its faint fill the texture would paint its own grey. -->
 			<rect
 				v-if="!bar.meta?.isParent && !isDateless(bar) && !isDueOnly(bar)"
 				:x="getBarX(bar)"
@@ -180,7 +178,7 @@
 				class="gantt-bar-texture"
 			/>
 			<rect
-				v-if="!bar.meta?.isParent && !isDateless(bar) && !isDueOnly(bar)"
+				v-if="!bar.meta?.isParent && !isDueOnly(bar)"
 				:x="getBarX(bar)"
 				:y="BAR_Y"
 				:width="getBarWidth(bar)"
@@ -188,7 +186,17 @@
 				:rx="3"
 				:mask="isPartialDate(bar) ? `url(#fade-${bar.id})` : undefined"
 				class="gantt-bar-border"
+				:class="{'is-undated': isDateless(bar)}"
 			/>
+			<!-- A quest without dates is an empty, parchment-tinted status bar marked with the
+			     grey question mark of a quest not yet done, so it reads as "no dates yet". -->
+			<text
+				v-if="!bar.meta?.isParent && isDateless(bar)"
+				:x="Math.max(getBarX(bar), 0) + UNDATED_MARK_INSET"
+				:y="BAR_Y + BAR_HEIGHT / 2 + 5"
+				class="gantt-undated-mark"
+				aria-hidden="true"
+			>?</text>
 
 			<!-- Parent summary bar (full height with diamond endpoints) -->
 			<g
@@ -208,8 +216,8 @@
 					:rx="3"
 					:fill="getBarFillAttr(bar)"
 					:opacity="bar.meta?.isDone ? 0.5 : 1"
-					:stroke="getBarStroke(bar)"
-					:stroke-width="getBarStrokeWidth(bar)"
+					:stroke="isDateless(bar) ? 'var(--wow-metal)' : 'none'"
+					:stroke-width="isDateless(bar) ? 1.5 : 0"
 					:stroke-dasharray="bar.meta?.hasDerivedDates ? '4,2' : 'none'"
 				/>
 				<rect
@@ -441,6 +449,11 @@ const DUE_MARKER_RADIUS = 13
 const DUE_MARKER_OUTLINE = 2
 
 
+// The faded parchment of an undated quest's bar, and where its question mark sits.
+const UNDATED_BAR_FILL = 'rgba(214, 184, 128, .2)'
+const UNDATED_MARK_INSET = 6
+const UNDATED_MARK_WIDTH = 10
+
 const OVERFLOW_FADE_WIDTH = 36
 const OVERFLOW_ARROW_WIDTH = 9
 
@@ -560,7 +573,9 @@ const getBarLabel = computed(() => (bar: GanttBarModel): {x: number, anchor: 'st
 
 	// A collapse arrow inside the bar's start pushes the name along.
 	const toggleInside = bar.meta?.isParent && collapseTogglePosition.value.insideBar
-	const insideStart = toggleInside ? collapseTogglePosition.value.x + COLLAPSE_TOGGLE_WIDTH : visibleStart + LABEL_PADDING
+	// So does the question mark of an undated quest.
+	const undatedMark = isDateless(bar) && !bar.meta?.isParent ? UNDATED_MARK_INSET + UNDATED_MARK_WIDTH : 0
+	const insideStart = toggleInside ? collapseTogglePosition.value.x + COLLAPSE_TOGGLE_WIDTH : visibleStart + Math.max(LABEL_PADDING, undatedMark)
 
 	if (!isDueOnly(bar) && labelWidth + LABEL_PADDING <= visibleEnd - insideStart) {
 		return bar.meta?.dateType === 'endOnly'
@@ -669,7 +684,8 @@ function isDateless(bar: GanttBarModel) {
 // one, otherwise its difficulty colour, otherwise the skill bar blue. Completed quests go grey.
 function getBarFill(bar: GanttBarModel) {
 	if (isDateless(bar)) {
-		return 'rgba(255, 255, 255, .06)'
+		// A parent without dates of its own keeps its faint summary outline.
+		return bar.meta?.isParent ? 'rgba(255, 255, 255, .06)' : UNDATED_BAR_FILL
 	}
 	if (bar.meta?.isDone) {
 		return 'var(--wow-difficulty-trivial)'
@@ -686,20 +702,6 @@ function getBarFillAttr(bar: GanttBarModel): string {
 		return `url(#gradient-${bar.id})`
 	}
 	return getBarFill(bar)
-}
-
-function getBarStroke(bar: GanttBarModel) {
-	if (isDateless(bar)) {
-		return 'var(--wow-metal)' // Dashed outline for quests without dates
-	}
-	return 'none'
-}
-
-function getBarStrokeWidth(bar: GanttBarModel) {
-	if (isDateless(bar)) {
-		return '1.5'
-	}
-	return '0'
 }
 
 // The name printed on the bar, with "(Complete)" after a finished quest.
@@ -825,6 +827,25 @@ function startResize(bar: GanttBarModel, edge: 'start' | 'end', event: PointerEv
 	stroke: #9a9a9a;
 	stroke-width: 1.5;
 	pointer-events: none;
+}
+
+// An undated bar's rim is faint, so it reads as an empty slot of the frame.
+.gantt-bar-border.is-undated {
+	stroke-opacity: .45;
+}
+
+// The grey "?" of a quest giver whose quest is not done yet.
+.gantt-undated-mark {
+	font-family: $wow-font;
+	font-size: 1rem;
+	font-weight: 700;
+	fill: var(--wow-gray);
+	stroke: #000000;
+	stroke-width: 2.5px;
+	stroke-linejoin: round;
+	paint-order: stroke;
+	pointer-events: none;
+	user-select: none;
 }
 
 // GameFontHighlightSmall: white with a hard black outline so it reads on every bar colour.
