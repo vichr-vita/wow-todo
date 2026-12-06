@@ -163,13 +163,14 @@ function monthOf(date: Date) {
 const cells = computed(() => buildMonthGrid(view.value.year, view.value.month, weekStart.value)
 	.map(cell => ({...cell, classes: cellClasses(cell)})))
 
-// Follow outside changes (shortcut, v-model) but stay put when the new value is already on screen.
+// Follow outside changes (shortcut, v-model) but stay put when the new value lies in the month on screen.
+// The greyed days of the neighbouring months do not count: a range starting on one opens on its own month.
 watch(anchor, (date) => {
 	if (!date) {
 		return
 	}
 	focusedDate.value = date
-	if (!cells.value.some(cell => isSameDay(cell.date, date))) {
+	if (!cells.value.some(cell => cell.inMonth && isSameDay(cell.date, date))) {
 		view.value = monthOf(date)
 	}
 })
