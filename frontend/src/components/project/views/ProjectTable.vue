@@ -736,8 +736,10 @@ const taskDetailRoutes = computed(() => Object.fromEntries(
 		inline-size: 100%;
 	}
 
+	// A long unbroken word wraps instead of widening the row.
 	.quest-title {
 		color: var(--wow-gold);
+		overflow-wrap: anywhere;
 	}
 
 	.quest-title.wow-difficulty-trivial { color: var(--wow-difficulty-trivial); }
