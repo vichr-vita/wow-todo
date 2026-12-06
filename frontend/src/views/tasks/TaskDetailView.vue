@@ -260,7 +260,6 @@
 								<XButton
 									v-cy="'taskDetail.moreActions'"
 									:aria-expanded="open"
-									:data-sound="open ? 'menu-close' : 'menu-open'"
 									@click="toggleOpen"
 								>
 									{{ $t('task.detail.more') }}

@@ -68,7 +68,6 @@
 					type="button"
 					class="tile-menu-trigger is-sr-only"
 					:aria-expanded="open"
-					:data-sound="open ? 'menu-close' : 'menu-open'"
 					@click="toggleOpen"
 				>
 					{{ $t('project.openSettingsMenu') }}

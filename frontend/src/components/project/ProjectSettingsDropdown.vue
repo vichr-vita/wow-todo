@@ -8,7 +8,6 @@
 				<BaseButton
 					class="dropdown-trigger wow-menu-button"
 					:aria-expanded="triggerProps.open"
-					:data-sound="triggerProps.open ? 'menu-close' : 'menu-open'"
 					@click="triggerProps.toggleOpen"
 				>
 					<span class="is-sr-only">{{ $t('project.openSettingsMenu') }}</span>

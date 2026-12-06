@@ -1,5 +1,6 @@
 <template>
 	<Modal
+		escape-sound="window-close"
 		@close="goBack()"
 		@submit="deleteProject()"
 	>

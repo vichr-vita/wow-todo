@@ -49,7 +49,6 @@
 									class="comment-author"
 									aria-haspopup="menu"
 									:aria-expanded="open"
-									:data-sound="open ? 'menu-close' : 'menu-open'"
 									@click.stop="toggleOpen"
 								>
 									[{{ getDisplayName(c.author) }}]:
@@ -363,7 +362,7 @@ function openCommentMenu(id: number, event: MouseEvent) {
 	const target = event.target as Element
 	if (target.closest('a, button, input, label, img, [role="button"], .reactions, .dropdown-menu, .tiptap__wrapper-is-editing')) return
 	if (window.getSelection()?.toString()) return
-	playSound('menu-open')
+	playSound('click')
 	commentMenus.get(id)?.show()
 }
 

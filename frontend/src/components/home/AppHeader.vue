@@ -4,7 +4,10 @@
 		aria-label="main navigation"
 		class="navbar d-print-none"
 	>
-		<Dropdown class="game-menu">
+		<Dropdown
+			class="game-menu"
+			:toggle-sound="null"
+		>
 			<template #trigger="{ toggleOpen, open }">
 				<BaseButton
 					class="player-frame"

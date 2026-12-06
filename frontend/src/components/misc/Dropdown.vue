@@ -15,7 +15,6 @@
 				class="dropdown-trigger wow-menu-button"
 				:aria-label="triggerLabel"
 				:aria-expanded="open"
-				:data-sound="open ? 'menu-close' : 'menu-open'"
 				@click="toggleOpen"
 			>
 				<Icon
@@ -58,13 +57,17 @@ import type {IconProp} from '@fortawesome/fontawesome-svg-core'
 
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import {playSound} from '@/helpers/wowSound'
+import {playSound, type WowSound} from '@/helpers/wowSound'
 
-defineProps({
+const props = defineProps({
 	triggerIcon: {type: [String, Array, Object] as PropType<IconProp>, default: 'ellipsis-h'},
 	triggerLabel: {type: String, default: undefined},
 	// Printed in gold as the first row, like the unit name on top of a right-click menu.
 	title: {type: String, default: undefined},
+	// Played when the trigger toggles the menu or Escape closes it: the check button click
+	// of the game's UIDropDownMenu. null leaves the trigger's sound to the trigger, and
+	// Escape plays menu-close, as for the Main Menu.
+	toggleSound: {type: String as PropType<WowSound | null>, default: 'click'},
 })
 
 const emit = defineEmits<{
@@ -140,6 +143,9 @@ const dropdownMenuStyle = computed(() => ({
 }))
 
 function toggleOpen() {
+	if (props.toggleSound) {
+		playSound(props.toggleSound)
+	}
 	open.value = !open.value
 }
 
@@ -150,7 +156,7 @@ function onKeydown(e: KeyboardEvent) {
 	// preventDefault cancels a wrapping native <dialog>'s Escape close request.
 	e.preventDefault()
 	e.stopPropagation()
-	playSound('menu-close')
+	playSound(props.toggleSound ?? 'menu-close')
 	close()
 	focusTrigger()
 }

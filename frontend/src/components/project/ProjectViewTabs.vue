@@ -18,7 +18,6 @@
 					<BaseButton
 						class="switch-view-button is-active"
 						:aria-expanded="open"
-						:data-sound="open ? 'menu-close' : 'menu-open'"
 						@click="toggleOpen"
 					>
 						{{ activeViewTitle }}

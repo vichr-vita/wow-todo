@@ -107,7 +107,7 @@
 													class="dropdown-trigger bucket-menu-button"
 													:aria-label="$t('project.kanban.bucketOptions')"
 													:aria-expanded="open"
-													@click="() => { playSound(open ? 'menu-close' : 'menu-open'); toggleOpen() }"
+													@click="toggleOpen"
 												/>
 											</template>
 											<div
