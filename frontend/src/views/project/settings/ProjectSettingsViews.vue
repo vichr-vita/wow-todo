@@ -326,6 +326,11 @@ async function saveViewPosition(e: {newIndex: number}) {
 <style lang="scss" scoped>
 .view-list td {
 	vertical-align: middle;
+
+	// Narrower cells on a phone leave "Quest Log" room for one line beside the buttons.
+	@media screen and (max-width: $tablet) {
+		padding-inline: .4em;
+	}
 }
 
 .view-name {
@@ -334,6 +339,7 @@ async function saveViewPosition(e: {newIndex: number}) {
 
 .view-kind {
 	color: var(--wow-gray);
+	white-space: nowrap;
 }
 
 .handle {
