@@ -149,6 +149,7 @@ describe('TaskDetailView mark done and go back', () => {
 		sdk.tasksRead.mockImplementation(async ({path}: {path: {task: number}}) => ({data: serverTask(path.task)}))
 		sdk.patchTasksRead.mockReset()
 		sdk.patchTasksRead.mockImplementation(async () => ({data: serverTask(1, {done: true})}))
+		window.history.replaceState(null, '')
 	})
 
 	function pressShiftT() {
@@ -158,6 +159,8 @@ describe('TaskDetailView mark done and go back', () => {
 	it('marks the task done and returns to the project list it was opened from', async () => {
 		projects[5] = {id: 5, title: 'Origin'}
 		const wrapper = await mountDetail(1, {visited: ['/projects/5', {path: '/tasks/1', state: {back: '/projects/5'}}]})
+		// The opener trackWindowOpeners records for a quest opened from the zone one history entry back.
+		window.history.replaceState({position: 1, windowOpener: {path: '/projects/5', position: 0}}, '')
 
 		pressShiftT()
 		await flushPromises()
