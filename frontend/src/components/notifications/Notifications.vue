@@ -255,6 +255,12 @@ function clearAll() { clearMutation.mutate() }
 	inline-size: wow-px(340);
 	max-inline-size: calc(100vw - 1rem);
 	text-shadow: 1px 1px 0 #000000;
+
+	// On a phone Mail covers most of the page, so the page around it dims and no cut-off
+	// quest line peeks out under the frame's edge.
+	@media screen and (max-width: $tablet) {
+		box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .8);
+	}
 }
 
 .mail-frame {
@@ -265,11 +271,11 @@ function clearAll() { clearMutation.mutate() }
 	@include wow-text-gold;
 }
 
-// A small link in the control band, like the links in a chat line.
+// A link in the control band, like the links in a chat line.
 .action-link {
 	margin-inline-start: auto;
+	padding: .35rem .25rem;
 	color: var(--wow-header);
-	font-size: .85em;
 
 	&:hover,
 	&:focus-visible {
@@ -347,9 +353,14 @@ function clearAll() { clearMutation.mutate() }
 	column-gap: .5rem;
 }
 
+// Green like the days left on a letter, outlined so it reads on the parchment.
 .created {
 	color: var(--wow-green);
-	font-size: .9em;
+	text-shadow:
+		1px 1px 0 #000000,
+		-1px -1px 0 #000000,
+		1px -1px 0 #000000,
+		-1px 1px 0 #000000;
 }
 
 .checking,
