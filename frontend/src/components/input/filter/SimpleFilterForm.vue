@@ -19,6 +19,8 @@ import type {User} from '@/client/generated'
 
 const props = defineProps<{
 	projectId?: number
+	// The view's own filter already settles whether completed quests show, so the check button would contradict it.
+	doneFixedByView?: boolean
 }>()
 const model = defineModel<SimpleFilter>({required: true})
 const {t} = useI18n({useScope: 'global'})
@@ -251,6 +253,7 @@ const priority = computed({
 		</div>
 		<div class="simple-filter-form__checks wow-check-grid">
 			<FancyCheckbox
+				v-if="!doneFixedByView"
 				:model-value="model.showDone"
 				@update:modelValue="update({showDone: $event})"
 			>

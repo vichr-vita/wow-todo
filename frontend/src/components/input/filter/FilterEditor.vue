@@ -22,6 +22,7 @@ const props = defineProps<{
 	search?: string
 	projectId?: number
 	label?: string
+	doneFixedByView?: boolean
 }>()
 const emit = defineEmits<{
 	'update:modelValue': [value: string]
@@ -157,6 +158,7 @@ defineExpose({focus})
 				v-if="mode === 'simple'"
 				:model-value="simple"
 				:project-id="realProjectId"
+				:done-fixed-by-view="doneFixedByView"
 				@update:modelValue="changeSimple"
 			>
 				<template

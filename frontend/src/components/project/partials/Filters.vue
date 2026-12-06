@@ -11,6 +11,7 @@
 			v-model="params.filter"
 			v-model:search="params.s"
 			:project-id="projectId"
+			:done-fixed-by-view="isPlainViewFilter"
 			@change="editorChanged"
 			@update:search="change('always')"
 		>
