@@ -47,19 +47,21 @@
 						</RouterLink>
 					</TaskGlanceTooltip>
 
-					<span
-						v-for="label in task.labels ?? []"
-						:key="label.id"
-						class="quest-tag"
-					>({{ label.title }})</span>
-					<span
-						v-if="task.done"
-						class="quest-tag"
-					>({{ $t('task.attributes.done') }})</span>
-					<span
-						v-else-if="selectable && isOverdue"
-						class="quest-tag is-failed"
-					>({{ $t('task.detail.overdue') }})</span>
+					<span class="quest-tags">
+						<span
+							v-for="label in task.labels ?? []"
+							:key="label.id"
+							class="quest-tag"
+						>({{ label.title }})</span>
+						<span
+							v-if="task.done"
+							class="quest-tag"
+						>({{ $t('task.attributes.done') }})</span>
+						<span
+							v-else-if="selectable && isOverdue"
+							class="quest-tag is-failed"
+						>({{ $t('task.detail.overdue') }})</span>
+					</span>
 				</span>
 			</div>
 
@@ -450,9 +452,12 @@ defineExpose({
 		color: inherit;
 	}
 
+	// A tag keeps to one piece unless it is longer than the whole line.
 	.quest-tag {
+		display: inline-block;
+		max-inline-size: 100%;
 		margin-inline-start: .4em;
-		white-space: nowrap;
+		overflow-wrap: anywhere;
 	}
 
 	.dueDate {
@@ -523,8 +528,9 @@ defineExpose({
 	}
 
 	// The game's quest log has no check boxes: a quest is completed with the Complete
-	// button. The box stays for keyboard and pointer users and shows only under focus or
-	// the pointer, in the margin left of the title.
+	// button. The check stays for keyboard and pointer users and shows only under focus or
+	// the pointer, in the margin left of the title, as the gossip quest icons: the yellow
+	// turn-in "?" on an open quest, the grey one on a completed quest.
 	.quest-check {
 		position: absolute;
 		inset-block-start: 50%;
@@ -556,8 +562,13 @@ defineExpose({
 		}
 
 		.fancy-checkbox__icon {
-			inline-size: 1.25em;
-			block-size: 1.1em;
+			inline-size: 1em;
+			block-size: 1em;
+			background: url('#{$wow-textures}/gossipframe/activequesticon.png') center / contain no-repeat;
+		}
+
+		input:checked + .fancy-checkbox__icon {
+			background-image: url('#{$wow-textures}/gossipframe/incompletequesticon.png');
 		}
 	}
 
@@ -600,8 +611,14 @@ defineExpose({
 		overflow-wrap: anywhere;
 	}
 
-	.quest-tag {
+	// Tags sit at the right edge and take at most half the line, so a long tag wraps
+	// instead of squeezing the title.
+	.quest-tags {
+		display: flex;
 		flex: 0 0 auto;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		max-inline-size: 50%;
 	}
 
 	.quest-tag.is-failed {
