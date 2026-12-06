@@ -35,7 +35,7 @@ function lastVisible(selector: string) {
 // handles its own Escape. A text field takes Escape first: an editor saves and leaves edit mode, a plain field
 // with text loses focus and keeps it. Otherwise Escape closes the topmost window through its own close box, a page
 // without one returns to the window it was opened over (the Overview when entered directly), and with no window
-// open Escape opens the Main Menu.
+// open (a plain Overview, without a filter) Escape opens the Main Menu.
 export function useGameEscape() {
 	const route = useRoute()
 	const router = useRouter()
@@ -82,7 +82,8 @@ export function useGameEscape() {
 			return
 		}
 
-		if (route.name !== 'home') {
+		// A filtered Overview (a tag's quests, `/?labels=1`) is a window opened over another one, not the bottom.
+		if (route.name !== 'home' || Object.keys(route.query).length > 0) {
 			playSound('window-close')
 			closeWindow(router)
 			return
