@@ -90,7 +90,7 @@ async function mountPage(path = '/user/settings/api-tokens') {
 }
 
 async function openDeleteModalForFirstToken(wrapper: VueWrapper) {
-	const deleteBtn = wrapper.findAll('button').find(b => /delete/i.test(b.text()))
+	const deleteBtn = wrapper.findAll('button').find(b => /destroy/i.test(b.text()))
 	expect(deleteBtn).toBeTruthy()
 	await deleteBtn!.trigger('click')
 	await flushPromises()
@@ -144,7 +144,7 @@ describe('ApiTokens settings page', () => {
 		expect(del).toHaveBeenCalledWith({path: {id: 1}})
 		expect(document.querySelector('dialog.modal-dialog')).toBeNull()
 
-		const rows = wrapper.findAll('tbody tr')
+		const rows = wrapper.findAll('.key-cell .key-name')
 		expect(rows).toHaveLength(1)
 		expect(rows[0].text()).toContain('backup-sync')
 		expect(wrapper.text()).not.toContain('chrome-quick-add')
@@ -191,7 +191,7 @@ describe('ApiTokens settings page', () => {
 
 		expect(mounted.router.currentRoute.value.query.page).toBe('1')
 		expect(getAll).toHaveBeenLastCalledWith(expect.objectContaining({query: {page: 1}}))
-		expect(wrapper.findAll('tbody tr')).toHaveLength(tokens.length)
+		expect(wrapper.findAll('.key-cell .key-name')).toHaveLength(tokens.length)
 		expect(runtimeErrorMessages(mounted.errors)).toEqual([])
 	})
 
@@ -213,7 +213,7 @@ describe('ApiTokens settings page', () => {
 		wrapper = mounted.wrapper
 
 		expect(getAll).toHaveBeenLastCalledWith(expect.objectContaining({query: {page: 2}}))
-		expect(wrapper.findAll('tbody tr')).toHaveLength(1)
+		expect(wrapper.findAll('.key-cell .key-name')).toHaveLength(1)
 		expect(wrapper.find('nav.pagination').exists()).toBe(true)
 
 		const confirmBtn = await openDeleteModalForFirstToken(wrapper)
@@ -222,7 +222,7 @@ describe('ApiTokens settings page', () => {
 
 		expect(del).toHaveBeenCalledWith({path: {id: 99}})
 		expect(mounted.router.currentRoute.value.query.page).toBe('1')
-		expect(wrapper.findAll('tbody tr')).toHaveLength(SERVER_PER_PAGE)
+		expect(wrapper.findAll('.key-cell .key-name')).toHaveLength(SERVER_PER_PAGE)
 		expect(wrapper.find('nav.pagination').exists()).toBe(false)
 		expect(runtimeErrorMessages(mounted.errors)).toEqual([])
 	})
@@ -235,7 +235,7 @@ describe('ApiTokens settings page', () => {
 		await flushPromises()
 
 		const message = wrapper.find('.message')
-		expect(message.text()).toContain('Here is your new key:')
+		expect(message.text()).toContain('Your new key:')
 		expect(message.find('code').text()).toBe('tk_secret')
 		expect(runtimeErrorMessages(mounted.errors)).toEqual([])
 	})

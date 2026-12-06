@@ -217,8 +217,10 @@ async function saveViewPosition(e: {newIndex: number}) {
 				v-if="views?.length > 0"
 				class="has-horizontal-overflow"
 			>
-				<table class="table has-actions is-striped is-hoverable is-fullwidth">
-					<thead>
+				<!-- A key bindings style list: the view's name in gold, its kind in gray, its buttons at the end.
+				The column headers stay for screen readers only. -->
+				<table class="table has-actions is-fullwidth view-list">
+					<thead class="is-sr-only">
 						<tr>
 							<th>{{ $t('project.views.title') }}</th>
 							<th>{{ $t('project.views.kind') }}</th>
@@ -250,8 +252,12 @@ async function saveViewPosition(e: {newIndex: number}) {
 									</td>
 								</template>
 								<template v-else>
-									<td>{{ v.title }}</td>
-									<td>{{ $t(`project.${v.view_kind}.title`) }}</td>
+									<td class="view-name">
+										{{ v.title }}
+									</td>
+									<td class="view-kind">
+										{{ $t(`project.${v.view_kind}.title`) }}
+									</td>
 									<td class="has-text-end actions">
 										<XButton
 											v-if="isAdmin"
@@ -318,6 +324,18 @@ async function saveViewPosition(e: {newIndex: number}) {
 </template>
 
 <style lang="scss" scoped>
+.view-list td {
+	vertical-align: middle;
+}
+
+.view-name {
+	@include wow-text-gold;
+}
+
+.view-kind {
+	color: var(--wow-gray);
+}
+
 .handle {
 	display: flex;
 	flex: none;

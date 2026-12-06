@@ -11,13 +11,13 @@ import Message from '@/components/misc/Message.vue'
 import Pagination from '@/components/misc/Pagination.vue'
 import PaginationEmit from '@/components/misc/PaginationEmit.vue'
 import ApiTokenForm from '@/components/token/ApiTokenForm.vue'
+import KeyRing from '@/components/token/KeyRing.vue'
 
 import {botsQuery, useCreateBotMutation, useUpdateBotMutation, useDeleteBotMutation} from '@/client/queries/bots'
 import {clampPage, normalizePageNumber} from '@/client/queries/pagination'
 import {useQueries, useQuery} from '@tanstack/vue-query'
 import {botApiTokensQuery, useDeleteApiTokenMutation} from '@/client/queries/apiTokens'
 import type {ApiToken, BotUser} from '@/client/generated'
-import {formatDisplayDate} from '@/helpers/time/formatDate'
 import {getErrorText, success} from '@/message'
 
 type Bot = BotUser & Required<Pick<BotUser, 'id' | 'status'>>
@@ -274,47 +274,10 @@ async function deleteToken(token: ApiToken) {
 					{{ $t('user.settings.apiTokens.tokenCreatedNotSeeAgain') }}
 					<code>{{ newTokensByBot[bot.id] }}</code>
 				</Message>
-				<div
-					v-if="(tokenPageByBot[bot.id]?.items ?? []).length > 0"
-					class="has-horizontal-overflow"
-				>
-					<table class="table">
-						<thead>
-							<tr>
-								<th>{{ $t('user.settings.apiTokens.attributes.title') }}</th>
-								<th>{{ $t('user.settings.apiTokens.attributes.expiresAt') }}</th>
-								<th>{{ $t('misc.created') }}</th>
-								<th class="has-text-end">
-									{{ $t('misc.actions') }}
-								</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr
-								v-for="token in tokenPageByBot[bot.id]?.items ?? []"
-								:key="token.id"
-							>
-								<td :data-label="$t('user.settings.apiTokens.attributes.title')">
-									{{ token.title }}
-								</td>
-								<td :data-label="$t('user.settings.apiTokens.attributes.expiresAt')">
-									{{ formatDisplayDate(token.expires_at) }}
-								</td>
-								<td :data-label="$t('misc.created')">
-									{{ formatDisplayDate(token.created) }}
-								</td>
-								<td class="has-text-end">
-									<XButton
-										variant="secondary"
-										@click="deleteToken(token)"
-									>
-										{{ $t('misc.delete') }}
-									</XButton>
-								</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
+				<KeyRing
+					:tokens="tokenPageByBot[bot.id]?.items ?? []"
+					@delete="deleteToken"
+				/>
 				<PaginationEmit
 					:total-pages="tokenPageByBot[bot.id]?.total_pages ?? 0"
 					:current-page="tokenPages[bot.id] ?? 1"
@@ -337,7 +300,7 @@ async function deleteToken(token: ApiToken) {
 					class="mbe-4"
 					@click="showTokenForm[bot.id] = true"
 				>
-					{{ $t('user.settings.apiTokens.createToken') }}
+					{{ $t('user.settings.apiTokens.createAToken') }}
 				</XButton>
 			</div>
 		</div>

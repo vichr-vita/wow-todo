@@ -76,7 +76,7 @@ describe('ApiTokenForm', () => {
 		await flushPromises()
 
 		expect(create).not.toHaveBeenCalled()
-		expect(wrapper.text()).toContain('The title is required')
+		expect(wrapper.text()).toContain('Name the key first.')
 		expect(document.activeElement).toBe(wrapper.find('#apiTokenTitle').element)
 		expect(mounted.errors).toEqual([])
 	})
@@ -93,7 +93,7 @@ describe('ApiTokenForm', () => {
 		await flushPromises()
 
 		expect(create).not.toHaveBeenCalled()
-		expect(wrapper.text()).toContain('The title is required')
+		expect(wrapper.text()).toContain('Name the key first.')
 		expect(mounted.errors).toEqual([])
 	})
 
@@ -108,7 +108,7 @@ describe('ApiTokenForm', () => {
 			},
 		})
 		wrapper = mounted.wrapper
-		const preset = wrapper.findAll('.preset-buttons button').find(button => button.text() === 'Veans')
+		const preset = wrapper.findAll('.preset-buttons button').find(button => button.find('.preset-name').text() === 'Squire')
 		expect(preset).toBeDefined()
 		await preset!.trigger('click')
 		await wrapper.get('form').trigger('submit')

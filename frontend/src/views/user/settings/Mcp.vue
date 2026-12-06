@@ -1,19 +1,18 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
-import {useNow} from '@vueuse/core'
 import {useI18n} from 'vue-i18n'
 import {useQuery} from '@tanstack/vue-query'
 import {allApiTokensQuery, mcpInfoQuery, useDeleteApiTokenMutation} from '@/client/queries/apiTokens'
 import type {ApiToken as IApiToken} from '@/client/generated'
-import {isApiTokenExpired, type ApiTokenPreset, type ApiTokenPresetGroups} from '@/helpers/apiToken'
+import type {ApiTokenPreset, ApiTokenPresetGroups} from '@/helpers/apiToken'
 import ApiTokenForm from '@/components/token/ApiTokenForm.vue'
 import McpClientGuide from '@/components/token/McpClientGuide.vue'
+import KeyRing from '@/components/token/KeyRing.vue'
 import XButton from '@/components/input/Button.vue'
 import CopyAddress from './CopyAddress.vue'
 import Message from '@/components/misc/Message.vue'
 import ErrorMessage from '@/components/misc/Error.vue'
 import {useTitle} from '@/composables/useTitle'
-import {formatDateSince, formatDisplayDate} from '@/helpers/time/formatDate'
 import {MCP_HELP} from '@/urls'
 
 defineOptions({name: 'McpSettings'})
@@ -35,7 +34,6 @@ const showCreateForm = ref(false)
 const newToken = ref('')
 const tokenToDelete = ref<IApiToken>()
 const showDeleteModal = ref(false)
-const now = useNow({interval: 60_000})
 
 function presetGroups(groups: Record<string, string | string[] | null> = {}): ApiTokenPresetGroups {
 	return Object.fromEntries(Object.entries(groups).map(([group, permissions]) => [
@@ -46,7 +44,7 @@ function presetGroups(groups: Record<string, string | string[] | null> = {}): Ap
 
 const presets = computed<ApiTokenPreset[]>(() => info.value ? [
 	{id: 'readOnly', groups: presetGroups(info.value.presets?.read_only)},
-	{id: 'typed', groups: presetGroups(info.value.presets?.typed), label: t('user.settings.mcp.typedPreset')},
+	{id: 'typed', groups: presetGroups(info.value.presets?.typed)},
 	{id: 'fullAccess', groups: presetGroups(info.value.presets?.full)},
 ] : [])
 const initialScopes = computed(() => Object.entries(info.value?.presets?.typed ?? {})
@@ -111,75 +109,33 @@ async function deleteToken() {
 				<h5 class="section-title">
 					{{ t('user.settings.mcp.tokens') }}
 				</h5>
-				<div
-					v-if="tokens.length"
-					class="has-horizontal-overflow"
-				>
-					<table class="table">
-						<thead>
-							<tr>
-								<th>{{ t('user.settings.apiTokens.attributes.title') }}</th>
-								<th>{{ t('user.settings.apiTokens.attributes.expiresAt') }}</th>
-								<th>{{ t('misc.created') }}</th>
-								<th class="has-text-end">
-									{{ t('misc.actions') }}
-								</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr
-								v-for="token in tokens"
-								:key="token.id"
-								:class="{'mcp-token-expired': isApiTokenExpired(token, now.getTime())}"
-							>
-								<td :data-label="t('user.settings.apiTokens.attributes.title')">
-									{{ token.title }}
-								</td>
-								<td :data-label="t('user.settings.apiTokens.attributes.expiresAt')">
-									{{ formatDisplayDate(token.expires_at) }}
-									<p
-										v-if="isApiTokenExpired(token, now.getTime())"
-										class="has-text-danger"
-									>
-										{{ t('user.settings.apiTokens.expired', {ago: formatDateSince(token.expires_at)}) }}
-									</p>
-								</td>
-								<td :data-label="t('misc.created')">
-									{{ formatDisplayDate(token.created) }}
-								</td>
-								<td class="has-text-end">
-									<XButton
-										variant="secondary"
-										@click="() => {tokenToDelete = token; showDeleteModal = true}"
-									>
-										{{ t('misc.delete') }}
-									</XButton>
-								</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-				<p class="mbe-4">
-					<RouterLink :to="{name: 'user.settings.apiTokens'}">
-						{{ t('user.settings.mcp.manageTokens') }}
-					</RouterLink>
-				</p>
+				<KeyRing
+					v-if="!showCreateForm"
+					:tokens="tokens"
+					@delete="token => {tokenToDelete = token; showDeleteModal = true}"
+				/>
 				<ApiTokenForm
 					v-if="showCreateForm"
 					:routes="info.routes ?? {}"
 					:presets="presets"
 					:locked-scopes="{mcp: ['access']}"
-					initial-title="MCP"
+					:initial-title="t('user.settings.mcp.keyName')"
 					:initial-scopes="initialScopes"
+					initial-preset="typed"
 					@created="onTokenCreated"
 					@cancel="showCreateForm = false"
 				/>
-				<XButton
+				<div
 					v-else
-					@click="showCreateForm = true"
+					class="key-ring-buttons"
 				>
-					{{ t('user.settings.apiTokens.createAToken') }}
-				</XButton>
+					<RouterLink :to="{name: 'user.settings.apiTokens'}">
+						{{ t('user.settings.mcp.manageTokens') }}
+					</RouterLink>
+					<XButton @click="showCreateForm = true">
+						{{ t('user.settings.apiTokens.createAToken') }}
+					</XButton>
+				</div>
 			</template>
 		</template>
 		<Modal
@@ -201,15 +157,20 @@ async function deleteToken() {
 </template>
 
 <style scoped lang="scss">
+// Below the key ring: the link to every key on the left, New on the right.
+.key-ring-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: wow-px(6);
+}
+
 // A sub-heading inside the panel, gold like the game's option group titles.
 .section-title {
 	@include wow-text-gold;
 	font-size: 1rem;
 	font-weight: 400;
 	margin-block: wow-px(12) wow-px(4);
-}
-
-.mcp-token-expired {
-	opacity: .6;
 }
 </style>
