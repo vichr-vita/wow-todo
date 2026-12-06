@@ -194,8 +194,13 @@ function schedulePlaceLine() {
 function showLine(item: NotificationItem) {
 	placeLine()
 	for (const id of shownIds) {
-		document.querySelector(`.vue-notification-wrapper[data-id="${id}"]`)?.classList.add('is-replaced')
 		notify.close(id)
+	}
+	// Also a line already fading out on its own, which has left shownIds but is still on screen.
+	for (const line of document.querySelectorAll<HTMLElement>('.global-notification .vue-notification-wrapper')) {
+		if (line.dataset.id !== String(item.id)) {
+			line.classList.add('is-replaced')
+		}
 	}
 	shownIds.add(item.id)
 	void startActionTimer(item)
