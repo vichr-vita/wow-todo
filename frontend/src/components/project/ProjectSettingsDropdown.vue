@@ -17,8 +17,8 @@
 		<!-- Every entry clicks like a UIDropDownMenu button, the same as the trigger. -->
 		<template #default="{close}">
 			<DropdownItem
-				data-sound="click"
 				v-if="canToggleFavorite"
+				data-sound="click"
 				class="favorite-item"
 				@click="toggleFavorite"
 			>
@@ -75,8 +75,8 @@
 					{{ $t('menu.views') }}
 				</DropdownItem>
 				<DropdownItem
-					data-sound="click"
 					v-if="backgroundsEnabled"
+					data-sound="click"
 					:to="dialogLink('project.settings.background')"
 					icon="image"
 				>
@@ -97,8 +97,8 @@
 					{{ $t('menu.duplicate') }}
 				</DropdownItem>
 				<DropdownItem
-					data-sound="click"
 					v-tooltip="isDefaultProject ? $t('menu.cantArchiveIsDefault') : ''"
+					data-sound="click"
 					:to="dialogLink('project.settings.archive')"
 					icon="archive"
 					:disabled="isDefaultProject"
@@ -129,9 +129,9 @@
 				</DropdownItem>
 				<slot name="before-delete" />
 				<DropdownItem
-					data-sound="click"
 					v-if="forceAllActions || project.max_permission === PERMISSIONS.ADMIN"
 					v-tooltip="isDefaultProject ? $t('menu.cantDeleteIsDefault') : ''"
+					data-sound="click"
 					:to="dialogLink('project.settings.delete')"
 					icon="trash-alt"
 					class="has-text-danger"

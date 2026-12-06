@@ -35,10 +35,10 @@
 					<FancyCheckbox
 						v-if="filters.projectId > 0"
 						v-model="includeSubprojects"
-						data-sound="click"
 						v-tooltip="includeSubprojectsFromView
 							? $t('project.views.includeSubprojectsFromView')
 							: $t('project.views.includeSubprojectsHint')"
+						data-sound="click"
 						:disabled="includeSubprojectsFromView"
 					>
 						{{ $t('project.views.includeSubprojects') }}
