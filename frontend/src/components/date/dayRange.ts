@@ -59,11 +59,14 @@ const MONTH_AND_DAY = 'MMM D'
 const MONTH_DAY_AND_SHORT_YEAR = 'MMM D [\']YY'
 
 // The date formats for the two ends of a range label, short enough for one line on a phone.
-// The year is left out for a range inside `currentYear`, kept on the end of a range inside
-// another year, and kept on both ends when the range crosses a year boundary.
+// The year is left out of a range inside `currentYear` and otherwise kept on the end only, which
+// also dates the start: it is the latest such day before the end. A range of a year or more
+// that crosses a year boundary keeps the year on both ends.
 export function rangeLabelFormats({start, end}: DayRange, currentYear: number): {start: string, end: string} {
-	if (start.getFullYear() !== end.getFullYear()) {
+	const spansAYear = new Date(start.getFullYear() + 1, start.getMonth(), start.getDate()) <= end
+	if (spansAYear && start.getFullYear() !== end.getFullYear()) {
 		return {start: MONTH_DAY_AND_SHORT_YEAR, end: MONTH_DAY_AND_SHORT_YEAR}
 	}
-	return {start: MONTH_AND_DAY, end: end.getFullYear() === currentYear ? MONTH_AND_DAY : MONTH_DAY_AND_SHORT_YEAR}
+	const insideCurrentYear = start.getFullYear() === currentYear && end.getFullYear() === currentYear
+	return {start: MONTH_AND_DAY, end: insideCurrentYear ? MONTH_AND_DAY : MONTH_DAY_AND_SHORT_YEAR}
 }

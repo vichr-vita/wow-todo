@@ -36,7 +36,13 @@ describe('rangeLabelFormats', () => {
 		expect(rangeLabelFormats({start: day(1, 4, 2027), end: day(1, 9, 2027)}, 2026)).toEqual({start: MONTH_AND_DAY, end: WITH_YEAR})
 	})
 
-	it('puts the year on both ends of a range that crosses a year boundary', () => {
-		expect(rangeLabelFormats({start: day(12, 28), end: day(1, 9, 2027)}, 2026)).toEqual({start: WITH_YEAR, end: WITH_YEAR})
+	it('puts the year on the end only of a range that crosses a year boundary', () => {
+		expect(rangeLabelFormats({start: day(12, 28), end: day(1, 9, 2027)}, 2026)).toEqual({start: MONTH_AND_DAY, end: WITH_YEAR})
+		expect(rangeLabelFormats({start: day(12, 20, 2025), end: day(1, 3)}, 2026)).toEqual({start: MONTH_AND_DAY, end: WITH_YEAR})
+	})
+
+	it('puts the year on both ends of a range of a year or more across years', () => {
+		expect(rangeLabelFormats({start: day(3, 1), end: day(3, 1, 2027)}, 2026)).toEqual({start: WITH_YEAR, end: WITH_YEAR})
+		expect(rangeLabelFormats({start: day(3, 1), end: day(2, 28, 2027)}, 2026)).toEqual({start: MONTH_AND_DAY, end: WITH_YEAR})
 	})
 })
