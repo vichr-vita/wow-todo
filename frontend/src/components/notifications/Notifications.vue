@@ -101,6 +101,7 @@
 					<template #footer>
 						<XButton
 							v-if="unreadNotifications > 0"
+							data-sound="page-turn"
 							@click="markAllRead"
 						>
 							{{ $t('notification.markAllRead') }}
@@ -163,7 +164,7 @@ import {
 	useMarkAllNotificationsReadMutation,
 	useClearNotificationsMutation,
 } from '@/client/queries/notifications'
-import {notificationDoer, notificationRoute, notificationText} from '@/helpers/notification'
+import {NOTIFICATION_NAMES, notificationDoer, notificationRoute, notificationText} from '@/helpers/notification'
 import {parseDateOrNull} from '@/helpers/parseDateOrNull'
 import BaseButton from '@/components/base/BaseButton.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
@@ -200,6 +201,7 @@ const notifications = computed(() => loadedNotifications.value.flatMap(n => {
 	const doer = notificationDoer(n)
 	return [{
 		id: n.id,
+		name: n.name,
 		created: n.created,
 		doer,
 		doerName: getDisplayName(doer),
@@ -247,6 +249,8 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
 
 async function to(n: NotificationRow) {
 	if (!n.route) return
+	// A quest letter plays the quest log's open sound when the quest opens; a guild letter opens a plain window.
+	if (n.name === NOTIFICATION_NAMES.TEAM_MEMBER_ADDED) playSound('window-open')
 	readMutation.mutate(n.id)
 	showNotifications.value = false
 	const failure = await router.push(n.route)

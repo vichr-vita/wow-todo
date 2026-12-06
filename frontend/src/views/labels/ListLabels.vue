@@ -43,6 +43,7 @@
 								:to="{name: 'home', query: {labels: label.id}}"
 								:style="{color: getLabelColor(label) ? readableOnDark(getLabelColor(label)) : undefined}"
 								class="tag-name"
+								data-sound="window-open"
 							>
 								{{ label.title }}
 							</RouterLink>

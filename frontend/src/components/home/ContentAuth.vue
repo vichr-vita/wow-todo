@@ -37,6 +37,7 @@
 					v-show="menuActive"
 					:aria-label="$t('navigation.closeSidebar')"
 					class="mobile-overlay d-print-none"
+					data-sound="quest-log-close"
 					@click="baseStore.setMenuActive(false)"
 				/>
 
