@@ -1,7 +1,9 @@
-import {computed, defineAsyncComponent, h, shallowRef, type VNode, type AsyncComponentLoader, watchEffect} from 'vue'
+import {computed, defineAsyncComponent, h, shallowRef, type VNode, type AsyncComponentLoader, watch, watchEffect} from 'vue'
+import {tryOnScopeDispose} from '@vueuse/core'
 import {useRoute, useRouter, type RouteLocationNormalizedGeneric, type RouteLocationRaw} from 'vue-router'
 import {useBaseStore} from '@/stores/base'
-import {closeWindow, replaceWindow} from '@/router/windowOpener'
+import {closeWindow, consumeAppHistoryMove, replaceWindow} from '@/router/windowOpener'
+import {playSound} from '@/helpers/wowSound'
 
 export function useRouteWithModal() {
 	const router = useRouter()
@@ -60,6 +62,22 @@ export function useRouteWithModal() {
 			return
 		}
 		currentModal.value = h(component, routeProps)
+	})
+
+	// Browser Back closes the quest window without Escape or its close box, which play the close
+	// sound themselves, so it plays here. The history listener runs inside the popstate event, ahead
+	// of the router's navigation, so the window is still open when it is told. The history only
+	// reports popstate moves: Back, Forward and the app's own go() calls.
+	let backClosesModal = false
+	const stopListening = router.options.history.listen(() => {
+		backClosesModal = !consumeAppHistoryMove() && currentModal.value !== undefined
+	})
+	tryOnScopeDispose(stopListening)
+	watch(currentModal, (modal, previous) => {
+		if (previous && !modal && backClosesModal) {
+			playSound('quest-log-close')
+		}
+		backClosesModal = false
 	})
 
 	// Closes the quest window back to the view it was opened over. A quest moved to another zone while open

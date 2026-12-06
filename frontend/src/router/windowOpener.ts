@@ -59,6 +59,16 @@ export function trackWindowOpeners(router: Router) {
 	})
 }
 
+let appMovedHistory = false
+
+// True once after closeWindow went back through history itself. It lets a popstate listener tell that move
+// from the browser's own Back button.
+export function consumeAppHistoryMove(): boolean {
+	const moved = appMovedHistory
+	appMovedHistory = false
+	return moved
+}
+
 // Closes the window shown now, as its close box or Escape does: back through history to the window underneath
 // it, so Back does not reopen it. A window entered directly (a new tab, a bookmark, a reload of the first page)
 // has nothing behind it to go back to, so it is replaced by `fallback`, the Overview unless the caller names a
@@ -67,6 +77,7 @@ export function closeWindow(router: Router, fallback: RouteLocationRaw = {name: 
 	const opener = currentWindowOpener()
 	const steps = opener === null ? 0 : opener.position - historyPosition(window.history.state)
 	if (steps < 0) {
+		appMovedHistory = true
 		router.go(steps)
 		return Promise.resolve()
 	}
