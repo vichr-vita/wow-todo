@@ -41,7 +41,7 @@
       "forgotPassword": "Forgot Password",
       "resetPassword": "Reset Password",
       "resetPasswordAction": "Send Reset Link",
-      "resetPasswordSuccess": "A reset link is on its way. Check your inbox.",
+      "resetPasswordSuccess": "If that account exists, a recovery letter is on its way.",
       "confirmEmailSuccess": "Email confirmed. You may now log in.",
       "totpTitle": "Two Factor Authentication Code",
       "login": "Log In",
