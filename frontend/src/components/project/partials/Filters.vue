@@ -11,7 +11,6 @@
 			v-model="params.filter"
 			v-model:search="params.s"
 			:project-id="projectId"
-			class="mbe-2"
 			@change="editorChanged"
 			@update:search="change('always')"
 		>
@@ -24,26 +23,27 @@
 					<code v-if="!isPlainViewFilter">{{ filterFromView }}</code>
 				</p>
 			</template>
+			<template #options>
+				<div class="filter-options wow-check-grid">
+					<FancyCheckbox
+						v-model="params.filter_include_nulls"
+						@update:modelValue="change('always')"
+					>
+						{{ $t('filters.attributes.includeNulls') }}
+					</FancyCheckbox>
+					<FancyCheckbox
+						v-if="showIncludeSubprojectsToggle"
+						v-model="includeSubprojects"
+						v-tooltip="includeSubprojectsFromView
+							? $t('project.views.includeSubprojectsFromView')
+							: $t('project.views.includeSubprojectsHint')"
+						:disabled="includeSubprojectsFromView"
+					>
+						{{ $t('project.views.includeSubprojects') }}
+					</FancyCheckbox>
+				</div>
+			</template>
 		</FilterEditor>
-
-		<div class="field is-flex is-flex-direction-column">
-			<FancyCheckbox
-				v-model="params.filter_include_nulls"
-				@update:modelValue="change('always')"
-			>
-				{{ $t('filters.attributes.includeNulls') }}
-			</FancyCheckbox>
-			<FancyCheckbox
-				v-if="showIncludeSubprojectsToggle"
-				v-model="includeSubprojects"
-				v-tooltip="includeSubprojectsFromView
-					? $t('project.views.includeSubprojectsFromView')
-					: $t('project.views.includeSubprojectsHint')"
-				:disabled="includeSubprojectsFromView"
-			>
-				{{ $t('project.views.includeSubprojects') }}
-			</FancyCheckbox>
-		</div>
 
 		<template
 			v-if="hasFooter"
@@ -262,13 +262,20 @@ defineExpose({
 	}
 }
 
+// Where the card fills a phone's height, the rules stay under the title, not centred.
 .filters :deep(.card-content) {
+	margin-block-end: auto;
 	padding-block-start: .5rem;
 }
 
 // Inside the saved filter form the options box lines up with the other fields.
 .filters.has-no-border :deep(.card-content) {
 	padding-inline: 0;
+}
+
+// Check buttons that apply to listed and typed rules alike, at the bottom of the rules box.
+.filter-options {
+	margin-block-start: wow-px(2);
 }
 
 // What the view itself filters, in white above the tabs. An unusual query follows on its

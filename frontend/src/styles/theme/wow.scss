@@ -392,9 +392,10 @@ label.label {
 // Option rows of the Interface Options and Guild Control frames: the gold label on the
 // left, its control beside it ("Rank Label: [ ]"). Put it on a form whose children are
 // FormFields; `.wow-option-wide` spans both columns. Labels stack above on phones.
+// --wow-option-label-min lines up the labels of several row groups in one frame.
 .wow-option-rows {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: minmax(var(--wow-option-label-min, 0), max-content) minmax(0, 1fr);
   align-items: start;
   gap: wow-px(6) wow-px(10);
 
@@ -437,6 +438,13 @@ label.label {
       grid-column: 1;
     }
   }
+}
+
+// Check buttons in columns, as in the Guild Control frame's rank permissions.
+.wow-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: wow-px(2) wow-px(16);
 }
 
 // A box of options with its gold title over the top edge, as the Interface Options frame

@@ -15,6 +15,7 @@ import FilterInputDocs from './FilterInputDocs.vue'
 import SimpleFilterForm from './SimpleFilterForm.vue'
 import XButton from '@/components/input/Button.vue'
 import FormField from '@/components/input/FormField.vue'
+import FormSelect from '@/components/input/FormSelect.vue'
 
 const props = defineProps<{
 	modelValue: string
@@ -72,14 +73,6 @@ function saveMode(value: 'simple' | 'advanced') {
 	}
 }
 
-// Focus lands on the disabled Simple tab too, so keyboard users get its tooltip.
-async function moveTab(from: 'simple' | 'advanced') {
-	const to = from === 'simple' ? 'advanced' : 'simple'
-	selectMode(to)
-	await nextTick()
-	document.getElementById(`${id}-${to}`)?.focus()
-}
-
 function changeSimple(value: SimpleFilter) {
 	simple.value = value
 	emit('update:modelValue', toQuery(value))
@@ -98,8 +91,15 @@ async function clearAndUseSimple() {
 	mode.value = 'simple'
 	saveMode('simple')
 	await nextTick()
-	document.getElementById(`${id}-simple`)?.focus()
+	document.getElementById(`${id}-mode`)?.focus()
 }
+
+// The way the rules are given, as the entries of the Rules drop-down. Lists need a query
+// that the simple form can show.
+const modeOptions = computed(() => [
+	{value: 'simple', label: t('filters.modes.simple'), disabled: parsed.value === null},
+	{value: 'advanced', label: t('filters.modes.advanced')},
+])
 
 function focus() {
 	if (mode.value === 'advanced') {
@@ -113,54 +113,46 @@ defineExpose({focus})
 </script>
 
 <template>
+	<!-- The rules sit in an Interface Options box: the Rules drop-down picks between the
+	 option rows of the simple form and a typed query, like the Who list's query box.
+	 #options adds check buttons that apply either way at the bottom of the box. -->
 	<div
 		ref="root"
 		class="filter-editor"
 	>
 		<slot name="hint" />
-		<div class="mode-bar is-flex is-justify-content-space-between">
-			<div
-				class="is-flex mode-tablist"
-				role="tablist"
-				:aria-label="label ?? t('filters.title')"
-			>
-				<XButton
-					v-for="tab in (['simple', 'advanced'] as const)"
-					:id="`${id}-${tab}`"
-					:key="tab"
-					v-tooltip="tab === 'simple' && parsed === null ? t('filters.modes.tooAdvanced') : undefined"
-					:variant="mode === tab ? 'primary' : 'secondary'"
-					:shadow="false"
-					class="mode-tab"
-					role="tab"
-					:tabindex="mode === tab ? 0 : -1"
-					:aria-selected="mode === tab"
-					:aria-controls="`${id}-panel`"
-					:aria-disabled="tab === 'simple' && parsed === null"
-					data-sound="tab"
-					@click="selectMode(tab)"
-					@keydown.left.prevent="moveTab(tab)"
-					@keydown.right.prevent="moveTab(tab)"
-				>
-					{{ t(`filters.modes.${tab}`) }}
-				</XButton>
-			</div>
-			<XButton
-				v-if="parsed === null"
-				data-test="clear-simple"
-				variant="tertiary"
-				:wrap="false"
-				@click="clearAndUseSimple"
-			>
-				{{ t('filters.modes.clear') }}
-			</XButton>
-		</div>
-		<div
-			:id="`${id}-panel`"
-			class="options-panel"
-			role="tabpanel"
-			:aria-labelledby="`${id}-${mode}`"
+		<fieldset
+			class="options-panel wow-options-box"
+			:aria-label="label"
 		>
+			<legend>{{ t('filters.rules') }}</legend>
+			<div class="mode-row wow-option-rows">
+				<label
+					class="wow-option-label"
+					:for="`${id}-mode`"
+				>{{ t('filters.modes.label') }}</label>
+				<div class="mode-control">
+					<FormSelect
+						:id="`${id}-mode`"
+						:model-value="mode"
+						:options="modeOptions"
+						data-sound="click"
+						@update:modelValue="selectMode($event as 'simple' | 'advanced')"
+					/>
+					<template v-if="parsed === null">
+						<span class="too-advanced">{{ t('filters.modes.tooAdvanced') }}</span>
+						<XButton
+							data-test="clear-simple"
+							variant="secondary"
+							class="is-small"
+							:shadow="false"
+							@click="clearAndUseSimple"
+						>
+							{{ t('filters.modes.clear') }}
+						</XButton>
+					</template>
+				</div>
+			</div>
 			<SimpleFilterForm
 				v-if="mode === 'simple'"
 				:model-value="simple"
@@ -180,7 +172,10 @@ defineExpose({focus})
 					/>
 				</template>
 			</SimpleFilterForm>
-			<template v-else>
+			<div
+				v-else
+				class="advanced-rules"
+			>
 				<FilterInput
 					ref="advancedInput"
 					:model-value="modelValue || search"
@@ -189,45 +184,19 @@ defineExpose({focus})
 					@update:modelValue="changeAdvanced"
 				/>
 				<FilterInputDocs />
-			</template>
-		</div>
+			</div>
+			<slot name="options" />
+		</fieldset>
 	</div>
 </template>
 
 <style lang="scss" scoped>
-// Simple and Advanced are the open-bottomed tabs of the Interface Options frame,
-// standing on the bordered options box. The doubled class outranks Button.vue's red
-// panel texture.
-.filter-editor .mode-bar {
-	position: relative;
-	z-index: 1;
-	align-items: flex-end;
-	padding-inline-start: wow-px(8);
-	margin-block-end: wow-px(-4);
-}
-
-// The options box: the thin gray border Classic draws around a category's settings,
-// drawn like the settings frame's boxes.
+// The options box (.wow-options-box) is the size container of the simple form. Its row
+// groups share one label width, so Rules, Deadline and Tags line up.
 .options-panel {
-	position: relative;
+	--wow-option-label-min: 6.8em;
+
 	container: filter-options / inline-size;
-	padding: wow-px(12) wow-px(14) wow-px(10);
-	background: rgba(0, 0, 0, .35);
-
-	&::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		border: wow-px(4) solid transparent;
-		border-image: url('#{$wow-textures}/frames/tooltip-border.png') 16 / wow-px(16) round;
-		opacity: .45;
-		pointer-events: none;
-	}
-
-	@at-root .no-wow-assets &::before {
-		border: 1px solid var(--wow-metal);
-		border-image: none;
-	}
 
 	// Controls in the panel are the game's: glue edit boxes (one rim around a search box's
 	// tags and its input) and UIDropDownMenu boxes with the round gold arrow.
@@ -296,39 +265,26 @@ defineExpose({focus})
 	}
 }
 
-.filter-editor .mode-tablist {
-	align-items: flex-end;
+// Rules: the drop-down, and when the query is too complex for lists, why and the way back.
+.mode-row {
+	margin-block-end: wow-px(8);
 }
 
-.filter-editor .mode-tab.button {
-	min-block-size: wow-px(25);
-	min-inline-size: wow-px(80);
-	margin: 0 wow-px(-2) -1px 0 !important;
-	padding: wow-px(2) .5rem 0;
-	border-width: wow-px(8) wow-px(14) 0;
-	border-image: url('#{$wow-textures}/ui/top-tab-inactive.png') 8 14 0 fill stretch;
+.mode-control {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: wow-px(4) wow-px(10);
+}
+
+.mode-control :deep(.select) {
+	flex: 0 1 wow-px(200);
+	min-inline-size: 0;
+}
+
+.too-advanced {
+	color: var(--wow-gray);
 	font-size: calc(var(--wow-font-size) - 1px);
-
-	&::before {
-		display: none;
-	}
-
-	&:active {
-		border-image-source: url('#{$wow-textures}/ui/top-tab-inactive.png');
-		padding: wow-px(2) .5rem 0;
-	}
-
-	&[aria-selected='true'] {
-		min-block-size: wow-px(31);
-		border-image-source: url('#{$wow-textures}/ui/top-tab-active.png');
-		background: var(--wow-surface) padding-box;
-		color: var(--wow-white);
-	}
-
-	// Button.vue disables pointer events on aria-disabled, which would block the hover tooltip.
-	&[aria-disabled='true'] {
-		pointer-events: auto;
-		border-image-source: url('#{$wow-textures}/ui/top-tab-inactive.png');
-	}
+	text-shadow: 1px 1px 0 #000000;
 }
 </style>

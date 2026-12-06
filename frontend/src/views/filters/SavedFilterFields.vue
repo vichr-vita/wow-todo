@@ -1,7 +1,7 @@
 <!--
-	The body of the New and Edit Saved Filter dialogs: title and description side by side,
-	then the search rules in the Simple / Advanced options panel. FilterNew.vue and
-	FilterEdit.vue put it inside their CreateEdit frame.
+	The body of the New and Edit Saved Filter dialogs, laid out like an Interface Options
+	panel: a box with the filter's name and note as option rows, then the box of search
+	rules. FilterNew.vue and FilterEdit.vue put it inside their CreateEdit frame.
 -->
 <template>
 	<div class="saved-filter-fields">
@@ -11,30 +11,35 @@
 		>
 			{{ intro }}
 		</p>
-		<div class="saved-filter-identity">
-			<FormField
-				id="Title"
-				v-model="filter.title"
-				v-focus
-				:label="$t('filters.attributes.title')"
-				:class="{ 'is-danger': !titleValid }"
-				:disabled="disabled"
-				type="text"
-				:error="titleValid ? null : $t('filters.create.titleRequired')"
-				@focusout="emit('titleFocusout')"
-			/>
-			<div class="saved-filter-description">
-				<FormField :label="$t('filters.attributes.description')">
+		<fieldset class="wow-options-box saved-filter-identity">
+			<legend>{{ $t('filters.sections.identity') }}</legend>
+			<div class="wow-option-rows">
+				<FormField
+					id="Title"
+					v-model="filter.title"
+					v-focus
+					:label="$t('filters.attributes.title')"
+					:class="{ 'is-danger': !titleValid }"
+					:disabled="disabled"
+					type="text"
+					:error="titleValid ? null : $t('filters.create.titleRequired')"
+					@focusout="emit('titleFocusout')"
+				/>
+				<FormField
+					class="saved-filter-description"
+					:label="$t('filters.attributes.description')"
+				>
 					<Editor
 						id="description"
 						v-model="filter.description"
+						class="saved-filter-note"
 						:class="{ 'disabled': disabled}"
 						:disabled="disabled"
 						:placeholder="$t('filters.attributes.descriptionPlaceholder')"
 					/>
 				</FormField>
 			</div>
-		</div>
+		</fieldset>
 		<Filters
 			v-model="filter.filters"
 			:class="{ 'disabled': disabled}"
@@ -74,59 +79,67 @@ const filter = defineModel<SavedFilterDraft>({required: true})
 
 .saved-filter-intro {
 	@include wow-text-highlight;
-	margin-block-end: wow-px(10);
+	margin-block-end: wow-px(4);
 }
 
-// Title and description share a row on wide screens, like two option controls.
+// Lines its labels up with the rules box under it.
 .saved-filter-identity {
-	display: grid;
-	grid-template-columns: 1fr;
-	column-gap: wow-px(20);
-	margin-block-end: wow-px(8);
+	--wow-option-label-min: 6.8em;
 
-	@media screen and (min-width: $tablet) {
-		grid-template-columns: 1fr 1fr;
-	}
+	margin-block-end: wow-px(4);
 }
 
 .saved-filter-identity :deep(.input) {
 	@include wow-edit-box;
 }
 
-// The description is a taller glue edit box. Its Edit and Format controls sit under it.
-.saved-filter-description :deep(.tiptap__wrapper) {
+// The note is a glue edit box that grows with its text. The Format menu button sits in its
+// corner like the emote button of a chat edit box; Edit stays under it.
+.saved-filter-note {
+	position: relative;
 	border: wow-px(5) solid transparent;
 	border-width: wow-px(5) wow-px(6);
 	border-image: url('#{$wow-textures}/ui/glue-editbox.png') 6 7 fill stretch;
-	background: none;
-	box-shadow: none;
 
 	@at-root .no-wow-assets & {
 		border: 1px solid var(--wow-metal);
 		border-image: none;
 	}
-}
 
-.saved-filter-description :deep(.tiptap__editor) {
-	min-block-size: wow-px(60);
-	max-block-size: wow-px(120);
-	overflow-y: auto;
+	:deep(.tiptap__wrapper) {
+		background: none;
+		box-shadow: none;
+	}
 
-	.ProseMirror {
-		padding: wow-px(4) wow-px(6);
+	:deep(.tiptap__editor),
+	:deep(.tiptap__editor.tiptap__editor-is-edit-enabled) {
+		// Two lines, so the placeholder fits on a phone.
+		min-block-size: wow-px(58);
+		max-block-size: wow-px(120);
+		overflow-y: auto;
+	}
+
+	:deep(.ProseMirror) {
+		padding: wow-px(4) wow-px(30) wow-px(4) wow-px(6);
 		color: var(--wow-white);
 		text-shadow: 1px 1px 0 #000000;
 	}
 
-	p.is-editor-empty::before,
-	p[data-placeholder]::before {
+	:deep(p.is-editor-empty::before),
+	:deep(p[data-placeholder]::before) {
 		color: var(--wow-gray);
 	}
-}
 
-.saved-filter-description :deep(.tiptap__edit-bar),
-.saved-filter-description :deep(.tiptap__editor-actions) {
-	margin-block-start: wow-px(4);
+	:deep(.tiptap__edit-bar:not(:has(.done-edit))) {
+		position: absolute;
+		inset-block-end: wow-px(3);
+		inset-inline-end: wow-px(3);
+		margin: 0;
+	}
+
+	:deep(.tiptap__edit-bar:has(.done-edit)) {
+		margin-block-start: wow-px(4);
+	}
 }
 </style>
 
