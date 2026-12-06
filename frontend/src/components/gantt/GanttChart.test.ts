@@ -80,8 +80,8 @@ describe('GanttChart.vue', () => {
 			['an empty zone', [], false],
 			['an empty zone with undated quests shown', [], true],
 			['only undated quests, hidden', [undated], false],
-			['only undated quests, shown but outside the range', [undated], true],
 			['only quests outside the range', [outOfRange], true],
+			['undated quests hidden next to a quest outside the range', [outOfRange, undated], false],
 		])('shows for %s', (_, tasks, showTasksWithoutDates) => {
 			const wrapper = mountChart(false, tasks, {showTasksWithoutDates})
 			expect(wrapper.findComponent(Nothing).exists()).toBe(true)
@@ -90,13 +90,11 @@ describe('GanttChart.vue', () => {
 		it.each([
 			['a quest in the range', [inRange, undated], false],
 			['a quest in the range with undated quests shown', [inRange, undated], true],
-			['undated quests shown at default dates in the range', [undated], true],
+			// The default dates (today) lie outside the chosen range, yet undated quests stay in view.
+			['only undated quests, shown, in a range that excludes today', [undated], true],
+			['undated quests shown next to a quest outside the range', [outOfRange, undated], true],
 		])('hides for %s', (_, tasks, showTasksWithoutDates) => {
-			const wrapper = mountChart(false, tasks, {
-				showTasksWithoutDates,
-				// widens the range over the default dates for the last case
-				dateTo: '2026-10-31T00:00:00.000Z',
-			})
+			const wrapper = mountChart(false, tasks, {showTasksWithoutDates})
 			expect(wrapper.findComponent(Nothing).exists()).toBe(false)
 		})
 

@@ -320,8 +320,11 @@ function transformTaskToGanttBar(node: GanttTaskTreeNode): GanttBarModel {
 		startDate = getRoundedDate(defaultStart, defaultStart, true)
 		dateType = 'endOnly'
 	} else {
-		startDate = getRoundedDate(undefined, props.defaultTaskStartDate, true)
-		endDate = getRoundedDate(undefined, props.defaultTaskEndDate, false)
+		// An undated quest has no place on the timeline, so it sits at the start of the visible range
+		// (with the default span) and is always in view, whatever range is chosen.
+		const defaultSpanMs = new Date(props.defaultTaskEndDate).getTime() - new Date(props.defaultTaskStartDate).getTime()
+		startDate = new Date(dateFromDate.value)
+		endDate = roundToNaturalDayBoundary(new Date(startDate.getTime() + defaultSpanMs), false)
 		dateType = 'both'
 	}
 
