@@ -42,7 +42,7 @@
 					@keydown.down.prevent="select(0, 0)"
 					@keyup.prevent.delete="unselectCmd"
 					@keydown.prevent.enter="onEnter"
-					@keydown.prevent.esc="escapeFromSearch"
+					@keydown.prevent.esc="dismissQuickActions"
 				>
 				<QuickAddMagic
 					v-if="isNewTaskCommand"
@@ -111,7 +111,7 @@
 							@keydown.down.prevent="select(k, key + 1)"
 							@click.prevent.stop="doAction(r.type, i)"
 							@keyup.prevent.enter="doAction(r.type, i)"
-							@keydown.prevent.esc="searchInput?.focus()"
+							@keydown.prevent.esc="dismissQuickActions"
 						>
 							<template v-if="r.type === ACTION_TYPE.TASK">
 								<SingleTaskInlineReadonly
@@ -288,19 +288,12 @@ function closeQuickActions() {
 }
 
 // Closes the dialog on the user's own request (close box, Escape, click outside), with the menu sound.
+// Closes the search from its close button, the dialog's close request, and Escape anywhere in it.
+// Escape handlers prevent the keydown default, so the Modal does not blur the search box first
+// and closing does not leave fullscreen.
 function dismissQuickActions() {
 	playSound('menu-close')
 	closeQuickActions()
-}
-
-// Escape in the search box: with text it only drops focus and keeps the text, like a game edit box,
-// so the next Escape closes the dialog; an empty box closes at once.
-function escapeFromSearch() {
-	if (query.value !== '') {
-		searchInput.value?.blur()
-		return
-	}
-	dismissQuickActions()
 }
 
 function removePrefillDescription() {
