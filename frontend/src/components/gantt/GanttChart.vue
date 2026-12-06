@@ -91,6 +91,10 @@
 			</GanttChartBody>
 		</div>
 	</div>
+	<!-- Every quest can fall outside the range, undated ones included: they sit at the default dates. -->
+	<Nothing v-if="!isLoading && !dayjsLanguageLoading && ganttRows.length === 0">
+		{{ $t('project.gantt.empty') }}
+	</Nothing>
 </template>
 
 <script setup lang="ts">
@@ -119,6 +123,7 @@ import GanttVerticalGridLines from '@/components/gantt/GanttVerticalGridLines.vu
 import GanttTimelineHeader from '@/components/gantt/GanttTimelineHeader.vue'
 import GanttRelationArrows from '@/components/gantt/GanttRelationArrows.vue'
 import Loading from '@/components/misc/Loading.vue'
+import Nothing from '@/components/misc/Nothing.vue'
 import {BAR_HEIGHT, ganttRowLayout, wrapLabel} from '@/components/gantt/ganttLabel'
 
 import {getCalendarDayDiff, getNaturalDayCount, roundToNaturalDayBoundary} from '@/helpers/time/roundToNaturalDayBoundary'
