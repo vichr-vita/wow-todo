@@ -49,11 +49,12 @@
 				class="filter-label-text"
 			>
 				<template #label>
-					<XLabel
+					<span
 						v-for="label in filteredLabels"
 						:key="label.id"
-						:label="label"
-					/>
+						class="filter-tag"
+						:style="{'--filter-tag-color': getLabelColor(label) || 'var(--wow-white)'}"
+					>{{ label.title }}</span>
 				</template>
 			</i18n-t>
 			<BaseButton
@@ -151,12 +152,12 @@ import FancyCheckbox from '@/components/input/FancyCheckbox.vue'
 import SingleTaskInProject from '@/components/tasks/partials/SingleTaskInProject.vue'
 import DateRangeMenu from '@/components/date/DateRangeMenu.vue'
 import type {DateRangePreset, DayRange} from '@/components/date/dayRange'
-import XLabel from '@/components/tasks/partials/Label.vue'
 import {DATE_RANGES} from '@/components/date/dateRanges'
 import {useAuthStore} from '@/stores/auth'
 import {useBaseStore} from '@/stores/base'
 import {useProjects} from '@/composables/useProjects'
 import {useLabels} from '@/composables/useLabels'
+import {getLabelColor} from '@/composables/useLabelStyles'
 import type {TaskFilterParams} from '@/client/queries/tasks'
 import {useTasks} from '@/composables/useTasks'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
@@ -539,6 +540,16 @@ watchEffect(() => setTitle(pageTitle.value))
 		&:hover {
 			color: var(--danger);
 		}
+	}
+
+	// The tag in its own colour on a dark plate, like a tag in the Tags window.
+	.filter-tag {
+		padding: 0 .4rem;
+		margin-inline: .25rem;
+		background: rgba(0, 0, 0, .6);
+		border: 1px solid var(--filter-tag-color);
+		color: var(--filter-tag-color);
+		font-family: $wow-font;
 	}
 
 	:deep(.message.info) {
