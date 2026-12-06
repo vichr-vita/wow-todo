@@ -80,17 +80,25 @@
 				</BaseButton>
 			</main>
 		</div>
+		<!-- On the body, so it also covers the header above this layout. -->
+		<Teleport to="body">
+			<CustomTransition name="fade">
+				<LoadingScreen v-if="!worldLoaded" />
+			</CustomTransition>
+		</Teleport>
 	</div>
 </template>
 
 <script lang="ts" setup>
-import {watch, computed, onBeforeUnmount} from 'vue'
+import {ref, watch, computed, onBeforeUnmount} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 
 import {SHORTCUTS} from '@/constants/shortcuts'
 import Navigation from '@/components/home/Navigation.vue'
 import QuickActions from '@/components/quick-actions/QuickActions.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import CustomTransition from '@/components/misc/CustomTransition.vue'
+import LoadingScreen from '@/components/home/LoadingScreen.vue'
 
 import {useBaseStore} from '@/stores/base'
 
@@ -102,8 +110,19 @@ import {useWebSocket} from '@/composables/useWebSocket'
 import {useServerCacheEvents} from '@/composables/useServerCacheEvents'
 import {useGameEscape} from '@/composables/useGameEscape'
 import {useAuthStore} from '@/stores/auth'
+import {useProjects} from '@/composables/useProjects'
 
 const authStore = useAuthStore()
+
+// As after Enter World, the loading screen stays up until the zones have loaded, so the
+// Overview never shows half built. It shows once per sign-in, not on later refetches.
+const projects = useProjects()
+const worldLoaded = ref(false)
+watch(() => projects.isLoading, isLoading => {
+	if (!isLoading) {
+		worldLoaded.value = true
+	}
+}, {immediate: true})
 const backgroundBrightness = computed(() =>
 	authStore.settings?.frontend_settings?.background_brightness,
 )
