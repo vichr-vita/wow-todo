@@ -516,7 +516,7 @@
 		"sounds/quest-log-close.ogg": "sound/interface/iquestlogclosea.ogg",
 		"sounds/quest-accept.ogg": "sound/interface/iquestactivate.ogg",
 		"sounds/quest-complete.ogg": "sound/interface/iquestcomplete.ogg",
-		"sounds/quest-abandon.ogg": "sound/interface/igquestfailed.ogg",
+		"sounds/quest-abandon.ogg": "soundkit:846",
 		"sounds/quest-update.ogg": "sound/interface/iquestupdate.ogg",
 		"sounds/quest-text.ogg": "sound/interface/writequesta.ogg",
 		"sounds/menu-open.ogg": "sound/interface/uescapescreenopen.ogg",
