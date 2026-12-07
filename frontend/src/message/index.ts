@@ -50,9 +50,24 @@ export type ToastData = {
 // Long enough to reach the action; Notification.vue pauses it while the toast is hovered or focused
 export const ACTION_TOAST_DURATION = 10_000
 
+// Wraps an action so a second click on the same toast does nothing. Closing the toast
+// fades it out, so its button stays clickable for a moment and a double click would
+// otherwise send an undo twice.
+function once(action: Action): Action {
+	let fired = false
+	return {
+		...action,
+		callback: () => {
+			if (fired) return
+			fired = true
+			action.callback()
+		},
+	}
+}
+
 function toast(type: 'error' | 'success', title: string, e: unknown, actions: Action[], options: ToastOptions & {duration?: number} = {}) {
 	const data: ToastData = {
-		actions,
+		actions: actions.map(once),
 		takeFocus: options.takeFocus ?? false,
 	}
 	notify({
