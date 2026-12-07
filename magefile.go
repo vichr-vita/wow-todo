@@ -569,41 +569,11 @@ func (Test) E2E(ctx context.Context, args string) error {
 		apiURLs = append(apiURLs, apiBase+"/")
 	}
 
-	// Build the frontend
-	fmt.Println("\n--- Building frontend ---")
-	buildFrontendCmd := exec.CommandContext(ctx, "pnpm", "build:dev")
-	buildFrontendCmd.Dir = "frontend"
-	buildFrontendCmd.Stdout = os.Stdout
-	buildFrontendCmd.Stderr = os.Stderr
-	if err := buildFrontendCmd.Run(); err != nil {
-		return fmt.Errorf("failed to build frontend: %w", err)
+	stopFrontend, frontendBase, err := startE2EFrontend(ctx, frontendPort)
+	if err != nil {
+		return err
 	}
-	printSuccess("Frontend built!")
-
-	// Serve the built frontend with vite preview (static, no file watchers)
-	fmt.Println("\n--- Starting frontend preview server ---")
-	frontendCmd := exec.CommandContext(ctx, "pnpm", "preview:dev", "--port", strconv.Itoa(frontendPort)) //nolint:gosec // This mage task runs end to end tests with environment-based configuration, it must use the port environment variable to suit its current environment.
-	frontendCmd.Dir = "frontend"
-	frontendCmd.Stdout = os.Stdout
-	frontendCmd.Stderr = os.Stderr
-	setProcessGroup(frontendCmd)
-	if err := frontendCmd.Start(); err != nil {
-		return fmt.Errorf("failed to start frontend: %w", err)
-	}
-	defer func() {
-		fmt.Println("\n--- Stopping frontend preview server ---")
-		if err := killProcessGroup(frontendCmd); err != nil {
-			fmt.Println("Failed to stop API server:", err)
-		}
-	}()
-
-	// Wait for frontend to be ready
-	frontendBase := fmt.Sprintf("http://127.0.0.1:%d", frontendPort)
-	fmt.Printf("Waiting for frontend at %s ...\n", frontendBase)
-	if err := waitForHTTP(ctx, frontendBase, 60*time.Second); err != nil {
-		return fmt.Errorf("frontend failed to start: %w", err)
-	}
-	printSuccess("Frontend is ready!")
+	defer stopFrontend()
 
 	// Run Playwright tests
 	fmt.Println("\n--- Running Playwright e2e tests ---")
@@ -630,6 +600,46 @@ func (Test) E2E(ctx context.Context, args string) error {
 
 	printSuccess("All e2e tests passed!")
 	return nil
+}
+
+// startE2EFrontend builds the frontend in development mode and serves it with vite
+// preview (static, no file watchers) on the given port, then waits until it answers.
+// test:e2e calls it once and defers stop.
+func startE2EFrontend(ctx context.Context, port int) (stop func(), frontendBase string, err error) {
+	fmt.Println("\n--- Building frontend ---")
+	buildCmd := exec.CommandContext(ctx, "pnpm", "build:dev")
+	buildCmd.Dir = "frontend"
+	buildCmd.Stdout = os.Stdout
+	buildCmd.Stderr = os.Stderr
+	if err := buildCmd.Run(); err != nil {
+		return nil, "", fmt.Errorf("failed to build frontend: %w", err)
+	}
+	printSuccess("Frontend built!")
+
+	fmt.Println("\n--- Starting frontend preview server ---")
+	cmd := exec.CommandContext(ctx, "pnpm", "preview:dev", "--port", strconv.Itoa(port)) //nolint:gosec // This mage task runs end to end tests with environment-based configuration, it must use the port environment variable to suit its current environment.
+	cmd.Dir = "frontend"
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	setProcessGroup(cmd)
+	if err := cmd.Start(); err != nil {
+		return nil, "", fmt.Errorf("failed to start frontend: %w", err)
+	}
+	stop = func() {
+		fmt.Println("\n--- Stopping frontend preview server ---")
+		if err := killProcessGroup(cmd); err != nil {
+			fmt.Println("Failed to stop frontend preview server:", err)
+		}
+	}
+
+	frontendBase = fmt.Sprintf("http://127.0.0.1:%d", port)
+	fmt.Printf("Waiting for frontend at %s ...\n", frontendBase)
+	if err := waitForHTTP(ctx, frontendBase, 60*time.Second); err != nil {
+		stop()
+		return nil, "", fmt.Errorf("frontend failed to start: %w", err)
+	}
+	printSuccess("Frontend is ready!")
+	return stop, frontendBase, nil
 }
 
 // startE2EAPI starts one API with an in-memory database and waits until it answers.
