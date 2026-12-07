@@ -85,6 +85,36 @@ test.describe('Project View List', () => {
 		await expect(page).toHaveURL(new RegExp(`/tasks/${tasks[0].id}`))
 	})
 
+	test('Should send a quest\'s Undo only once when it is clicked twice', async ({authenticatedPage: page, apiContext, userToken}) => {
+		await createProjects(1)
+		const [task] = await TaskFactory.create(1, {id: 1, project_id: 1})
+		const pageErrors: string[] = []
+		page.on('pageerror', error => pageErrors.push(error.message))
+		const patches: number[] = []
+		page.on('response', response => {
+			if (response.request().method() === 'PATCH' && response.url().includes(`/tasks/${task.id}`)) {
+				patches.push(response.status())
+			}
+		})
+
+		await page.goto('/projects/1/1')
+		await page.locator(`.quest-log__quests [data-task-id="${task.id}"] .task-link`).click()
+		await page.locator('.quest-log__action.is-complete').click()
+		const undo = page.getByRole('button', {name: '[Undo]'})
+		await undo.click()
+		await undo.click()
+
+		// Complete, then one Undo. A second Undo would send an unchanged patch, which gets a 304.
+		await expect.poll(() => patches.length).toBeGreaterThanOrEqual(2)
+		await page.waitForTimeout(500)
+		expect(patches).toEqual([200, 200])
+		expect(pageErrors).toEqual([])
+
+		await page.reload()
+		const stored = await apiContext.get(`/api/v1/tasks/${task.id}`, {headers: {Authorization: `Bearer ${userToken}`}})
+		expect((await stored.json()).done).toBe(false)
+	})
+
 	test('Should mark overdue tasks with an icon, not only by color', async ({authenticatedPage: page}) => {
 		await createProjects(1)
 		const [overdue] = await TaskFactory.create(1, {
