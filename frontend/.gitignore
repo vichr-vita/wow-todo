@@ -44,3 +44,7 @@ test-results/
 package-lock.json
 # Sentry Config File
 .env.sentry-build-plugin
+
+# Bombadil runs: traces, and the spec entry mage generates
+bombadil-traces/
+tests/bombadil/run.generated.ts

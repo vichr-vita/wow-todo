@@ -35,6 +35,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -602,10 +603,346 @@ func (Test) E2E(ctx context.Context, args string) error {
 	return nil
 }
 
+// bombadilTraceRoot holds one directory per test:bombadil run (gitignored). Not in
+// frontend/test-results/, which every Playwright run empties.
+const bombadilTraceRoot = "frontend/bombadil-traces"
+
+// bombadilEntry is the spec file Bombadil loads, relative to frontend/. writeBombadilEntry
+// generates it (gitignored) so that adding a property module needs no other edit.
+const bombadilEntry = "tests/bombadil/run.generated.ts"
+
+// bombadilViolation matches the line Bombadil prints for each violated property.
+var bombadilViolation = regexp.MustCompile(`(?m)^(\S+) was violated:$`)
+
+// bombadilRound is the outcome of one Bombadil round, printed in the summary of test:bombadil.
+type bombadilRound struct {
+	number     int
+	exitCode   int
+	violations []string
+	trace      string
+}
+
+// Bombadil lets Bombadil explore the frontend, always headless, against a throwaway API
+// seeded by frontend/tests/bombadil/seed.setup.ts. The spec is frontend/tests/bombadil/spec.ts
+// plus every module in frontend/tests/bombadil/properties/. It never touches your local database.
+//
+// A run is one or more rounds. Each round starts a fresh API, seeds it and runs Bombadil
+// once, writing its trace and log to frontend/bombadil-traces/<run>/round-<n>.bin and .log.
+// The run fails if any round fails, and prints a summary of all rounds at the end.
+//
+// Any arguments are passed through to `bombadil browser test`. Paths are relative to
+// frontend/. Without --time-limit or --reproduce a round lasts five minutes. Examples:
+//
+//	mage test:bombadil ""                                    # one five-minute round
+//	mage test:bombadil "--time-limit 20m"                    # one longer round
+//	mage test:bombadil "--exit-on-violation"                 # stop at the first violation
+//	mage test:bombadil "--reproduce bombadil-traces/<run>/round-1.bin"
+//
+// Environment variable overrides are those of test:e2e except VIKUNJA_E2E_WORKERS, plus:
+//   - VIKUNJA_BOMBADIL_ROUNDS: number of rounds (default: 1)
+//   - VIKUNJA_BOMBADIL_KEEP_TRACES: set to "true" to keep the traces of rounds that passed
+//   - CHROME: Chromium binary (default: the Chromium installed for Playwright)
+func (Test) Bombadil(ctx context.Context, args string) error {
+	mg.Deps(initVars)
+
+	rounds := 1
+	if v := os.Getenv("VIKUNJA_BOMBADIL_ROUNDS"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			return fmt.Errorf("VIKUNJA_BOMBADIL_ROUNDS must be a positive integer, got %q", v)
+		}
+		rounds = n
+	}
+	keepTraces := os.Getenv("VIKUNJA_BOMBADIL_KEEP_TRACES") == "true"
+
+	extraArgs := strings.Fields(args)
+	hasFlag := func(name string) bool {
+		return slices.ContainsFunc(extraArgs, func(arg string) bool {
+			return arg == name || strings.HasPrefix(arg, name+"=")
+		})
+	}
+	reproducing := hasFlag("--reproduce")
+	if reproducing && rounds > 1 {
+		return errors.New("--reproduce replays one trace, so it cannot be combined with VIKUNJA_BOMBADIL_ROUNDS > 1")
+	}
+	if hasFlag("--output-path") {
+		return errors.New("test:bombadil sets --output-path itself, one trace per round")
+	}
+	flags := []string{"--headless"}
+	if !reproducing && !hasFlag("--time-limit") {
+		flags = append(flags, "--time-limit", "5m")
+	}
+	flags = append(flags, extraArgs...)
+
+	chrome, err := bombadilChrome(ctx)
+	if err != nil {
+		return err
+	}
+	if err := writeBombadilEntry(); err != nil {
+		return err
+	}
+	// Bombadil only strips types. The typecheck also catches two property modules that
+	// export the same name, which `export *` would otherwise drop silently.
+	fmt.Println("\n--- Typechecking the Bombadil spec ---")
+	typecheck := exec.CommandContext(ctx, "pnpm", "exec", "tsc", "-p", "tests/bombadil/tsconfig.json")
+	typecheck.Dir = "frontend"
+	typecheck.Stdout = os.Stdout
+	typecheck.Stderr = os.Stderr
+	if err := typecheck.Run(); err != nil {
+		return fmt.Errorf("the Bombadil spec does not typecheck: %w", err)
+	}
+
+	apiPort, err := getE2EPort(ctx, "VIKUNJA_E2E_API_PORT")
+	if err != nil {
+		return fmt.Errorf("could not get API port: %w", err)
+	}
+	frontendPort, err := getE2EPort(ctx, "VIKUNJA_E2E_FRONTEND_PORT")
+	if err != nil {
+		return fmt.Errorf("could not get frontend port: %w", err)
+	}
+	testingToken := os.Getenv("VIKUNJA_E2E_TESTING_TOKEN")
+	if testingToken == "" {
+		testingToken = fmt.Sprintf("e2e-test-token-%d", time.Now().UnixNano())
+	}
+
+	if os.Getenv("VIKUNJA_E2E_SKIP_BUILD") != "true" {
+		fmt.Println("\n--- Building API binary ---")
+		if err := (Build{}).Build(ctx); err != nil {
+			return fmt.Errorf("failed to build API: %w", err)
+		}
+	}
+
+	runDir := filepath.Join(bombadilTraceRoot, time.Now().Format("20060102-150405"))
+	if err := os.MkdirAll(runDir, 0o755); err != nil {
+		return fmt.Errorf("failed to create trace dir: %w", err)
+	}
+	apiRoot, err := os.MkdirTemp("", "vikunja-bombadil-*")
+	if err != nil {
+		return fmt.Errorf("failed to create temp dir: %w", err)
+	}
+	defer os.RemoveAll(apiRoot)
+
+	// The preview server proxies /api to the API, so the SPA and the API share an origin.
+	// Bombadil has no init script that could point the SPA at another API URL. The API
+	// restarts on the same port every round, so the frontend keeps running.
+	stopFrontend, frontendBase, err := startE2EFrontend(ctx, frontendPort,
+		fmt.Sprintf("DEV_PROXY=http://127.0.0.1:%d", apiPort))
+	if err != nil {
+		return err
+	}
+	defer stopFrontend()
+
+	var results []bombadilRound
+	for number := 1; number <= rounds; number++ {
+		fmt.Printf("\n--- Bombadil round %d of %d ---\n", number, rounds)
+		trace := filepath.Join(runDir, fmt.Sprintf("round-%d.bin", number))
+		if reproducing {
+			trace = filepath.Join(runDir, "reproduction.bin")
+		}
+		result, err := runBombadilRound(ctx, bombadilRoundConfig{
+			apiPort:      apiPort,
+			apiRoot:      filepath.Join(apiRoot, strconv.Itoa(number)),
+			testingToken: testingToken,
+			chrome:       chrome,
+			flags:        flags,
+			origin:       frontendBase + "/",
+			trace:        trace,
+		})
+		if err != nil {
+			return fmt.Errorf("round %d: %w", number, err)
+		}
+		result.number = number
+		if result.exitCode == 0 && !keepTraces {
+			if err := removeBombadilTrace(result.trace); err != nil {
+				return err
+			}
+			result.trace = ""
+		}
+		results = append(results, result)
+	}
+
+	return reportBombadilRounds(runDir, results)
+}
+
+// bombadilRoundConfig is what runBombadilRound needs to run one round of test:bombadil.
+type bombadilRoundConfig struct {
+	apiPort      int
+	apiRoot      string
+	testingToken string
+	chrome       string
+	// flags for `bombadil browser test`, except --output-path.
+	flags  []string
+	origin string
+	// trace is the trace file, relative to the repository root.
+	trace string
+}
+
+// runBombadilRound starts a fresh API, seeds it, and runs Bombadil once with its output
+// teed to the round's log next to the trace. A Bombadil exit code is a result, not an
+// error; the error is for a round that could not run.
+func runBombadilRound(ctx context.Context, config bombadilRoundConfig) (bombadilRound, error) {
+	stopAPI, apiBase, err := startE2EAPI(ctx, config.apiPort, config.apiRoot, config.testingToken)
+	if err != nil {
+		return bombadilRound{}, err
+	}
+	defer stopAPI()
+
+	fmt.Println("\n--- Seeding the API ---")
+	seed := exec.CommandContext(ctx, "pnpm", "exec", "playwright", "test", "--config", "tests/bombadil/seed.config.ts")
+	seed.Dir = "frontend"
+	seed.Env = append(os.Environ(),
+		"API_URL="+apiBase+"/",
+		"VIKUNJA_SERVICE_TESTINGTOKEN="+config.testingToken,
+		"TEST_SECRET="+config.testingToken,
+	)
+	seed.Stdout = os.Stdout
+	seed.Stderr = os.Stderr
+	if err := seed.Run(); err != nil {
+		return bombadilRound{}, fmt.Errorf("failed to seed the API: %w", err)
+	}
+
+	logPath := strings.TrimSuffix(config.trace, ".bin") + ".log"
+	logFile, err := os.Create(logPath)
+	if err != nil {
+		return bombadilRound{}, fmt.Errorf("failed to create round log: %w", err)
+	}
+	defer logFile.Close()
+	var output bytes.Buffer
+	out := io.MultiWriter(os.Stdout, logFile, &output)
+
+	trace, err := filepath.Rel("frontend", config.trace)
+	if err != nil {
+		return bombadilRound{}, fmt.Errorf("trace outside frontend/: %w", err)
+	}
+	args := append([]string{"exec", "bombadil", "browser", "test"}, config.flags...)
+	args = append(args, "--output-path", trace, "--output-path-overwrite", config.origin, bombadilEntry)
+
+	fmt.Println("\n--- Running Bombadil ---")
+	bombadil := exec.CommandContext(ctx, "pnpm", args...)
+	bombadil.Dir = "frontend"
+	bombadil.Env = append(os.Environ(), "CHROME="+config.chrome)
+	bombadil.Stdout = out
+	bombadil.Stderr = out
+	setProcessGroup(bombadil)
+	// Stop Chromium with Bombadil when mage is interrupted.
+	bombadil.Cancel = func() error {
+		return syscall.Kill(-bombadil.Process.Pid, syscall.SIGTERM)
+	}
+
+	result := bombadilRound{trace: config.trace}
+	runErr := bombadil.Run()
+	var exitErr *exec.ExitError
+	switch {
+	case runErr == nil:
+	case errors.As(runErr, &exitErr) && exitErr.ExitCode() > 0:
+		result.exitCode = exitErr.ExitCode()
+	default:
+		return bombadilRound{}, fmt.Errorf("bombadil did not run to completion: %w", runErr)
+	}
+	for _, match := range bombadilViolation.FindAllStringSubmatch(output.String(), -1) {
+		if !slices.Contains(result.violations, match[1]) {
+			result.violations = append(result.violations, match[1])
+		}
+	}
+	return result, nil
+}
+
+// removeBombadilTrace deletes the trace of a round that passed, and its log.
+func removeBombadilTrace(trace string) error {
+	for _, path := range []string{trace, strings.TrimSuffix(trace, ".bin") + ".log"} {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("failed to remove %s: %w", path, err)
+		}
+	}
+	return nil
+}
+
+// reportBombadilRounds prints one line per round of test:bombadil and fails if any round
+// did not exit 0. It removes the run directory when no trace is left in it.
+func reportBombadilRounds(runDir string, results []bombadilRound) error {
+	fmt.Printf("\n--- Bombadil summary ---\n")
+	failed := 0
+	for _, result := range results {
+		line := fmt.Sprintf("round %d: exit %d", result.number, result.exitCode)
+		switch {
+		case len(result.violations) > 0:
+			line += ", violated " + strings.Join(result.violations, ", ")
+		case result.exitCode != 0:
+			line += ", Bombadil failed without a violation, see the log"
+		default:
+			line += ", no violations"
+		}
+		if result.trace != "" {
+			line += ", trace " + result.trace
+		}
+		fmt.Println(line)
+		if result.exitCode != 0 {
+			failed++
+		}
+	}
+
+	entries, err := os.ReadDir(runDir)
+	if err != nil {
+		return fmt.Errorf("failed to read %s: %w", runDir, err)
+	}
+	if len(entries) == 0 {
+		if err := os.Remove(runDir); err != nil {
+			return fmt.Errorf("failed to remove %s: %w", runDir, err)
+		}
+	}
+
+	if failed > 0 {
+		return fmt.Errorf("%d of %d Bombadil rounds failed", failed, len(results))
+	}
+	printSuccess("Bombadil passed %d of %d rounds.", len(results), len(results))
+	return nil
+}
+
+// bombadilChrome returns the Chromium test:bombadil runs: $CHROME if set, otherwise the
+// Chromium installed for the repository's Playwright version.
+func bombadilChrome(ctx context.Context) (string, error) {
+	chrome := os.Getenv("CHROME")
+	if chrome == "" {
+		cmd := exec.CommandContext(ctx, "node", "-e", "console.log(require('@playwright/test').chromium.executablePath())")
+		cmd.Dir = "frontend"
+		cmd.Stderr = os.Stderr
+		out, err := cmd.Output()
+		if err != nil {
+			return "", fmt.Errorf("failed to find Playwright's Chromium: %w", err)
+		}
+		chrome = strings.TrimSpace(string(out))
+	}
+	if _, err := os.Stat(chrome); err != nil {
+		return "", fmt.Errorf("no Chromium at %s; run `pnpm exec playwright install chromium` in frontend/ or set CHROME: %w", chrome, err)
+	}
+	return chrome, nil
+}
+
+// writeBombadilEntry writes the spec entry test:bombadil hands to Bombadil: spec.ts plus
+// every module in tests/bombadil/properties/.
+func writeBombadilEntry() error {
+	modules, err := filepath.Glob("frontend/tests/bombadil/properties/*.ts")
+	if err != nil {
+		return fmt.Errorf("failed to list Bombadil property modules: %w", err)
+	}
+	slices.Sort(modules)
+	var entry strings.Builder
+	entry.WriteString("// Generated by `mage test:bombadil` from spec.ts and properties/. Do not edit.\n")
+	entry.WriteString("export * from './spec.ts'\n")
+	for _, module := range modules {
+		fmt.Fprintf(&entry, "export * from './properties/%s'\n", filepath.Base(module))
+	}
+	if err := os.WriteFile(filepath.Join("frontend", bombadilEntry), []byte(entry.String()), 0o600); err != nil {
+		return fmt.Errorf("failed to write the Bombadil entry: %w", err)
+	}
+	return nil
+}
+
 // startE2EFrontend builds the frontend in development mode and serves it with vite
 // preview (static, no file watchers) on the given port, then waits until it answers.
-// test:e2e calls it once and defers stop.
-func startE2EFrontend(ctx context.Context, port int) (stop func(), frontendBase string, err error) {
+// extraEnv is added to the preview server's environment; test:bombadil passes DEV_PROXY
+// so the preview server proxies /api. test:e2e and test:bombadil call it once and defer stop.
+func startE2EFrontend(ctx context.Context, port int, extraEnv ...string) (stop func(), frontendBase string, err error) {
 	fmt.Println("\n--- Building frontend ---")
 	buildCmd := exec.CommandContext(ctx, "pnpm", "build:dev")
 	buildCmd.Dir = "frontend"
@@ -619,6 +956,7 @@ func startE2EFrontend(ctx context.Context, port int) (stop func(), frontendBase 
 	fmt.Println("\n--- Starting frontend preview server ---")
 	cmd := exec.CommandContext(ctx, "pnpm", "preview:dev", "--port", strconv.Itoa(port)) //nolint:gosec // This mage task runs end to end tests with environment-based configuration, it must use the port environment variable to suit its current environment.
 	cmd.Dir = "frontend"
+	cmd.Env = append(os.Environ(), extraEnv...)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	setProcessGroup(cmd)
