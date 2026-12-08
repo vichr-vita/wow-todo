@@ -9,7 +9,7 @@ import {TaskBucketFactory} from '../factories/task_buckets'
 import {TaskPositionFactory} from '../factories/task_positions'
 import {LabelFactory} from '../factories/labels'
 import {LabelTaskFactory} from '../factories/label_task'
-import {createDefaultViews} from '../e2e/project/prepareProjects'
+import {ProjectViewFactory} from '../factories/project_view'
 
 const ZONES = [
 	'Elwynn Forest',
@@ -35,18 +35,29 @@ const BUCKETS = [
 const POSITIONS = [100, 250, 300, 420, 475, 610, 700, 845]
 const DAY = 24 * 60 * 60 * 1000
 
-// createDefaultViews numbers a zone's views list, gantt, table, kanban from (zone - 1) * 4 + 1.
-const listViewId = (zone: number) => (zone - 1) * 4 + 1
-const kanbanViewId = (zone: number) => (zone - 1) * 4 + 4
+// A zone's views are list, gantt, table, kanban, numbered from (zone - 1) * 4 + 1.
+const VIEW_KINDS = 4
+const listViewId = (zone: number) => (zone - 1) * VIEW_KINDS + 1
+const kanbanViewId = (zone: number) => (zone - 1) * VIEW_KINDS + 4
+// A zone's stages are numbered from (zone - 1) * 3 + 1 in the order of BUCKETS.
+const bucketId = (zone: number, stage: number) => (zone - 1) * BUCKETS.length + stage + 1
 
 test('seed the Bombadil world', async () => {
 	// session.ts signs in as this user, with the factory's password.
 	await UserFactory.create(1, {username: 'bombadil'})
 
-	const projects = await ProjectFactory.create(ZONES.length, {title: (i: number) => ZONES[i - 1]})
-	for (const project of projects) {
-		await createDefaultViews(project.id, listViewId(project.id))
-	}
+	await ProjectFactory.create(ZONES.length, {title: (i: number) => ZONES[i - 1]})
+	// New quests start in the first stage. The last stage completes the quests dropped into it.
+	// Every zone but the first opens on its board, because the explorer rarely finds the
+	// board behind the quest log's view menu, while the board shows its view tabs openly.
+	await ProjectViewFactory.create(ZONES.length * VIEW_KINDS, {
+		project_id: (i: number) => Math.ceil(i / VIEW_KINDS),
+		view_kind: (i: number) => (i - 1) % VIEW_KINDS,
+		position: (i: number) => i > VIEW_KINDS && i % VIEW_KINDS === 0 ? 0 : i,
+		bucket_configuration_mode: (i: number) => i % VIEW_KINDS === 0 ? 1 : 0,
+		default_bucket_id: (i: number) => i % VIEW_KINDS === 0 ? bucketId(i / VIEW_KINDS, 0) : 0,
+		done_bucket_id: (i: number) => i % VIEW_KINDS === 0 ? bucketId(i / VIEW_KINDS, BUCKETS.length - 1) : 0,
+	})
 
 	await BucketFactory.create(ZONES.length * BUCKETS.length, {
 		title: (i: number) => BUCKETS[(i - 1) % BUCKETS.length],
@@ -84,10 +95,7 @@ test('seed the Bombadil world', async () => {
 	// Open quests alternate between the first two stages, done ones sit in the last.
 	await TaskBucketFactory.create(tasks.length, {
 		task_id: '{increment}',
-		bucket_id: (i: number) => {
-			const stage = questOf(i) >= 6 ? 2 : questOf(i) % 2
-			return (zoneOf(i) - 1) * BUCKETS.length + stage + 1
-		},
+		bucket_id: (i: number) => bucketId(zoneOf(i), questOf(i) >= 6 ? BUCKETS.length - 1 : questOf(i) % 2),
 		project_view_id: (i: number) => kanbanViewId(zoneOf(i)),
 	})
 

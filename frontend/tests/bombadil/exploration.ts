@@ -22,6 +22,8 @@ import {
 	reload,
 	scroll,
 } from '@antithesishq/bombadil/browser/defaults/actions'
+import {checkpoint, checkpointing, settleOnQuestView, watchPending} from './checkpoint.ts'
+import {boardDrags, questAdds, questLogDrags, questToggles} from './questActions.ts'
 import {signedIn} from './session.ts'
 
 type Rect = {
@@ -91,14 +93,29 @@ const safeBack = back.when(() => backTarget.current !== '/login')
 const idle = actions(() => ['Wait'])
 
 // Clicks inside the main content dominate. The sidebar and header get enough weight to
-// keep moving between zones.
+// keep moving between zones. The tailored actions come from questActions.ts. A change to
+// the quests on screen starts a checkpoint, `settleOnQuestView` starts one without a
+// change, `watchPending` starts a watch, and while one of them runs `checkpoint` picks
+// every step (see checkpoint.ts). A toast lives 3 to 10 seconds, and at weight 1 a
+// 10-minute run watched none of the toasts that never closed.
+const exploring = weighted([
+	[48, contentClicks],
+	[12, chromeClicks],
+	[24, inputs],
+	[60, boardDrags],
+	[24, questLogDrags],
+	[6, questAdds],
+	[12, questToggles],
+	[4, settleOnQuestView],
+	[8, watchPending],
+	[4, scroll],
+	[4, safeBack],
+	[4, forward],
+	[2, reload],
+	[4, idle],
+]).when(() => !checkpointing())
+
 export const exploration = weighted([
-	[12, contentClicks],
-	[3, chromeClicks],
-	[6, inputs],
-	[1, scroll],
-	[1, safeBack],
-	[1, forward],
-	[1, reload],
-	[1, idle],
+	[1, exploring],
+	[1, checkpoint],
 ]).when(signedIn)

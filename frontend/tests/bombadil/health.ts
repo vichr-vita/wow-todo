@@ -5,6 +5,7 @@ import {
 	now,
 } from '@antithesishq/bombadil'
 import {extract} from '@antithesishq/bombadil/browser'
+import {SPINNER} from './models.ts'
 
 export {
 	noHttpErrorCodes,
@@ -44,9 +45,7 @@ const apiServerErrors = extract(state => {
 
 export const noApiServerErrors = always(() => apiServerErrors.current.length === 0)
 
-// `is-loading-small` on the sidebar is a size modifier that is always present, so the
-// selector must not match it.
-const loading = extract(state => state.document.querySelector('#main-content .loader-container.is-loading') !== null)
+const loading = extract(state => state.document.querySelector(SPINNER) !== null)
 
 // A spinner in the main content goes away again.
 export const noStuckLoading = always(

@@ -12,8 +12,9 @@
 // - A state with no available action ends the run with "no actions available" and exit
 //   code 1. Keep the low-weight `Wait` in exploration.ts.
 //
-// Extractors and custom action handlers run inside the page, so each one is
-// self-contained and reads nothing from module scope.
+// Extractors and custom action handlers run inside the page, where the whole bundle is
+// loaded: they can call module-scope functions and read module constants. What they keep
+// between calls lives on `window` and is gone after a reload.
 export {
 	authentication,
 } from './session.ts'
