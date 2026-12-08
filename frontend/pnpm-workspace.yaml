@@ -23,5 +23,7 @@ overrides:
   js-yaml@4: 5.4.2
   fast-uri@3: 4.2.3
   '@intlify/shared@<11.4.14': 11.4.19
+patchedDependencies:
+  sortablejs@1.14.0: patches/sortablejs@1.14.0.patch
 publicHoistPattern:
   - '*eslint*'
