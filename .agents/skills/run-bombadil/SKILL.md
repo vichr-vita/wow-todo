@@ -39,7 +39,11 @@ Exit code 2 is a property violation, 1 is any other Bombadil error (for example 
 
 Known noise:
 
-- Until the toast Undo fix lands, clicking `[Undo]` twice raises `noUnhandledPromiseRejections` with `Uncaught (in promise) ApiError: Not Modified`. It is a real bug, already tracked.
+- Four product bugs trip a round until they are fixed. Each was reproduced with a Playwright script outside Bombadil:
+  - `noUnhandledPromiseRejections` with `Error: NO_PROJECT`: "New quest" in quick actions, outside a zone, for a user without a default zone. Nothing is saved and no message appears.
+  - `noUnhandledPromiseRejections` with `ApiError: Not Modified`: `[Undo]` on a "Quest completed" toast after the quest was already reopened elsewhere, for example by another client. The undo patch changes nothing, the API answers 304, and the update mutation rejects the empty response.
+  - `overviewSurvivesReload` with quests out of order: a due date changed through an Overview row's date popup puts the quest's new day group at the top of the list until a reload.
+  - `questLogSurvivesReload` with a new quest missing before the reload: completing or reopening a quest while the list refetches after an accept cancels that refetch, so the new quest appears only after a reload.
 - `frontend/public/wow/` textures are gitignored, so images are broken in a clean checkout. No property checks images.
 - `WARN ... quiescence timer ... sending Quiesced anyway` and `failed to instrument requested script` lines are harmless.
 
@@ -73,33 +77,65 @@ Decide whether the violation is a product bug or a fault in the spec before fixi
 | `session.ts` | Login custom action, `authentication` (the only actions while signed out), `signedIn` guard. |
 | `health.ts` | Default properties, the console error ignore list, `noApiServerErrors`, `noStuckLoading`. |
 | `exploration.ts` | Click filters for off-limits areas, safe Back, weights. |
+| `models.ts` | What the quest log, the quest board and the Overview show, read from the DOM. Shared selectors. |
+| `checkpoint.ts` | The forced action sequences properties compare across: settle, reload, visit, watch. |
+| `questActions.ts` | Actions random input almost never produces: board drag (with a share for the completing stage), quest log drag, add quest, complete the selected quest. A custom action clicks through `tap`, so it never acts through a popup or a loading view. |
 | `properties/` | App properties, one module per concern. Every `.ts` file here is loaded. |
 | `seed.setup.ts`, `seed.config.ts` | The seed, run through Playwright and the e2e factories before each round. User `bombadil`, password `1234`. |
 
 `mage test:bombadil` generates `run.generated.ts` (gitignored), which re-exports `spec.ts` and every `properties/*.ts`, typechecks it, and hands it to Bombadil.
 
+### Properties
+
+Each one was seen failing against the mutant in its row and passing with the mutant reverted.
+
+| Property | File | Holds when | Mutant that breaks it |
+|---|---|---|---|
+| `questLogSurvivesReload` | `properties/reload.ts` | A settled quest log shows the same quests, in the same order and done state, after a reload. A quest completed in place may be gone, because the view may filter completed quests out and keeps them on screen only until it loads again. | `updateTaskPositionMutationOptions` or `updateTaskMutationOptions` returns its input without calling the API. |
+| `questBoardSurvivesReload` | `properties/reload.ts` | A settled board shows the same cards in the same stages and order after a reload. | `moveTaskMutationOptions` returns without calling `taskBucketUpdate`. |
+| `overviewSurvivesReload` | `properties/reload.ts` | A settled Overview shows the same quests, each under the same zone, in the same order after a reload. A quest completed in place may be gone, as in the quest log. | `useDelayedLoading` never clears its flag, so the reloaded Overview never draws. See the gap below. |
+| `viewsAgreeOnOpenQuests` | `properties/views.ts` | Going from one of quest log, board and Overview to another shows the same open quests of the zone. | `pkg/models/tasks.go` drops the new task's `taskBuckets`, so a new quest is missing from the board. |
+| `questCountMatchesList` | `properties/views.ts` | "Quests: N" in the quest log equals the open quests listed. | `openQuestCount` in `ProjectList.vue` counts completed quests too. |
+| `doneStageCompletesQuests` | `properties/board.ts` | A card dragged into the completing stage is done, and one dragged out is open. | `pkg/models/kanban_task_bucket.go` no longer sets `task.Done = true`. |
+| `parchmentShowsSelectedQuest` | `properties/questLog.ts` | The quest log highlights exactly one quest, and the parchment shows that quest. | `ProjectList.vue` passes `selectedTaskId` instead of `selectedTask?.id` as the highlighted row. |
+| `toastsDisappear` | `properties/toasts.ts` | No toast stays longer than 15 seconds unless the pointer or focus holds it. | `startActionTimer` in `Notification.vue` never starts the timer. |
+| `noStuckLoading` | `health.ts` | A spinner in the main content is gone within 15 seconds. | `useDelayedLoading` never clears its flag. |
+| `noApiServerErrors` | `health.ts` | No `/api/` response has status 500 or above. | `Task.Update` in `pkg/models/tasks.go` returns a plain error. |
+
+A mutant the explorer cannot reach proves nothing, and the Overview has a gap. No mutant that makes it show stale data has been killed in ten minutes:
+
+- `updateTasks` in `ShowTasks.vue` no longer refetching: only a quest line's check or star calls it, and the touch variant has no checks (see "What the explorer sees").
+- `invalidateTaskMembership` no longer marking the task lists stale: a stale Overview needs a change elsewhere and a return to the Overview without a page load in between, and the checkpoints reload so often that three runs had none.
+
+What `overviewSurvivesReload` checks in practice is that the Overview draws again after a reload and that changes made on the Overview itself are stored. The second found the day-group order bug under "Known noise".
+
 ### Adding a property
 
-Add one file, `frontend/tests/bombadil/properties/<concern>.ts`. Nothing else needs to change.
+Add one file, `frontend/tests/bombadil/properties/<concern>.ts`. Mage loads it without further wiring.
 
-```ts
-// The Overview's quest count equals the open quests it lists.
-import {always} from '@antithesishq/bombadil'
-import {extract} from '@antithesishq/bombadil/browser'
+1. Write the invariant as one sentence a user would agree with, and take both sides of the comparison from the running app: the same view later, another view, the server after a reload. An expected value computed the way the code under test computes it proves nothing.
+2. Pick the shape. A fact about one settled state: `always(() => !settled() || ...)`. A before and after: capture the model at `settled()`, then compare inside `next(...)` after `reloadAwaited()`, `visited()` or `dragged()` (see `properties/reload.ts`). A time limit: measure in the page, as `properties/toasts.ts` does, because `watch` only keeps the page still.
+3. Read the DOM through `models.ts` and return `true` whenever the view may show only part of the truth: filtered, paged, collapsed, loading. Done when every guard names the reason in a comment.
+4. Kill it with a mutant. Plant a small bug in the app code the property guards (the property itself stays untouched), run until the log prints `<property> was violated`, read the before and after states in the trace to confirm the bug you planted is what it saw, and revert. Go mutants need the API rebuilt, and so does the first run after one is reverted, or that run still tests the mutant. Only for a frontend mutant after a clean API build add `VIKUNJA_E2E_SKIP_BUILD=true`. Done when `git status --short pkg frontend/src` is empty again and the mutant is recorded in the table above.
+5. If the mutant survives five minutes, count how often the run reached the property's checkpoint (actions per kind in the trace JSON). Usually the explorer never got there: add an action to `questActions.ts` or raise a weight, as was done for drags into the completing stage and for watches. A property with no mutant that kills it is deleted. A change to `checkpoint.ts`, `exploration.ts` or `questActions.ts` can starve another property, so rerun every mutant after one.
+6. Run ten clean minutes. A violation is a product bug to confirm with Playwright and report, or a missing guard from step 3.
 
-const overview = extract(state => ...)
+Rules of the files:
 
-export const overviewCountMatchesList = always(() => ...)
-```
-
-- Export properties (`always`, `eventually`, ...) and, if the property needs its own moves, action generators. Guard such generators with `.when(signedIn)` from `../session.ts`.
+- Export properties and, if a property needs its own moves, action generators guarded with `.when(signedIn)` from `../session.ts`.
 - Relative imports need the `.ts` extension, or Bombadil fails to resolve them.
 - Exported names must be unique across all modules. `export *` drops a clashing name silently; the typecheck mage runs first catches the clash as TS2308.
-- Before it merges, make the property fail against a deliberate mutant (a planted bug or a broken variant of the property). A property that cannot fail is a defect.
 - Typecheck and lint: `cd frontend && pnpm exec tsc -p tests/bombadil/tsconfig.json && pnpm exec eslint tests/bombadil`.
+
+### What the explorer sees
+
+Bombadil's headless Chromium reports no hover and no fine pointer, so the app runs its touch variant: the board uses SortableJS's fallback drag and cards move by their `.handle`, and quest lines have no check (the button under the parchment completes the selected quest). The desktop variant, with native drag and drop and the checks, is not explored. Bombadil's `MouseDrag` starts no native drag, which is why the quest log drag is a custom action that sends the drag events itself.
 
 ### Spec language traps
 
 - `guard.implies(now(...))` evaluates the consequent even when the guard is false. A consequent that dereferences something that can be null makes the spec fail to load (`TypeError: cannot convert 'null' or 'undefined' to object`). Write one thunk with the guard inside it and return `true` early.
 - A state with no available action ends the round with `Error: no actions available` and exit code 1. Keep the low-weight `Wait` in `exploration.ts`.
-- Extractors and custom action handlers run inside the page. Keep each one self-contained: no references to module-scope values (types are fine, they are erased).
+- Extractors and custom action handlers run inside the page, with the whole spec bundle loaded there: they can call module-scope functions and read module constants. State they keep between calls lives on `window` and dies with a reload.
+- Weights are integers from 0 to 65535.
+- Bombadil moves on about 5 seconds after starting a custom action, finished or not. Split a longer wait into steps, as `watch` in `checkpoint.ts` does.
+- Bombadil does not print a property's `console.log`. Read extractor values from `bombadil trace --json`.
