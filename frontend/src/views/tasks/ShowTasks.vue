@@ -273,15 +273,26 @@ const rangeEnd = computed(() => {
 
 const hasTasks = computed(() => tasks.value && tasks.value.length > 0)
 
+// Mirrors the request's sort (due date ascending with undated last, priority and id descending).
+// An edit patches the cached list in place without moving the quest, so the list is sorted again here.
+const sortedTasks = computed(() => [...(tasks.value ?? [])].sort((a, b) => {
+	const dueA = parseDateOrNull(a.due_date)?.getTime() ?? Infinity
+	const dueB = parseDateOrNull(b.due_date)?.getTime() ?? Infinity
+	if (dueA !== dueB) {
+		return dueA < dueB ? -1 : 1
+	}
+	return (b.priority ?? 0) - (a.priority ?? 0) || (b.id ?? 0) - (a.id ?? 0)
+}))
+
 // Quests grouped under one header row per due day, like the zone headers of the quest log.
-// The list arrives sorted by due date, so groups keep the order of their first quest.
+// The list is sorted by due date, so groups keep the order of their first quest.
 const taskGroups = computed(() => {
 	const startOfToday = new Date()
 	startOfToday.setHours(0, 0, 0, 0)
 	const dayLength = 24 * 60 * 60 * 1000
 	const groups = new Map<string, {key: string, label: string, tasks: NonNullable<typeof tasks.value>}>()
 
-	for (const task of tasks.value ?? []) {
+	for (const task of sortedTasks.value) {
 		const due = parseDateOrNull(task.due_date)
 		let key = 'none'
 		let label = t('task.show.noDeadline')
