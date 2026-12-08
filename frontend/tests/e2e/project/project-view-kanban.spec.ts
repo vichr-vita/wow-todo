@@ -707,6 +707,25 @@ test.describe('Project View Kanban', () => {
 		await expect(dueDate.locator('.overdue-indicator')).toContainText('Overdue')
 	})
 
+	test('Should throw nothing when the board closes while a card is pressed', async ({authenticatedPage: page}) => {
+		const tasks = await createTaskWithBuckets(buckets)
+		const errors: Error[] = []
+		page.on('pageerror', error => errors.push(error))
+		await page.goto('/')
+		await page.locator('nav.menu a[href="/projects/1"]').click()
+		const card = page.locator('.kanban .bucket .tasks .task').filter({hasText: tasks[0].title})
+		await expect(card).toBeVisible()
+
+		// Going back while the card is held unmounts the board, its bucket list before the card's list.
+		await card.hover()
+		await page.mouse.down()
+		await page.goBack()
+		await expect(page.locator('.kanban')).toHaveCount(0)
+		await page.mouse.up()
+
+		expect(errors.map(error => error.message)).toEqual([])
+	})
+
 	test('Should mark a full bucket with an icon, not only by color', async ({authenticatedPage: page}) => {
 		await createTaskWithBuckets(buckets, 2)
 		await page.goto('/projects/1/4')

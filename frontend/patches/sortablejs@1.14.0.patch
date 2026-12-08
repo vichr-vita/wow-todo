@@ -1,16 +1,30 @@
 diff --git a/modular/sortable.esm.js b/modular/sortable.esm.js
-index dfbb17f213d47223e37359557eb50b7377659e44..a2f6dce923241a2039d88f054842d2d3af4732f7 100644
+index dfbb17f213d47223e37359557eb50b7377659e44..940a2acb18a8b0cfbe85568ba8094022c307e9b8 100644
 --- a/modular/sortable.esm.js
 +++ b/modular/sortable.esm.js
-@@ -2462,7 +2462,12 @@ Sortable.prototype =
+@@ -2462,7 +2462,26 @@ Sortable.prototype =
        el.removeAttribute('draggable');
      });
  
 -    this._onDrop();
-+    // The press and drag state (rootEl, dragEl, ...) is shared by every Sortable on the page. Reset it
-+    // only when this list holds the press or the dragged item. Otherwise the pressed list keeps its
-+    // dragstart handler with a null dragEl and throws once the drag starts.
-+    if (rootEl === el || dragEl && el.contains(dragEl)) {
++    // The press and drag state (rootEl, dragEl, ...) is shared by every Sortable on the page, so only
++    // the list that holds the press resets it: destroying another list, even one around the pressed
++    // list, must not end that press. Every list removes the handlers and timers of its own presses,
++    // which would otherwise run with this.el gone. _onDrop without an event keeps the dragend handler
++    // on the dragged item, so the list that holds the press removes it here.
++    clearInterval(this._loopId);
++    clearTimeout(this._dragStartTimer);
++    _cancelNextTick(this.cloneId);
++    _cancelNextTick(this._dragStartId);
++    off(document, 'drop', this);
++    off(el, 'dragstart', this._onDragStart);
++    off(document, 'mousemove', this._onTouchMove);
++    off(document, 'touchmove', this._onTouchMove);
++    off(document, 'pointermove', this._onTouchMove);
++    this._offUpEvents();
++
++    if (rootEl === el) {
++      dragEl && off(dragEl, 'dragend', this);
 +      this._onDrop();
 +    }
  
