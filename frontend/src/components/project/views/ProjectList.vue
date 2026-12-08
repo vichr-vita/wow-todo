@@ -516,9 +516,12 @@ function updateTasks() {
 
 // Sortable reads the pressed row's index on pointerdown, but @start only fires once the drag begins
 // (400 ms later on touch). A reload landing in between shifts the rows under that stale index, so the
-// list freezes on the press. Sortable calls `filter` on exactly the presses it handles.
-function freezeOnPress() {
-	dragTasks.value = [...tasks.value]
+// list freezes on the press. Sortable calls `filter` on every press it handles, with the pressed row,
+// or null for a press beside the rows, which can never start a drag and so must not freeze the list.
+function freezeOnPress(_event: Event, row: HTMLElement | null) {
+	if (row) {
+		dragTasks.value = [...tasks.value]
+	}
 	return false
 }
 
