@@ -102,7 +102,7 @@
 									}"
 									:animation="100"
 									:delay="400"
-									delay-on-touch-only
+									:delay-on-touch-only="true"
 									ghost-class="task-ghost"
 									@update:modelValue="(reordered: TaskResponse[]) => reorderZone(zone.id, reordered)"
 									@start="handleDragStart"

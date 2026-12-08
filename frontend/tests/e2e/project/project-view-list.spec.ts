@@ -1,3 +1,4 @@
+import type {Locator, Page} from '@playwright/test'
 import {test, expect} from '../../support/fixtures'
 import {UserProjectFactory} from '../../factories/users_project'
 import {TaskFactory} from '../../factories/task'
@@ -7,7 +8,39 @@ import {ProjectFactory} from '../../factories/project'
 import {ProjectViewFactory} from '../../factories/project_view'
 import {createProjects} from './prepareProjects'
 import {BucketFactory} from '../../factories/bucket'
+import {TaskPositionFactory} from '../../factories/task_positions'
 import {createTasksWithPriorities, createTasksWithSearch} from '../../support/filterTestHelpers'
+
+const questRows = (page: Page) => page.locator('.quest-log__quests ul.tasks > [data-task-id]')
+const questTitles = (page: Page) => page.locator('.quest-log__quests ul.tasks > [data-task-id] .task-link')
+
+// Asymmetric positions, so a quest dropped between two others cannot land on its own position.
+async function createPositionedQuests() {
+	await createProjects(1)
+	await TaskFactory.create(3, {
+		id: '{increment}',
+		title: i => `Quest ${i}`,
+		project_id: 1,
+	})
+	await TaskPositionFactory.seed(TaskPositionFactory.table, [
+		{task_id: 1, project_view_id: 1, position: 100},
+		{task_id: 2, project_view_id: 1, position: 250},
+		{task_id: 3, project_view_id: 1, position: 300},
+	])
+}
+
+// Presses the mouse on a quest without holding it; the native drag starts on the first move.
+async function pressQuest(page: Page, row: Locator) {
+	const box = (await row.boundingBox())!
+	await page.mouse.move(box.x + box.width * 0.85, box.y + box.height / 2)
+	await page.mouse.down()
+}
+
+async function dropOnQuest(page: Page, row: Locator) {
+	const box = (await row.boundingBox())!
+	await page.mouse.move(box.x + box.width * 0.85, box.y + box.height / 2, {steps: 10})
+	await page.mouse.up()
+}
 
 test.describe('Project View List', () => {
 	test('Should be an empty project', async ({authenticatedPage: page}) => {
@@ -326,5 +359,20 @@ test.describe('Project View List', () => {
 		await expect(page).toHaveURL(/s=meeting/)
 		await expect(page.locator('.tasks .task')).toHaveCount(1)
 		await expect(page.locator('.tasks')).toContainText(searchableTask.title)
+	})
+
+	test('Should reorder a quest with a quick mouse drag', async ({authenticatedPage: page}) => {
+		await createPositionedQuests()
+		await page.goto('/projects/1/1')
+		await expect(questTitles(page)).toHaveText(['Quest 1', 'Quest 2', 'Quest 3'])
+
+		const positionSaved = page.waitForResponse(r => r.url().includes('/tasks/1/position') && r.request().method() === 'PUT')
+		await pressQuest(page, questRows(page).nth(0))
+		await dropOnQuest(page, questRows(page).nth(1))
+
+		await expect(questTitles(page)).toHaveText(['Quest 2', 'Quest 1', 'Quest 3'])
+		expect((await positionSaved).ok()).toBe(true)
+		await page.reload()
+		await expect(questTitles(page)).toHaveText(['Quest 2', 'Quest 1', 'Quest 3'])
 	})
 })
