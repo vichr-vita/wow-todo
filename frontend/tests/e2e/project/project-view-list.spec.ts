@@ -410,4 +410,39 @@ test.describe('Project View List', () => {
 		await page.reload()
 		await expect(questTitles(page)).toHaveText(expected)
 	})
+
+	test('Should keep a new quest listed when another quest is completed while the list reloads', async ({authenticatedPage: page}) => {
+		await createPositionedQuests()
+		await page.goto('/projects/1/1')
+		await expect(questTitles(page)).toHaveText(['Quest 1', 'Quest 2', 'Quest 3'])
+
+		// Hold the reload that follows accepting a quest until completing another one has started,
+		// so the completion interrupts it.
+		const completionSent = page.waitForRequest(r => r.method() === 'PATCH' && new URL(r.url()).pathname.endsWith('/tasks/2'))
+		let held = false
+		await page.route(isListRequest, async route => {
+			if (held) {
+				await route.continue()
+				return
+			}
+			held = true
+			await completionSent
+			// The interrupted request may already be aborted.
+			await route.continue().catch(() => {})
+		})
+		const reloadStarted = page.waitForRequest(r => isListRequest(new URL(r.url())))
+		await page.locator('.quest-log__add textarea').fill('Feed the gryphons')
+		await page.locator('.quest-log__add textarea').press('Enter')
+		await reloadStarted
+
+		await questRows(page).filter({hasText: 'Quest 2'}).locator('.quest-check .fancy-checkbox__icon').click()
+		await completionSent
+
+		const expected = ['Feed the gryphons', 'Quest 1', 'Quest 2', 'Quest 3']
+		await expect(questTitles(page)).toHaveText(expected)
+		await expect(questRows(page).filter({hasText: 'Quest 2'}).locator('.tasktext')).toHaveClass(/done/)
+		await page.unrouteAll()
+		await page.reload()
+		await expect(questTitles(page)).toHaveText(expected)
+	})
 })
