@@ -30,6 +30,7 @@
 				v-show="open"
 				ref="dropdownMenu"
 				class="dropdown-menu"
+				:class="{'is-open': open}"
 				:style="dropdownMenuStyle"
 			>
 				<div
