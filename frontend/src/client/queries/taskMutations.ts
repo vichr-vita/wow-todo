@@ -2,6 +2,7 @@ import {useMutation, type QueryClient} from '@tanstack/vue-query'
 import {
 	tasksCreate,
 	patchTasksRead,
+	tasksRead,
 	tasksDelete,
 	tasksBulkCreate,
 	tasksDuplicate,
@@ -27,7 +28,7 @@ import {
 import {assertClientRequestContext, captureClientRequestContext} from '@/client/requestContext'
 import {contextMutationOptions} from './contextMutation'
 import {normalizeTask, taskKeys, type PaginatedTaskResponse, type TaskResponse} from './tasks'
-import {bucketKeys, kanbanKeys, normalizeBucket, type BoardData} from './kanban'
+import {bucketKeys, kanbanKeys, normalizeBucket, type BoardData, type BucketResponse} from './kanban'
 import {
 	insertTaskIntoBoards,
 	invalidateTaskMembership,
@@ -85,6 +86,14 @@ function taskPatchBody(task: Task): JsonPatchOp[] {
 	return Object.entries(taskWriteBody(task)).map(([field, value]) => ({op: 'add', path: `/${field}`, value}))
 }
 
+// A patch that changes nothing gets an empty 304: the server already holds the values, so read the task back.
+async function patchTask(id: number, body: JsonPatchOp[]): Promise<Task> {
+	const {data, error, response} = await patchTasksRead({path: {task: id}, body, throwOnError: false})
+	if (error === undefined) return data
+	if (response?.status !== 304) throw error
+	return (await tasksRead({path: {task: id}})).data
+}
+
 function reconcileDoneBuckets(client: QueryClient, task: TaskResponse) {
 	const handled = new Set<number>()
 	for (const [key, board] of client.getQueriesData<BoardData>({queryKey: kanbanKeys.all})) {
@@ -104,10 +113,25 @@ function reconcileDoneBuckets(client: QueryClient, task: TaskResponse) {
 		if (target === undefined) continue
 		const buckets = moveTaskToBucket(board.buckets, task, target)
 		if (buckets === board.buckets) continue
-		client.setQueryData(key, {...board, buckets: buckets.map(normalizeBucket)})
+		client.setQueryData(key, {
+			...board,
+			buckets: buckets.map(normalizeBucket).map(bucket => bucket.id === target ? placeAtDefaultPosition(bucket, task) : bucket),
+		})
 		reconcileTaskBuckets(client, {project, view: viewId, bucket: target, task: task.id})
 	}
 	reconcileDoneBucketsWithoutBoard(client, task, handled)
+}
+
+// A done change stores the moved card at its index's default position (calculateDefaultPosition in
+// pkg/models/tasks.go), so the card sits among the bucket's cards by that position, as after a reload.
+function placeAtDefaultPosition(bucket: BucketResponse, task: TaskResponse): BucketResponse {
+	const position = task.index * 2 ** 16
+	return {
+		...bucket,
+		tasks: bucket.tasks
+			.map(item => item.id === task.id ? {...item, position} : item)
+			.sort((a, b) => a.position - b.position),
+	}
 }
 
 // Without a board holding the card, the detail's own buckets array is the only record of where it sits.
@@ -159,10 +183,7 @@ export function createTaskMutationOptions() {
 
 export function updateTaskMutationOptions(optimistic = false) {
 	return contextMutationOptions({
-		mutationFn: async (task: Task & Required<Pick<Task, 'id'>>) => (await patchTasksRead({
-			path: {task: task.id},
-			body: taskPatchBody(task),
-		})).data,
+		mutationFn: (task: Task & Required<Pick<Task, 'id'>>) => patchTask(task.id, taskPatchBody(task)),
 		optimistic: optimistic ? {
 			queryKeys: ({id}, client) => taskQueryKeys(client, id),
 			update: (task, client) => replaceTaskEverywhere(client, task),
@@ -233,10 +254,8 @@ export function duplicateTaskMutationOptions() {
 
 export function favoriteTaskMutationOptions() {
 	return contextMutationOptions({
-		mutationFn: async (task: Task & Required<Pick<Task, 'id'>>) => (await patchTasksRead({
-			path: {task: task.id},
-			body: taskPatchBody({is_favorite: !task.is_favorite}),
-		})).data,
+		mutationFn: (task: Task & Required<Pick<Task, 'id'>>) =>
+			patchTask(task.id, taskPatchBody({is_favorite: !task.is_favorite})),
 		optimistic: {
 			queryKeys: ({id}, client) => taskQueryKeys(client, id),
 			update: (task, client) => mapTaskEverywhere(client, task.id, current => ({
