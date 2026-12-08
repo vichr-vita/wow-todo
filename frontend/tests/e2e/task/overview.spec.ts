@@ -160,6 +160,75 @@ test.describe('Home Page Task Overview', () => {
 		await expect(page.locator('[data-cy="showTasks"] .card .task').last()).toContainText(newTaskTitle, {timeout: 10000})
 	})
 
+	test('Should keep the day groups in due date order after a due date changes in the row popup', async ({authenticatedPage: page}) => {
+		const project = (await ProjectFactory.create())[0]
+		const views = await createDefaultViews(project.id)
+		await BucketFactory.create(1, {project_view_id: views[3].id})
+
+		// Local-time offsets from today, so the day groups do not depend on when the test runs.
+		const at = (dayOffset: number, hour: number) => {
+			const date = new Date()
+			date.setDate(date.getDate() + dayOffset)
+			date.setHours(hour, 0, 0, 0)
+			return date.toISOString()
+		}
+		const now = new Date().toISOString()
+		const quests = [
+			{id: 1, title: 'Overdue pushed back', due_date: at(-3, 8)},
+			{id: 2, title: 'Overdue stays', due_date: at(-2, 8)},
+			{id: 3, title: 'Three days out', due_date: at(3, 8)},
+			// Lands on the same day as the pushed quest, an earlier hour, so it must stay above it.
+			{id: 4, title: 'Four days out', due_date: at(4, 6)},
+			{id: 5, title: 'Six days out', due_date: at(6, 8)},
+		]
+		await TaskFactory.seed(TaskFactory.table, quests.map(quest => ({
+			...quest,
+			project_id: project.id,
+			done: false,
+			created_by_id: 1,
+			index: quest.id,
+			created: now,
+			updated: now,
+		})))
+
+		const readGroups = () => page.locator('[data-cy="showTasks"] .quest-group').evaluateAll(sections => sections.map(section => ({
+			header: section.querySelector('.quest-group__toggle')?.textContent?.trim() ?? '',
+			quests: [...section.querySelectorAll('.tasks .task-link')].map(link => link.textContent?.trim() ?? ''),
+		})))
+
+		await page.goto('/')
+		await expect(page.locator('[data-cy="showTasks"] .quest-group')).toHaveCount(4)
+		const before = await readGroups()
+		expect(before.map(group => group.quests)).toEqual([
+			['Overdue pushed back', 'Overdue stays'],
+			['Three days out'],
+			['Four days out'],
+			['Six days out'],
+		])
+
+		const patched = page.waitForResponse(response =>
+			response.url().includes('/api/v2/tasks/1') && response.request().method() === 'PATCH',
+		)
+		await page.locator('[data-task-id="1"] button.dueDate').click()
+		await page.locator('.defer-task .defer-days button').nth(2).click()
+		await patched
+		await expect.poll(readGroups).not.toEqual(before)
+		await page.keyboard.press('Escape')
+		const afterChange = await readGroups()
+
+		await page.reload()
+		await expect(page.locator('[data-cy="showTasks"] .quest-group')).toHaveCount(4)
+		const afterReload = await readGroups()
+
+		expect(afterReload.map(group => group.quests)).toEqual([
+			['Overdue stays'],
+			['Three days out'],
+			['Four days out', 'Overdue pushed back'],
+			['Six days out'],
+		])
+		expect(afterChange).toEqual(afterReload)
+	})
+
 	test('Should show the cta buttons for new project when there are no tasks', async ({authenticatedPage: page}) => {
 		// Need a project so that ShowTasks renders (which sets tasksLoaded=true),
 		// but no tasks so the ImportHint becomes visible.

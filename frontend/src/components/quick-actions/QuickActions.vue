@@ -168,7 +168,7 @@ import SingleTaskInlineReadonly from '@/components/tasks/partials/SingleTaskInli
 import {useBaseStore} from '@/stores/base'
 import {useProjects} from '@/composables/useProjects'
 import {useCurrentProject} from '@/composables/useCurrentProject'
-import {useQuickAddTask} from '@/composables/useQuickAddTask'
+import {NoProjectError, useQuickAddTask} from '@/composables/useQuickAddTask'
 import {useAuthStore} from '@/stores/auth'
 import {useLabels} from '@/composables/useLabels'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
@@ -176,7 +176,7 @@ import {quickAddPrefillDescription, type QuickAddPrefill} from '@/helpers/quickA
 
 import {getHistory} from '@/modules/projectHistory'
 import {parseTaskText, PREFIXES, PrefixMode} from '@/modules/quickAddMagic'
-import {success} from '@/message'
+import {error, success} from '@/message'
 import {playSound} from '@/helpers/wowSound'
 
 import type {Task as ITask, Label} from '@/client/generated'
@@ -738,11 +738,18 @@ async function newTask() {
 	if (currentProject.value?.id && currentProject.value.id > 0) {
 		projectId = currentProject.value.id
 	}
-	const task = await createNewTask({
-		title: query.value,
-		project_id: projectId,
-		description: prefillDescription.value === null ? undefined : quickAddPrefillDescription(prefillDescription.value),
-	})
+	let task
+	try {
+		task = await createNewTask({
+			title: query.value,
+			project_id: projectId,
+			description: prefillDescription.value === null ? undefined : quickAddPrefillDescription(prefillDescription.value),
+		})
+	} catch (e) {
+		if (!(e instanceof NoProjectError)) throw e
+		error({message: t('project.create.addProjectRequired')})
+		return
+	}
 	success({message: t('task.createSuccess')})
 
 	if (isQuickAddMode) {
