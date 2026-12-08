@@ -10,6 +10,7 @@ import {createProjects} from './prepareProjects'
 import {BucketFactory} from '../../factories/bucket'
 import {TaskPositionFactory} from '../../factories/task_positions'
 import {createTasksWithPriorities, createTasksWithSearch} from '../../support/filterTestHelpers'
+import {workerApiRootUrl} from '../../support/apiUrl'
 
 const questRows = (page: Page) => page.locator('.quest-log__quests ul.tasks > [data-task-id]')
 const questTitles = (page: Page) => page.locator('.quest-log__quests ul.tasks > [data-task-id] .task-link')
@@ -474,5 +475,42 @@ test.describe('Project View List', () => {
 		await page.unrouteAll()
 		await page.reload()
 		await expect(questTitles(page)).toHaveText(expected)
+	})
+
+	test('Should undo a completion that another client already reverted', async ({
+		authenticatedPage: page,
+		apiContext,
+		userToken,
+	}) => {
+		await createProjects(1)
+		const [task] = await TaskFactory.create(1, {id: 1, project_id: 1, title: 'Scout the pass'})
+		const headers = {Authorization: `Bearer ${userToken}`}
+		const pageErrors: string[] = []
+		page.on('pageerror', error => pageErrors.push(error.message))
+
+		await page.goto('/projects/1/1')
+		await page.locator('.quest-log__quests [data-task-id]').filter({hasText: task.title}).click()
+		await page.locator('.quest-log__action.is-complete').click()
+		const toast = page.locator('.global-notification').filter({hasText: 'Quest completed'})
+		await expect(toast).toBeVisible()
+
+		// Reopening elsewhere makes the undo a PATCH that changes nothing, which the API answers with an empty 304.
+		const reopened = await apiContext.patch(`${workerApiRootUrl()}/api/v2/tasks/${task.id}`, {
+			headers: {...headers, 'Content-Type': 'application/json-patch+json'},
+			data: JSON.stringify([{op: 'add', path: '/done', value: false}]),
+		})
+		expect(reopened.ok()).toBeTruthy()
+
+		const undoRequest = page.waitForResponse(response =>
+			response.request().method() === 'PATCH' && response.url().endsWith(`/tasks/${task.id}`))
+		await toast.getByRole('button', {name: 'Undo'}).click()
+		expect((await undoRequest).status()).toBe(304)
+
+		await expect(page.locator('.quest-log__action.is-complete')).toHaveText('Complete')
+		expect(pageErrors).toEqual([])
+		await page.reload()
+		await expect(page.locator('.quest-log__quests [data-task-id]').filter({hasText: task.title})).toBeVisible()
+		const stored = await apiContext.get(`tasks/${task.id}`, {headers})
+		expect((await stored.json()).done).toBe(false)
 	})
 })

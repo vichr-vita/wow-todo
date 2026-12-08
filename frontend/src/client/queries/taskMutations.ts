@@ -2,6 +2,7 @@ import {useMutation, type QueryClient} from '@tanstack/vue-query'
 import {
 	tasksCreate,
 	patchTasksRead,
+	tasksRead,
 	tasksDelete,
 	tasksBulkCreate,
 	tasksDuplicate,
@@ -85,6 +86,14 @@ function taskPatchBody(task: Task): JsonPatchOp[] {
 	return Object.entries(taskWriteBody(task)).map(([field, value]) => ({op: 'add', path: `/${field}`, value}))
 }
 
+// A patch that changes nothing gets an empty 304: the server already holds the values, so read the task back.
+async function patchTask(id: number, body: JsonPatchOp[]): Promise<Task> {
+	const {data, error, response} = await patchTasksRead({path: {task: id}, body, throwOnError: false})
+	if (error === undefined) return data
+	if (response?.status !== 304) throw error
+	return (await tasksRead({path: {task: id}})).data
+}
+
 function reconcileDoneBuckets(client: QueryClient, task: TaskResponse) {
 	const handled = new Set<number>()
 	for (const [key, board] of client.getQueriesData<BoardData>({queryKey: kanbanKeys.all})) {
@@ -159,10 +168,7 @@ export function createTaskMutationOptions() {
 
 export function updateTaskMutationOptions(optimistic = false) {
 	return contextMutationOptions({
-		mutationFn: async (task: Task & Required<Pick<Task, 'id'>>) => (await patchTasksRead({
-			path: {task: task.id},
-			body: taskPatchBody(task),
-		})).data,
+		mutationFn: (task: Task & Required<Pick<Task, 'id'>>) => patchTask(task.id, taskPatchBody(task)),
 		optimistic: optimistic ? {
 			queryKeys: ({id}, client) => taskQueryKeys(client, id),
 			update: (task, client) => replaceTaskEverywhere(client, task),
@@ -233,10 +239,8 @@ export function duplicateTaskMutationOptions() {
 
 export function favoriteTaskMutationOptions() {
 	return contextMutationOptions({
-		mutationFn: async (task: Task & Required<Pick<Task, 'id'>>) => (await patchTasksRead({
-			path: {task: task.id},
-			body: taskPatchBody({is_favorite: !task.is_favorite}),
-		})).data,
+		mutationFn: (task: Task & Required<Pick<Task, 'id'>>) =>
+			patchTask(task.id, taskPatchBody({is_favorite: !task.is_favorite})),
 		optimistic: {
 			queryKeys: ({id}, client) => taskQueryKeys(client, id),
 			update: (task, client) => mapTaskEverywhere(client, task.id, current => ({
