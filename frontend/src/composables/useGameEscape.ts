@@ -67,8 +67,9 @@ export function useGameEscape() {
 			}
 		}
 
-		// A menu whose trigger lost focus still closes on Escape, through its own handler.
-		const openMenu = lastVisible('.dropdown-menu')?.closest('.dropdown')
+		// A menu whose trigger lost focus still closes on Escape, through its own handler. A menu fading out
+		// after closing is still visible but ignores Escape, so forwarding to it would loop back here forever.
+		const openMenu = lastVisible('.dropdown-menu.is-open')?.closest('.dropdown')
 		if (openMenu) {
 			openMenu.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}))
 			return
