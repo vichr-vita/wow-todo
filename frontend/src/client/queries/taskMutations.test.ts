@@ -14,6 +14,7 @@ import {
 	createTaskMutationOptions,
 	deleteTaskMutationOptions,
 	duplicateTaskMutationOptions,
+	favoriteTaskMutationOptions,
 	moveTaskMutationOptions,
 	taskWriteBody,
 	updateTaskMutationOptions,
@@ -35,6 +36,7 @@ const sdk = vi.hoisted(() => ({
 	tasksDelete: vi.fn(),
 	tasksDuplicate: vi.fn(),
 	tasksPositionUpdate: vi.fn(),
+	tasksRead: vi.fn(),
 }))
 vi.mock('@/client/generated', () => sdk)
 vi.mock('@/message', () => ({
@@ -114,8 +116,42 @@ describe('task mutations', () => {
 		expect(sdk.patchTasksRead).toHaveBeenCalledWith({
 			path: {task: 1},
 			body: [{op: 'add', path: '/title', value: 'new'}],
+			throwOnError: false,
 		})
 		expect(client.getQueryData<Task>(taskKeys.detail(1))?.title).toBe('new')
+	})
+
+	it('reads the task back when the update changes nothing', async () => {
+		const client = new QueryClient()
+		client.setQueryData(taskKeys.detail(1), {id: 1, title: 'old', done: true})
+		sdk.patchTasksRead.mockResolvedValue({error: {}, response: {status: 304}})
+		sdk.tasksRead.mockResolvedValue({data: {id: 1, title: 'old', done: false}})
+		await expect(client.getMutationCache()
+			.build(client, updateTaskMutationOptions())
+			.execute({id: 1, done: false})).resolves.toMatchObject({id: 1, done: false})
+		expect(sdk.tasksRead).toHaveBeenCalledWith({path: {task: 1}})
+		expect(client.getQueryData<Task>(taskKeys.detail(1))?.done).toBe(false)
+	})
+
+	it('reads the task back when a favorite toggle changes nothing', async () => {
+		const client = new QueryClient()
+		client.setQueryData(taskKeys.detail(1), {id: 1, is_favorite: false})
+		sdk.patchTasksRead.mockResolvedValue({error: {}, response: {status: 304}})
+		sdk.tasksRead.mockResolvedValue({data: {id: 1, is_favorite: true}})
+		await client.getMutationCache()
+			.build(client, favoriteTaskMutationOptions())
+			.execute({id: 1, is_favorite: false})
+		expect(client.getQueryData<Task>(taskKeys.detail(1))?.is_favorite).toBe(true)
+	})
+
+	it('still fails an update the server rejects', async () => {
+		const client = new QueryClient()
+		const denied = {status: 403}
+		sdk.patchTasksRead.mockResolvedValue({error: denied, response: {status: 403}})
+		await expect(client.getMutationCache()
+			.build(client, updateTaskMutationOptions())
+			.execute({id: 1, done: true})).rejects.toBe(denied)
+		expect(sdk.tasksRead).not.toHaveBeenCalled()
 	})
 
 	it('addresses the delete endpoint by task id', async () => {
