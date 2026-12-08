@@ -1,0 +1,18 @@
+diff --git a/modular/sortable.esm.js b/modular/sortable.esm.js
+index dfbb17f213d47223e37359557eb50b7377659e44..a2f6dce923241a2039d88f054842d2d3af4732f7 100644
+--- a/modular/sortable.esm.js
++++ b/modular/sortable.esm.js
+@@ -2462,7 +2462,12 @@ Sortable.prototype =
+       el.removeAttribute('draggable');
+     });
+ 
+-    this._onDrop();
++    // The press and drag state (rootEl, dragEl, ...) is shared by every Sortable on the page. Reset it
++    // only when this list holds the press or the dragged item. Otherwise the pressed list keeps its
++    // dragstart handler with a null dragEl and throws once the drag starts.
++    if (rootEl === el || dragEl && el.contains(dragEl)) {
++      this._onDrop();
++    }
+ 
+     this._disableDelayedDragEvents();
+ 
