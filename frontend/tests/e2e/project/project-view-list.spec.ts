@@ -461,4 +461,37 @@ test.describe('Project View List', () => {
 		await page.reload()
 		await expect(questTitles(page)).toHaveText(expected)
 	})
+
+	test('Should drag a quest when untracking the last tracked quest empties the sidebar mid-press', async ({authenticatedPage: page, currentUser}) => {
+		await createPositionedQuests()
+		await TaskFactory.seed('favorites', [{entity_id: 3, user_id: currentUser.id, kind: 1}], false)
+		const errors: Error[] = []
+		page.on('pageerror', error => errors.push(error))
+		await page.goto('/projects/1/1')
+		await expect(questTitles(page)).toHaveText(['Quest 1', 'Quest 2', 'Quest 3'])
+		const trackedMenu = page.locator('nav.menu[aria-label="Tracked"]')
+		await expect(trackedMenu).toBeVisible()
+
+		// Hold the project reload that follows untracking until the drag's press is down. Its answer
+		// has no tracked quests left, so the sidebar's Tracked menu and its sortable list unmount.
+		const isProjectListRequest = (url: URL) => /\/api\/v[12]\/projects$/.test(url.pathname)
+		let releaseReload = () => {}
+		const pressed = new Promise<void>(resolve => { releaseReload = resolve })
+		await page.route(isProjectListRequest, async route => {
+			await pressed
+			await route.continue()
+		})
+		const reloadSent = page.waitForRequest(r => isProjectListRequest(new URL(r.url())))
+		await questRows(page).filter({hasText: 'Quest 3'}).locator('.favorite').click()
+		await reloadSent
+
+		await pressQuest(page, questRows(page).filter({hasText: 'Quest 1'}))
+		releaseReload()
+		await expect(trackedMenu).toHaveCount(0)
+
+		await dropOnQuest(page, questRows(page).filter({hasText: 'Quest 2'}))
+
+		expect(errors.map(error => error.message)).toEqual([])
+		await expect(questTitles(page)).toHaveText(['Quest 2', 'Quest 1', 'Quest 3'])
+	})
 })
