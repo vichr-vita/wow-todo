@@ -30,6 +30,14 @@ interface ResolvedLabels {
 	skipped: string[]
 }
 
+// Thrown when a quest has no zone to land in: callers tell the user to pick one instead of failing silently.
+export class NoProjectError extends Error {
+	constructor() {
+		super('NO_PROJECT')
+		this.name = 'NoProjectError'
+	}
+}
+
 export function reportSkippedLabels(skipped: string[]) {
 	if (!skipped.length) return
 	error({message: i18n.global.t('task.label.createFailed', {labels: skipped.join(', ')})})
@@ -54,7 +62,7 @@ export function useQuickAddTask() {
 		}
 		const routeProjectId = Number(router.currentRoute.value.params.projectId)
 		const id = routeProjectId > 0 ? routeProjectId : projectId
-		if (id <= 0) throw new Error('NO_PROJECT')
+		if (id <= 0) throw new NoProjectError()
 		return id
 	}
 

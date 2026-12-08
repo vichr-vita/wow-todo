@@ -72,7 +72,7 @@ import {playSound} from '@/helpers/wowSound'
 
 import {useAuthStore} from '@/stores/auth'
 import {useConfigStore} from '@/stores/config'
-import {reportSkippedLabels, useQuickAddTask} from '@/composables/useQuickAddTask'
+import {NoProjectError, reportSkippedLabels, useQuickAddTask} from '@/composables/useQuickAddTask'
 
 import {useAutoHeightTextarea} from '@/composables/useAutoHeightTextarea'
 import {useQuestDraft} from '@/composables/useQuestDraft'
@@ -236,7 +236,7 @@ async function addTask() {
 		}
 	} catch (e) {
 		newTaskTitle.value = taskTitleBackup
-		if (e instanceof Error && e.message === 'NO_PROJECT') {
+		if (e instanceof NoProjectError) {
 			errorMessage.value = t('project.create.addProjectRequired')
 			return
 		}
