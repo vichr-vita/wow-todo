@@ -411,6 +411,22 @@ test.describe('Project View List', () => {
 		await expect(questTitles(page)).toHaveText(expected)
 	})
 
+	test('Should keep showing new quests after a press beside the quest rows', async ({authenticatedPage: page}) => {
+		await createPositionedQuests()
+		await page.goto('/projects/1/1')
+		await expect(questTitles(page)).toHaveText(['Quest 1', 'Quest 2', 'Quest 3'])
+
+		// The list's left padding belongs to the sortable list but holds no row, so no drag can start there.
+		const list = (await page.locator('.quest-log__quests ul.tasks').first().boundingBox())!
+		const row = (await questRows(page).nth(1).boundingBox())!
+		await page.mouse.click(list.x + 2, row.y + row.height / 2)
+
+		await page.locator('.quest-log__add textarea').fill('Scout the pass')
+		await page.locator('.quest-log__add textarea').press('Enter')
+		await expect(page.locator('.global-notification')).toContainText('Quest accepted: Scout the pass')
+		await expect(questTitles(page)).toHaveText(['Scout the pass', 'Quest 1', 'Quest 2', 'Quest 3'])
+	})
+
 	test('Should keep a new quest listed when another quest is completed while the list reloads', async ({authenticatedPage: page}) => {
 		await createPositionedQuests()
 		await page.goto('/projects/1/1')
