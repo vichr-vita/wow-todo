@@ -6,6 +6,7 @@ import {ProjectFactory} from '../../factories/project'
 import {TaskFactory} from '../../factories/task'
 import {ProjectViewFactory} from '../../factories/project_view'
 import {TaskBucketFactory} from '../../factories/task_buckets'
+import {TaskPositionFactory} from '../../factories/task_positions'
 import {createTasksWithPriorities, createTasksWithSearch} from '../../support/filterTestHelpers'
 import {updateUserSettings} from '../../support/updateUserSettings'
 
@@ -705,6 +706,46 @@ test.describe('Project View Kanban', () => {
 		const dueDate = page.locator('.kanban .kanban-card').filter({hasText: task.title}).locator('.due-date')
 		await expect(dueDate.locator('.overdue-indicator svg')).toBeVisible()
 		await expect(dueDate.locator('.overdue-indicator')).toContainText('Overdue')
+	})
+
+	test('Should keep a card completed from its details where the board shows it after a reload', async ({authenticatedPage: page}) => {
+		await ProjectViewFactory.create(1, {
+			id: 4,
+			project_id: 1,
+			view_kind: 3,
+			bucket_configuration_mode: 1,
+			done_bucket_id: buckets[1].id,
+		})
+		const tasks = await TaskFactory.create(3, {
+			id: '{increment}',
+			title: i => ['Turned in first', 'Turned in second', 'Turn me in'][i - 1],
+			project_id: 1,
+			done: i => i < 3,
+		})
+		await TaskBucketFactory.seed(TaskBucketFactory.table, tasks.map(task => ({
+			task_id: task.id,
+			bucket_id: task.done ? buckets[1].id : buckets[0].id,
+			project_view_id: 4,
+		})))
+		// Positions as earlier drags leave them: far below the default position of a task's index.
+		await TaskPositionFactory.seed(TaskPositionFactory.table, [
+			{task_id: 1, project_view_id: 4, position: 100},
+			{task_id: 2, project_view_id: 4, position: 200},
+		])
+		await page.goto('/projects/1/4')
+		const doneTitles = page.locator(`.kanban .bucket[data-bucket-id="${buckets[1].id}"] .tasks .kanban-card__title-link`)
+		await expect(doneTitles).toHaveText(['Turned in first', 'Turned in second'])
+
+		await page.locator('.kanban .bucket .tasks .task').filter({hasText: 'Turn me in'}).click()
+		const saved = page.waitForResponse(r => new URL(r.url()).pathname.endsWith('/tasks/3') && r.request().method() === 'PATCH')
+		await page.locator('.button--mark-done').click()
+		expect((await saved).ok()).toBe(true)
+		await page.getByRole('button', {name: 'Close quest details'}).click()
+		await expect(doneTitles).toHaveCount(3)
+		const shown = await doneTitles.allInnerTexts()
+
+		await page.reload()
+		await expect(doneTitles).toHaveText(shown)
 	})
 
 	test('Should throw nothing when the board closes while a card is pressed', async ({authenticatedPage: page}) => {
