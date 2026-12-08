@@ -126,3 +126,26 @@ test.describe('Quick add prefill', () => {
 		await expect(page.locator('.quick-actions .prefill-description')).toContainText('https://example.com/shared')
 	})
 })
+
+test.describe('Quick actions without a zone', () => {
+	test('Tells the user to pick a zone instead of failing silently', async ({page, apiContext}) => {
+		const [user] = await UserFactory.create(1)
+		const {token} = await login(page, apiContext, user)
+		const pageErrors: string[] = []
+		page.on('pageerror', error => pageErrors.push(String(error)))
+
+		await page.goto('/user/settings/general')
+		await expect(page.locator('.menu-container')).toBeVisible()
+		await page.keyboard.press('Control+k')
+		await page.locator('.quick-actions button', {hasText: 'New quest'}).first().click()
+		const input = page.locator('.quick-actions .action-input input')
+		await input.fill('Buy bread')
+		await input.press('Enter')
+
+		await expect(page.locator('.global-notification')).toContainText('Please specify a zone or set a default zone in the options.')
+		const tasks = await apiContext.get('/api/v2/tasks', {headers: {Authorization: `Bearer ${token}`}})
+		expect(tasks.ok()).toBe(true)
+		expect((await tasks.json()).items).toEqual([])
+		expect(pageErrors).toEqual([])
+	})
+})
