@@ -13,6 +13,7 @@ import {createTasksWithPriorities, createTasksWithSearch} from '../../support/fi
 
 const questRows = (page: Page) => page.locator('.quest-log__quests ul.tasks > [data-task-id]')
 const questTitles = (page: Page) => page.locator('.quest-log__quests ul.tasks > [data-task-id] .task-link')
+const isListRequest = (url: URL) => url.pathname.endsWith('/projects/1/views/1/tasks')
 
 // Asymmetric positions, so a quest dropped between two others cannot land on its own position.
 async function createPositionedQuests() {
@@ -374,5 +375,39 @@ test.describe('Project View List', () => {
 		expect((await positionSaved).ok()).toBe(true)
 		await page.reload()
 		await expect(questTitles(page)).toHaveText(['Quest 2', 'Quest 1', 'Quest 3'])
+	})
+
+	test('Should drop a quest where it was dragged when the list reloads during the press', async ({authenticatedPage: page}) => {
+		await createPositionedQuests()
+		await page.goto('/projects/1/1')
+		await expect(questTitles(page)).toHaveText(['Quest 1', 'Quest 2', 'Quest 3'])
+
+		// Hold the reload that follows accepting a quest until the drag's press is down.
+		let releaseReload = () => {}
+		const pressed = new Promise<void>(resolve => { releaseReload = resolve })
+		await page.route(isListRequest, async route => {
+			await pressed
+			await route.continue()
+		})
+		const reloaded = page.waitForResponse(r => isListRequest(new URL(r.url())))
+		await page.locator('.quest-log__add textarea').fill('Scout the pass')
+		await page.locator('.quest-log__add textarea').press('Enter')
+		await page.waitForRequest(r => isListRequest(new URL(r.url())))
+
+		await pressQuest(page, questRows(page).filter({hasText: 'Quest 1'}))
+		releaseReload()
+		await reloaded
+		await expect(page.locator('.global-notification')).toContainText('Quest accepted: Scout the pass')
+		await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+
+		const positionSaved = page.waitForResponse(r => r.url().includes('/tasks/1/position') && r.request().method() === 'PUT')
+		await dropOnQuest(page, questRows(page).filter({hasText: 'Quest 2'}))
+
+		const expected = ['Scout the pass', 'Quest 2', 'Quest 1', 'Quest 3']
+		await expect(questTitles(page)).toHaveText(expected)
+		expect((await positionSaved).ok()).toBe(true)
+		await page.unrouteAll()
+		await page.reload()
+		await expect(questTitles(page)).toHaveText(expected)
 	})
 })

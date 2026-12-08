@@ -104,7 +104,9 @@
 									:delay="400"
 									:delay-on-touch-only="true"
 									ghost-class="task-ghost"
+									:filter="freezeOnPress"
 									@update:modelValue="(reordered: TaskResponse[]) => reorderZone(zone.id, reordered)"
+									@unchoose="releasePress"
 									@start="handleDragStart"
 									@end="saveTaskPosition"
 								>
@@ -512,9 +514,23 @@ function updateTasks() {
 	if (projectId.value < 0) void loadTasks()
 }
 
+// Sortable reads the pressed row's index on pointerdown, but @start only fires once the drag begins
+// (400 ms later on touch). A reload landing in between shifts the rows under that stale index, so the
+// list freezes on the press. Sortable calls `filter` on exactly the presses it handles.
+function freezeOnPress() {
+	dragTasks.value = [...tasks.value]
+	return false
+}
+
+// A press that never became a drag. A drag unfreezes once its position is saved.
+function releasePress() {
+	if (!drag.value) {
+		dragTasks.value = null
+	}
+}
+
 function handleDragStart(e: { item: HTMLElement }) {
 	drag.value = true
-	dragTasks.value = [...tasks.value]
 	const taskId = parseInt(e.item.dataset.taskId ?? '', 10)
 	const task = tasks.value.find(t => t.id === taskId)
 
