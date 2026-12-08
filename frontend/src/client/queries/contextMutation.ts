@@ -23,13 +23,18 @@ export function contextMutationOptions<TData, TInput, TOptimistic = undefined>(o
 		onMutate: async (input: TInput, {client}) => {
 			const request = captureClientRequestContext()
 			if (!options.optimistic) {
-				return {request, previous: [], optimistic: undefined as TOptimistic}
+				return {request, previous: [], interrupted: [], optimistic: undefined as TOptimistic}
 			}
 			const queryKeys = options.optimistic.queryKeys(input, client)
+			// Cancelling reverts a fetch to its old data, which drops whatever it was loading (a task just
+			// created elsewhere), so these are fetched again once the write has settled.
+			const interrupted = queryKeys.flatMap(queryKey => client.getQueryCache()
+				.findAll({queryKey, fetchStatus: 'fetching'})
+				.map(query => query.queryKey))
 			await Promise.all(queryKeys.map(queryKey => client.cancelQueries({queryKey})))
 			assertClientRequestContext(request)
 			const previous = queryKeys.flatMap(queryKey => client.getQueriesData({queryKey}))
-			return {request, previous, optimistic: options.optimistic.update(input, client)}
+			return {request, previous, interrupted, optimistic: options.optimistic.update(input, client)}
 		},
 		mutationFn: async (input: TInput, {client}) => {
 			const request = captureClientRequestContext()
@@ -57,6 +62,11 @@ export function contextMutationOptions<TData, TInput, TOptimistic = undefined>(o
 			if (context && isClientRequestContextCurrent(context.request) && !isRequestContextAbort(cause)) {
 				await options.onSettled?.(input, client, context.optimistic)
 				assertClientRequestContext(context.request)
+				await Promise.all(context.interrupted.map(queryKey => client.invalidateQueries({
+					queryKey,
+					exact: true,
+					refetchType: 'active',
+				})))
 			}
 		},
 	})
