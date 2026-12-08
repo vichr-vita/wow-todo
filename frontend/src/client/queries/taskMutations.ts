@@ -28,7 +28,7 @@ import {
 import {assertClientRequestContext, captureClientRequestContext} from '@/client/requestContext'
 import {contextMutationOptions} from './contextMutation'
 import {normalizeTask, taskKeys, type PaginatedTaskResponse, type TaskResponse} from './tasks'
-import {bucketKeys, kanbanKeys, normalizeBucket, type BoardData} from './kanban'
+import {bucketKeys, kanbanKeys, normalizeBucket, type BoardData, type BucketResponse} from './kanban'
 import {
 	insertTaskIntoBoards,
 	invalidateTaskMembership,
@@ -113,10 +113,25 @@ function reconcileDoneBuckets(client: QueryClient, task: TaskResponse) {
 		if (target === undefined) continue
 		const buckets = moveTaskToBucket(board.buckets, task, target)
 		if (buckets === board.buckets) continue
-		client.setQueryData(key, {...board, buckets: buckets.map(normalizeBucket)})
+		client.setQueryData(key, {
+			...board,
+			buckets: buckets.map(normalizeBucket).map(bucket => bucket.id === target ? placeAtDefaultPosition(bucket, task) : bucket),
+		})
 		reconcileTaskBuckets(client, {project, view: viewId, bucket: target, task: task.id})
 	}
 	reconcileDoneBucketsWithoutBoard(client, task, handled)
+}
+
+// A done change stores the moved card at its index's default position (calculateDefaultPosition in
+// pkg/models/tasks.go), so the card sits among the bucket's cards by that position, as after a reload.
+function placeAtDefaultPosition(bucket: BucketResponse, task: TaskResponse): BucketResponse {
+	const position = task.index * 2 ** 16
+	return {
+		...bucket,
+		tasks: bucket.tasks
+			.map(item => item.id === task.id ? {...item, position} : item)
+			.sort((a, b) => a.position - b.position),
+	}
 }
 
 // Without a board holding the card, the detail's own buckets array is the only record of where it sits.

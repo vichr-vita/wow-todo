@@ -562,4 +562,23 @@ test.describe('Project View List', () => {
 		expect(errors.map(error => error.message)).toEqual([])
 		await expect(questTitles(page)).toHaveText(['Quest 2', 'Quest 1', 'Quest 3'])
 	})
+
+	test('Should throw nothing when the quest log closes during a drag', async ({authenticatedPage: page}) => {
+		await createPositionedQuests()
+		const errors: Error[] = []
+		page.on('pageerror', error => errors.push(error))
+		await page.goto('/')
+		await page.locator('nav.menu a[href="/projects/1"]').click()
+		await expect(questTitles(page)).toHaveText(['Quest 1', 'Quest 2', 'Quest 3'])
+
+		// Going back mid-drag unmounts the quest log while the dragged row still carries Sortable's dragend handler.
+		await pressQuest(page, questRows(page).filter({hasText: 'Quest 1'}))
+		const row = (await questRows(page).filter({hasText: 'Quest 2'}).boundingBox())!
+		await page.mouse.move(row.x + row.width * 0.85, row.y + row.height / 2, {steps: 5})
+		await page.goBack()
+		await expect(page.locator('.quest-log__quests')).toHaveCount(0)
+		await page.mouse.up()
+
+		expect(errors.map(error => error.message)).toEqual([])
+	})
 })
