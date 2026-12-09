@@ -276,6 +276,7 @@
 								<tr
 									v-for="t in tasks"
 									:key="t.id"
+									@contextmenu="openQuestMenu(t, $event)"
 								>
 									<td
 										v-if="activeColumns.index"
@@ -490,6 +491,7 @@ import type {TaskResponse} from '@/client/queries/tasks'
 import type {ProjectView} from '@/client/generated'
 import {useTableSort} from '@/composables/useTableSort'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
+import {openQuestMenu} from '@/composables/useQuestMenu'
 import {getDisplayName} from '@/helpers/user'
 import {difficultyClass, difficultyLabelKey} from '@/helpers/wowDifficulty'
 import {getTaskIdentifier} from '@/helpers/task'

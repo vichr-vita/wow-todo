@@ -45,6 +45,7 @@
 						v-for="a in attachments"
 						:key="a.id"
 						class="attachment"
+						@contextmenu="openAttachmentMenu(a.id, $event)"
 					>
 						<!-- Redundant mouse-only click target; the real control is button.attachment-open. -->
 						<button
@@ -69,6 +70,7 @@
 								</template>
 							</span>
 							<Dropdown
+								:ref="el => setAttachmentMenu(a.id, el)"
 								class="attachment-menu"
 								:title="a.file?.name"
 								:trigger-label="$t('task.attachment.menu', {file: a.file?.name})"
@@ -217,6 +219,7 @@ import Loading from '@/components/misc/Loading.vue'
 import Dropdown from '@/components/misc/Dropdown.vue'
 import DropdownItem from '@/components/misc/DropdownItem.vue'
 import Expandable from '@/components/base/Expandable.vue'
+import {contextMenuPoint} from '@/helpers/contextMenu'
 
 import {useUploadAttachmentsMutation, useDeleteAttachmentMutation} from '@/client/queries/attachments'
 import {canPreviewAudio, canPreviewImage, previewKind, type PreviewKind} from '@/helpers/attachmentPreview'
@@ -601,6 +604,22 @@ async function setCoverImage(attachment: IAttachment | null) {
 }
 
 defineExpose({openFilePicker})
+
+const attachmentMenus = new Map<number, InstanceType<typeof Dropdown>>()
+function setAttachmentMenu(id: number | undefined, el: unknown) {
+	if (id === undefined) return
+	if (el) attachmentMenus.set(id, el as InstanceType<typeof Dropdown>)
+	else attachmentMenus.delete(id)
+}
+
+// A right click on an item opens its options menu at the pointer; the arrow button stays the visible trigger.
+function openAttachmentMenu(id: number | undefined, event: MouseEvent) {
+	const menu = id === undefined ? undefined : attachmentMenus.get(id)
+	const point = contextMenuPoint(event)
+	if (!menu || point === null) return
+	event.preventDefault()
+	void menu.openAt(point)
+}
 </script>
 
 <style lang="scss" scoped>

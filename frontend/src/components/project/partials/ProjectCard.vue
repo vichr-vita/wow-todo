@@ -59,12 +59,12 @@
 		/>
 		<ProjectSettingsDropdown
 			v-if="hasMenu"
+			ref="settingsMenu"
 			class="tile-menu"
 			:project="project"
 		>
 			<template #trigger="{toggleOpen, open}">
 				<button
-					ref="menuTrigger"
 					type="button"
 					class="tile-menu-trigger is-sr-only"
 					:aria-expanded="open"
@@ -89,6 +89,7 @@ import {PERMISSIONS} from '@/constants/permissions'
 import {useProjectBackground} from '@/composables/useProjectBackground'
 import {projectIconUrl, useProjectIcon} from '@/composables/useProjectIcon'
 import {getProjectTitle} from '@/helpers/getProjectTitle'
+import {contextMenuPoint} from '@/helpers/contextMenu'
 import {htmlToPreviewText} from '@/helpers/htmlToPreviewText'
 
 const props = withDefaults(defineProps<{
@@ -141,15 +142,16 @@ const buttonLabel = computed(() => props.project.is_shared
 
 const hasMenu = computed(() => typeof props.project.max_permission === 'number' && props.project.max_permission > PERMISSIONS.READ)
 
-const menuTrigger = useTemplateRef('menuTrigger')
+const settingsMenu = useTemplateRef('settingsMenu')
 
 // Right click, or a long press on touch screens, opens the zone menu at the tile's corner.
 function openMenu(event: MouseEvent) {
-	if (!menuTrigger.value) {
+	const point = contextMenuPoint(event)
+	if (!settingsMenu.value || point === null) {
 		return
 	}
 	event.preventDefault()
-	menuTrigger.value.click()
+	void settingsMenu.value.openAt(point)
 }
 </script>
 

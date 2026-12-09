@@ -1,5 +1,8 @@
 <template>
-	<Dropdown :title="getProjectTitle({id: project.id, title: project.title ?? ''})">
+	<Dropdown
+		ref="menu"
+		:title="getProjectTitle({id: project.id, title: project.title ?? ''})"
+	>
 		<template #trigger="triggerProps">
 			<slot
 				name="trigger"
@@ -147,7 +150,7 @@
 </template>
 
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, ref} from 'vue'
 import type {RouteLocationRaw} from 'vue-router'
 import {useRoute} from 'vue-router'
 
@@ -169,6 +172,7 @@ import {getProjectTitle} from '@/helpers/getProjectTitle'
 import {useConfigStore} from '@/stores/config'
 import {useAuthStore} from '@/stores/auth'
 import {PERMISSIONS} from '@/constants/permissions'
+import type {MenuPoint} from '@/helpers/contextMenu'
 
 const props = withDefaults(defineProps<{
 	project: Project & Required<Pick<Project, 'id'>>
@@ -176,6 +180,10 @@ const props = withDefaults(defineProps<{
 }>(), {
 	forceAllActions: false,
 })
+
+const menu = ref<InstanceType<typeof Dropdown> | null>(null)
+// Lets the zone's tile or sidebar entry open this menu at the pointer on a right click.
+defineExpose({openAt: (point: MenuPoint) => menu.value?.openAt(point)})
 
 const route = useRoute()
 
