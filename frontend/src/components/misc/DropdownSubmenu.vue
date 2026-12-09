@@ -1,15 +1,18 @@
 <template>
 	<div
 		class="dropdown-submenu"
+		role="none"
 		@pointerenter="onPointerEnter"
+		@pointerleave="cancelHoverOpen"
 	>
 		<BaseButton
 			ref="trigger"
 			class="dropdown-item submenu-trigger"
 			:class="{'is-open': isOpen}"
+			role="menuitem"
 			aria-haspopup="menu"
 			:aria-expanded="isOpen"
-			@click="isOpen ? closeSubmenu() : openSubmenu()"
+			@click="onClick"
 			@keydown.right.prevent.stop="openSubmenu(true)"
 		>
 			<span class="submenu-label">{{ label }}</span>
@@ -30,6 +33,7 @@
 			:aria-label="label"
 			:style="panelStyle"
 			@keydown.left.prevent.stop="closeSubmenu(true)"
+			@keydown.esc.prevent.stop="closeSubmenu(true)"
 		>
 			<slot />
 		</div>
@@ -41,7 +45,7 @@
 // right-click menus. It opens on hover, on click or tap, and on the Right arrow key, which
 // also moves focus into it; Left closes it again. Use it inside a point-anchored Dropdown
 // (a right-click menu): the panel is fixed-positioned, so a transformed ancestor would misplace it.
-import {computed, inject, nextTick, ref} from 'vue'
+import {computed, inject, nextTick, onBeforeUnmount, ref} from 'vue'
 import {computePosition, flip, offset, shift, size} from '@floating-ui/dom'
 
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -105,11 +109,28 @@ function closeSubmenu(focusTrigger = false) {
 	}
 }
 
+// A click opens or closes it; Enter and Space (a click with no pointer) also move focus in.
+function onClick(event: MouseEvent) {
+	if (isOpen.value) {
+		closeSubmenu()
+		return
+	}
+	void openSubmenu(event.detail === 0)
+}
+
+// Hover intent: the pointer has to rest on the entry briefly, so sweeping past it toward
+// another submenu does not flash this one open.
+let hoverTimer: ReturnType<typeof setTimeout> | undefined
 function onPointerEnter(event: PointerEvent) {
 	if (event.pointerType === 'mouse' && !isOpen.value) {
-		void openSubmenu()
+		hoverTimer = setTimeout(() => void openSubmenu(), 150)
 	}
 }
+
+function cancelHoverOpen() {
+	clearTimeout(hoverTimer)
+}
+onBeforeUnmount(cancelHoverOpen)
 </script>
 
 <style scoped lang="scss">

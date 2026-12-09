@@ -36,12 +36,15 @@
 				<div
 					class="dropdown-content"
 					role="menu"
+					:aria-labelledby="title ? titleId : undefined"
 					@click="closeAfterNavigation"
 					@pointerover="closeSubmenuOnSiblingHover"
 				>
 					<div
 						v-if="title"
+						:id="titleId"
 						class="dropdown-title"
+						role="presentation"
 					>
 						{{ title }}
 					</div>
@@ -53,7 +56,7 @@
 </template>
 
 <script setup lang="ts">
-import {ref, nextTick, watch, computed, provide, onBeforeUnmount, type PropType} from 'vue'
+import {ref, nextTick, watch, computed, provide, onBeforeUnmount, useId, type PropType} from 'vue'
 import {onClickOutside} from '@vueuse/core'
 import {computePosition, autoPlacement, flip, offset, shift, size} from '@floating-ui/dom'
 import type {IconProp} from '@fortawesome/fontawesome-svg-core'
@@ -89,6 +92,7 @@ defineSlots<{
 	'default': (props: {close: () => void}) => void
 }>()
 
+const titleId = useId()
 const initialMount = ref(false)
 const open = ref(false)
 
@@ -242,6 +246,12 @@ function onKeydown(e: KeyboardEvent) {
 	if (!open.value) {
 		return
 	}
+	// A right-click menu closes on Tab, as native menus do, and focus goes back where it was.
+	if (e.key === 'Tab' && anchorPoint.value !== null) {
+		e.preventDefault()
+		close()
+		return
+	}
 	if (e.key !== 'Escape') {
 		moveFocus(e)
 		return
@@ -256,10 +266,18 @@ function onKeydown(e: KeyboardEvent) {
 	}
 }
 
+// Hover intent: an open submenu survives the pointer crossing other entries on its way there,
+// and closes only once the pointer rests on another entry of the parent menu.
+let submenuCloseTimer: ReturnType<typeof setTimeout> | undefined
 function closeSubmenuOnSiblingHover(event: PointerEvent) {
-	const item = (event.target as Element).closest('.dropdown-item')
-	if (item && !item.closest('.dropdown-submenu')) {
-		activeSubmenu.value = null
+	const target = event.target as Element
+	if (target.closest('.dropdown-submenu')) {
+		clearTimeout(submenuCloseTimer)
+		return
+	}
+	if (target.closest('.dropdown-item') && activeSubmenu.value !== null) {
+		clearTimeout(submenuCloseTimer)
+		submenuCloseTimer = setTimeout(() => { activeSubmenu.value = null }, 300)
 	}
 }
 
@@ -314,6 +332,7 @@ watch(open, (isOpen) => {
 })
 
 onBeforeUnmount(() => {
+	clearTimeout(submenuCloseTimer)
 	if (openMenu.current?.close === closeThis) {
 		openMenu.current = null
 	}

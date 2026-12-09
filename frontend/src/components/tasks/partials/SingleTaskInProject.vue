@@ -130,7 +130,7 @@
 						:selected-task-id="selectedTaskId"
 						:hide-zone="hideZone"
 						class="subtask-nested"
-						@select="selectedSubtask => emit('select', selectedSubtask)"
+						@select="(selectedSubtask, options) => emit('select', selectedSubtask, options)"
 					/>
 				</template>
 			</template>
@@ -199,7 +199,8 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
 	'taskUpdated': [task: ITask],
-	'select': [task: ITask],
+	// `reveal: false` selects without bringing the detail page into view, for a right click.
+	'select': [task: ITask, options?: {reveal: boolean}],
 }>()
 
 function getTaskById(taskId: number | undefined): ITask | undefined {
@@ -390,7 +391,7 @@ function activate(event: MouseEvent | KeyboardEvent) {
 // parchment shows the quest the menu acts on.
 function openMenu(event: MouseEvent) {
 	if (openQuestMenu(task.value, event) && props.selectable) {
-		emit('select', task.value)
+		emit('select', task.value, {reveal: false})
 	}
 }
 

@@ -34,7 +34,10 @@
 						{{ task.is_favorite ? $t('task.detail.actions.unfavorite') : $t('task.detail.actions.favorite') }}
 					</DropdownItem>
 
-					<div class="dropdown-divider" />
+					<div
+						class="dropdown-divider"
+						role="separator"
+					/>
 
 					<DropdownSubmenu
 						:label="$t('task.attributes.dueDate')"
@@ -50,7 +53,10 @@
 						>
 							{{ $t(`input.datepicker.${shortcut.key}`) }}
 						</DropdownItem>
-						<div class="dropdown-divider" />
+						<div
+							class="dropdown-divider"
+							role="separator"
+						/>
 						<DropdownItem
 							:choice="dueDate === null ? 'checked' : 'unchecked'"
 							data-sound="click"
@@ -109,7 +115,10 @@
 					</DropdownSubmenu>
 				</template>
 
-				<div class="dropdown-divider" />
+				<div
+					class="dropdown-divider"
+					role="separator"
+				/>
 
 				<DropdownItem
 					data-sound="click"
@@ -126,7 +135,10 @@
 				</DropdownItem>
 
 				<template v-if="canEdit">
-					<div class="dropdown-divider" />
+					<div
+						class="dropdown-divider"
+						role="separator"
+					/>
 					<DropdownItem
 						class="has-text-danger"
 						data-sound="menu-open"
@@ -240,6 +252,8 @@ useEventListener(window, 'scroll', (event: Event) => {
 	}
 }, {capture: true, passive: true})
 
+useEventListener(window, 'resize', () => menu.value?.close())
+
 // Every entry closes the menu first, so a toast or popup it opens is not covered by it.
 function run(close: () => void, action: () => unknown) {
 	close()
@@ -272,7 +286,10 @@ function hasDate(value: string | null | undefined): value is string {
 
 const dueDate = computed(() => hasDate(task.value?.due_date) ? new Date(task.value.due_date) : null)
 // Built when the menu opens, so "Today" never goes stale while the app stays open overnight.
-const dateShortcuts = computed(() => task.value ? buildDateShortcuts() : [])
+// In date order, so "Later This Week" comes before "This Weekend".
+const dateShortcuts = computed(() => task.value
+	? buildDateShortcuts().sort((a, b) => a.date.getTime() - b.date.getTime())
+	: [])
 const priorities = Object.values(PRIORITIES)
 
 function save(changes: Partial<ITask>) {
@@ -284,10 +301,22 @@ function save(changes: Partial<ITask>) {
 }
 
 // A picked day keeps the quest's own time of day; a quest without a deadline gets the default time.
+// The toast after a change made from a submenu, with Undo restoring the quest as it was before.
+function confirmChange(message: string, before: ITask) {
+	success({message}, [{
+		title: t('task.undo'),
+		callback: () => updateTask.mutate({...before, id: before.id!}),
+	}])
+}
+
 async function setDeadline(day: Date | null) {
+	const before = task.value
+	if (before === null) {
+		return
+	}
 	if (day === null) {
 		await save({due_date: ''})
-		success({message: t('task.contextMenu.deadlineCleared')})
+		confirmChange(t('task.contextMenu.deadlineCleared'), before)
 		return
 	}
 	let date = getDateWithTime(day)
@@ -296,12 +325,16 @@ async function setDeadline(day: Date | null) {
 		date.setHours(dueDate.value.getHours(), dueDate.value.getMinutes(), 0, 0)
 	}
 	await save({due_date: date.toISOString()})
-	success({message: t('task.contextMenu.deadlineSet', {date: formatDate(date, 'dddd D MMMM')})})
+	confirmChange(t('task.contextMenu.deadlineSet', {date: formatDate(date, 'dddd D MMMM')}), before)
 }
 
 async function setPriority(priority: number) {
+	const before = task.value
+	if (before === null) {
+		return
+	}
 	await save({priority})
-	success({message: t('task.contextMenu.difficultySet', {difficulty: t(difficultyLabelKey(priority))})})
+	confirmChange(t('task.contextMenu.difficultySet', {difficulty: t(difficultyLabelKey(priority))}), before)
 }
 
 async function toggleDone() {
@@ -326,7 +359,8 @@ async function toggleTracked() {
 		return
 	}
 	playSound('quest-update')
-	await favoriteTask.mutateAsync({...current, id: current.id})
+	const updated = await favoriteTask.mutateAsync({...current, id: current.id})
+	success({message: updated.is_favorite ? t('task.contextMenu.tracked') : t('task.contextMenu.untracked')})
 }
 
 async function moveToBucket(bucketId: number) {

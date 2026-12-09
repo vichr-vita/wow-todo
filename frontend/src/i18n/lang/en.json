@@ -1648,7 +1648,9 @@
       "deadlineSet": "Deadline set to {date}.",
       "deadlineCleared": "Deadline removed.",
       "difficultySet": "Difficulty set to {difficulty}.",
-      "movedToZone": "Quest moved to {zone}."
+      "movedToZone": "Quest moved to {zone}.",
+      "tracked": "Quest tracked.",
+      "untracked": "Quest no longer tracked."
     }
   },
   "team": {
