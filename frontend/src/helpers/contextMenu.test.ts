@@ -4,7 +4,7 @@ import {contextMenuPoint} from './contextMenu'
 
 function rightClick(target: Element, init: MouseEventInit = {}) {
 	let point: ReturnType<typeof contextMenuPoint> = null
-	target.addEventListener('contextmenu', event => { point = contextMenuPoint(event) }, {once: true})
+	target.addEventListener('contextmenu', event => { point = contextMenuPoint(event as MouseEvent) }, {once: true})
 	target.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 40, clientY: 60, ...init}))
 	return point
 }
