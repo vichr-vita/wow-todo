@@ -68,6 +68,39 @@ $wow-font-chat: 'Arial Narrow WoW', 'Arial Narrow', 'Liberation Sans Narrow', Ar
 	@include wow-backdrop('tooltip-border', 16, 4, var(--wow-tooltip-background));
 }
 
+/// An entry of a drop-down or right-click menu: white text that the quest highlight bar
+/// lights up under the pointer and under keyboard focus.
+@mixin wow-menu-item {
+	color: var(--wow-white);
+	font-family: $wow-font;
+	font-size: 0.875rem;
+	line-height: 1.5;
+	text-shadow: 1px 1px 0 #000000;
+	padding: .1rem 1rem;
+	position: relative;
+	text-align: inherit;
+	white-space: nowrap;
+	inline-size: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: left !important;
+
+	&:hover:not(.is-disabled),
+	&:focus-visible:not(.is-disabled) {
+		background: url('#{$wow-textures}/questframe/ui-questtitlehighlight.png') center / 100% 100% no-repeat;
+		background-blend-mode: screen;
+		outline: none;
+	}
+}
+
+/// A drop-down or right-click menu panel: the tooltip box, made opaque so the frame behind
+/// does not show through its entries.
+@mixin wow-menu-panel {
+	@include wow-tooltip;
+	background: #09090e padding-box;
+	padding-block: .35rem;
+}
+
 /// A select drawn as UIDropDownMenu: the dark stone label frame, with room at the right
 /// end for the yellow arrow button that `wow-dropdown-arrow` puts on the wrapper's ::after.
 @mixin wow-dropdown-box {

@@ -1634,6 +1634,23 @@
       "zone": "Puts the quest in a zone. {example} for a name with spaces.",
       "deadline": "Sets the deadline. Add \"{time}\" or \"{timePM}\" for a time.",
       "repeats": "Makes the quest repeat."
+    },
+    "contextMenu": {
+      "open": "Open Quest",
+      "openInNewTab": "Open in New Tab",
+      "complete": "Complete Quest",
+      "reopen": "Reopen Quest",
+      "noDeadline": "No Deadline",
+      "moveToStage": "Move to Stage",
+      "moveToZone": "Move to Zone",
+      "copyLink": "Copy Quest Link",
+      "linkCopied": "Quest link copied.",
+      "deadlineSet": "Deadline set to {date}.",
+      "deadlineCleared": "Deadline removed.",
+      "difficultySet": "Difficulty set to {difficulty}.",
+      "movedToZone": "Quest moved to {zone}.",
+      "tracked": "Quest tracked.",
+      "untracked": "Quest no longer tracked."
     }
   },
   "team": {

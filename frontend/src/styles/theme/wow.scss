@@ -574,3 +574,9 @@ label.label {
 .wow-difficulty-difficult { color: var(--wow-difficulty-difficult); }
 .wow-difficulty-verydifficult { color: var(--wow-difficulty-verydifficult); }
 .wow-difficulty-impossible { color: var(--wow-difficulty-impossible); }
+
+// The quest row, card or bar a right-click menu acts on, rimmed in gold while the menu is open.
+[data-menu-target] {
+	outline: 1px solid var(--wow-gold);
+	outline-offset: -1px;
+}

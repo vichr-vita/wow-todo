@@ -81,6 +81,7 @@
 				</BaseButton>
 			</main>
 		</div>
+		<QuestContextMenu />
 		<!-- On the body, so it also covers the header above this layout. -->
 		<Teleport to="body">
 			<CustomTransition name="fade">
@@ -100,6 +101,7 @@ import QuickActions from '@/components/quick-actions/QuickActions.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 import LoadingScreen from '@/components/home/LoadingScreen.vue'
+import QuestContextMenu from '@/components/quest-menu/QuestContextMenu.vue'
 
 import {useBaseStore} from '@/stores/base'
 

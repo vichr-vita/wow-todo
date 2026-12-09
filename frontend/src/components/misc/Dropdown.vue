@@ -35,11 +35,16 @@
 			>
 				<div
 					class="dropdown-content"
+					role="menu"
+					:aria-labelledby="title ? titleId : undefined"
 					@click="closeAfterNavigation"
+					@pointerover="closeSubmenuOnSiblingHover"
 				>
 					<div
 						v-if="title"
+						:id="titleId"
 						class="dropdown-title"
+						role="presentation"
 					>
 						{{ title }}
 					</div>
@@ -51,14 +56,16 @@
 </template>
 
 <script setup lang="ts">
-import {ref, nextTick, watch, computed, type PropType} from 'vue'
+import {ref, nextTick, watch, computed, provide, onBeforeUnmount, useId, type PropType} from 'vue'
 import {onClickOutside} from '@vueuse/core'
-import {computePosition, autoPlacement, offset, shift, size} from '@floating-ui/dom'
+import {computePosition, autoPlacement, flip, offset, shift, size} from '@floating-ui/dom'
 import type {IconProp} from '@fortawesome/fontawesome-svg-core'
 
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import {playSound, type WowSound} from '@/helpers/wowSound'
+import type {MenuPoint} from '@/helpers/contextMenu'
+import {dropdownSubmenuKey, openMenu} from './dropdownState'
 
 const props = defineProps({
 	triggerIcon: {type: [String, Array, Object] as PropType<IconProp>, default: 'ellipsis-h'},
@@ -72,7 +79,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits<{
-	'close': [event: PointerEvent]
+	'close': [event: PointerEvent],
+	'openChange': [isOpen: boolean],
 }>()
 
 defineSlots<{
@@ -84,6 +92,7 @@ defineSlots<{
 	'default': (props: {close: () => void}) => void
 }>()
 
+const titleId = useId()
 const initialMount = ref(false)
 const open = ref(false)
 
@@ -91,6 +100,13 @@ const dropdown = ref<HTMLElement>()
 const dropdownMenu = ref<HTMLElement>()
 const dropdownPosition = ref({x: 0, y: 0})
 const dropdownMenuOffset = computed(() => 4)
+
+// A right-click menu opens at the pointer instead of under its trigger.
+const anchorPoint = ref<MenuPoint | null>(null)
+// The element that had focus before the menu opened from a right click, to return to on close.
+let returnFocus: HTMLElement | null = null
+const activeSubmenu = ref<symbol | null>(null)
+provide(dropdownSubmenuKey, activeSubmenu)
 
 function close() {
 	open.value = false
@@ -106,35 +122,52 @@ function fixedNavbarBottom(trigger: HTMLElement): number {
 }
 
 async function updatePosition() {
+	// The menu panel mounts with the first open, so wait for it before measuring.
+	await nextTick()
 	if (!dropdown.value || !dropdownMenu.value) {
 		return
 	}
 
-	await nextTick()
-
 	const padding = {top: fixedNavbarBottom(dropdown.value) + 8, right: 8, bottom: 8, left: 8}
 
-	const {x, y} = await computePosition(dropdown.value, dropdownMenu.value, {
-		placement: 'bottom-end',
-		strategy: 'absolute',
-		middleware: [
-			offset(dropdownMenuOffset.value),
-			autoPlacement({
-				allowedPlacements: ['bottom-end', 'top-end', 'bottom-start', 'top-start'],
-				padding,
-			}),
-			shift({padding}),
-			size({
-				padding,
-				// Set synchronously so floating-ui re-measures the capped menu before placing it.
-				apply({availableHeight, elements}) {
-					elements.floating.style.setProperty('--dropdown-max-height', `${availableHeight}px`)
-				},
-			}),
-		],
-	})
+	const point = anchorPoint.value
+	const {x, y} = point === null
+		? await computePosition(dropdown.value, dropdownMenu.value, {
+			placement: 'bottom-end',
+			strategy: 'absolute',
+			middleware: [
+				offset(dropdownMenuOffset.value),
+				autoPlacement({
+					allowedPlacements: ['bottom-end', 'top-end', 'bottom-start', 'top-start'],
+					padding,
+				}),
+				shift({padding}),
+				size({
+					padding,
+					// Set synchronously so floating-ui re-measures the capped menu before placing it.
+					apply({availableHeight, elements}) {
+						elements.floating.style.setProperty('--dropdown-max-height', `${availableHeight}px`)
+					},
+				}),
+			],
+		})
+		: await positionAtPoint(point, dropdownMenu.value, padding)
 
 	dropdownPosition.value = {x, y}
+}
+
+// Like a native right-click menu, a point-anchored menu hangs from the cursor, opens upward or
+// leftward where it would run off the screen, and slides back on screen when neither side fits.
+function positionAtPoint(point: MenuPoint, menu: HTMLElement, padding: {top: number, right: number, bottom: number, left: number}) {
+	menu.style.setProperty('--dropdown-max-height', `${window.innerHeight - padding.top - padding.bottom}px`)
+	return computePosition({getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0)}, menu, {
+		placement: 'bottom-start',
+		strategy: 'absolute',
+		middleware: [
+			flip({fallbackPlacements: ['top-start', 'bottom-end', 'top-end'], padding}),
+			shift({padding, crossAxis: true}),
+		],
+	})
 }
 
 const dropdownMenuStyle = computed(() => ({
@@ -147,11 +180,80 @@ function toggleOpen() {
 	if (props.toggleSound) {
 		playSound(props.toggleSound)
 	}
+	anchorPoint.value = null
+	returnFocus = null
 	open.value = !open.value
 }
 
+// Opens the menu at a point, for a right click or the Menu key, and puts focus on its first
+// entry so the arrow keys work straight away.
+async function openAt(point: MenuPoint) {
+	returnFocus = document.activeElement instanceof HTMLElement && !dropdown.value?.contains(document.activeElement)
+		? document.activeElement
+		: null
+	if (props.toggleSound) {
+		playSound(props.toggleSound)
+	}
+	initialMount.value = true
+	anchorPoint.value = point
+	activeSubmenu.value = null
+	if (open.value) {
+		await updatePosition()
+	}
+	open.value = true
+	await nextTick()
+	menuItems(dropdownMenu.value?.querySelector<HTMLElement>('.dropdown-content') ?? null)[0]?.focus({preventScroll: true})
+}
+
+// The entries of one menu panel, without those of a submenu nested in it.
+function menuItems(panel: Element | null): HTMLElement[] {
+	if (!panel) {
+		return []
+	}
+	return [...panel.querySelectorAll<HTMLElement>('.dropdown-item:not(.is-disabled):not([disabled])')]
+		.filter(item => item.closest('.dropdown-content') === panel)
+}
+
+// Up and Down walk the entries of the panel that has focus, wrapping at the ends, as in a native menu.
+function moveFocus(e: KeyboardEvent) {
+	const active = document.activeElement
+	const insideMenu = active instanceof HTMLElement && dropdownMenu.value?.contains(active)
+	if (insideMenu && active.matches('input, textarea, [contenteditable="true"]')) {
+		return
+	}
+	const panel = insideMenu
+		? active.closest('.dropdown-content')
+		: dropdownMenu.value?.querySelector('.dropdown-content') ?? null
+	const items = menuItems(panel)
+	if (items.length === 0) {
+		return
+	}
+	const index = insideMenu ? items.indexOf(active) : -1
+	const next = {
+		ArrowDown: (index + 1) % items.length,
+		ArrowUp: index <= 0 ? items.length - 1 : index - 1,
+		Home: 0,
+		End: items.length - 1,
+	}[e.key]
+	if (next === undefined) {
+		return
+	}
+	e.preventDefault()
+	items[next]?.focus()
+}
+
 function onKeydown(e: KeyboardEvent) {
-	if (e.key !== 'Escape' || !open.value) {
+	if (!open.value) {
+		return
+	}
+	// A right-click menu closes on Tab, as native menus do, and focus goes back where it was.
+	if (e.key === 'Tab' && anchorPoint.value !== null) {
+		e.preventDefault()
+		close()
+		return
+	}
+	if (e.key !== 'Escape') {
+		moveFocus(e)
 		return
 	}
 	// preventDefault cancels a wrapping native <dialog>'s Escape close request.
@@ -159,7 +261,24 @@ function onKeydown(e: KeyboardEvent) {
 	e.stopPropagation()
 	playSound('menu-close')
 	close()
-	focusTrigger()
+	if (returnFocus === null) {
+		focusTrigger()
+	}
+}
+
+// Hover intent: an open submenu survives the pointer crossing other entries on its way there,
+// and closes only once the pointer rests on another entry of the parent menu.
+let submenuCloseTimer: ReturnType<typeof setTimeout> | undefined
+function closeSubmenuOnSiblingHover(event: PointerEvent) {
+	const target = event.target as Element
+	if (target.closest('.dropdown-submenu')) {
+		clearTimeout(submenuCloseTimer)
+		return
+	}
+	if (target.closest('.dropdown-item') && activeSubmenu.value !== null) {
+		clearTimeout(submenuCloseTimer)
+		submenuCloseTimer = setTimeout(() => { activeSubmenu.value = null }, 300)
+	}
 }
 
 // An entry that leads somewhere else (a page or a popup route) closes the menu, so it
@@ -184,11 +303,38 @@ function focusTrigger() {
 
 // Lets a parent open the menu from somewhere other than its trigger, such as a tap on a chat line,
 // or close it without a sound, such as when the page changes beneath it.
-defineExpose({show: () => { open.value = true }, close})
+defineExpose({show: () => { open.value = true }, close, openAt})
+
+// One menu at a time: opening a menu closes whichever other menu is open, unless it holds this one.
+const closeThis = () => close()
 
 watch(open, (isOpen) => {
+	emit('openChange', isOpen)
 	if (isOpen) {
+		const other = openMenu.current
+		if (other !== null && other.close !== closeThis && !other.element?.contains(dropdown.value ?? null)) {
+			other.close()
+		}
+		openMenu.current = {close: closeThis, element: dropdown.value}
 		updatePosition()
+		return
+	}
+	if (openMenu.current?.close === closeThis) {
+		openMenu.current = null
+	}
+	activeSubmenu.value = null
+	const focusWasInMenu = document.activeElement === document.body
+		|| (document.activeElement !== null && dropdownMenu.value?.contains(document.activeElement))
+	if (returnFocus !== null && focusWasInMenu && returnFocus.isConnected) {
+		returnFocus.focus({preventScroll: true})
+	}
+	returnFocus = null
+})
+
+onBeforeUnmount(() => {
+	clearTimeout(submenuCloseTimer)
+	if (openMenu.current?.close === closeThis) {
+		openMenu.current = null
 	}
 })
 
@@ -222,12 +368,9 @@ onClickOutside(dropdown, (e) => {
 
 // Drop-down menus use the tooltip box, like the game's right-click menus.
 .dropdown-content {
-	@include wow-tooltip;
-	// Opaque, so the frame behind the menu does not show through its entries.
-	background: #09090e padding-box;
+	@include wow-menu-panel;
 	max-block-size: var(--dropdown-max-height, none);
 	overflow-y: auto;
-	padding-block: .35rem;
 }
 
 .dropdown-title {
