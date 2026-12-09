@@ -54,6 +54,7 @@
 								<div
 									class="gantt-row-content"
 									:style="{minBlockSize: `${rowLayout.rowHeight}px`}"
+									@contextmenu="openBarMenu(index, $event)"
 								>
 									<GanttRowBars
 										:bars="ganttBars[index] ?? []"
@@ -120,6 +121,7 @@ import {useProjects} from '@/composables/useProjects'
 import GanttChartBody from '@/components/gantt/GanttChartBody.vue'
 import GanttRow from '@/components/gantt/GanttRow.vue'
 import GanttRowBars from '@/components/gantt/GanttRowBars.vue'
+import {openQuestMenu} from '@/composables/useQuestMenu'
 import GanttVerticalGridLines from '@/components/gantt/GanttVerticalGridLines.vue'
 import GanttTimelineHeader from '@/components/gantt/GanttTimelineHeader.vue'
 import GanttRelationArrows from '@/components/gantt/GanttRelationArrows.vue'
@@ -663,7 +665,20 @@ let dragStarted = false
 const DOUBLE_CLICK_THRESHOLD_MS = 500
 const DRAG_THRESHOLD_PIXELS = 5
 
+// A right click anywhere on a quest's row opens its quest menu.
+function openBarMenu(rowIndex: number, event: MouseEvent) {
+	const bar = ganttBars.value[rowIndex]?.[0]
+	const task = bar ? tasks.value.get(Number(bar.id)) : undefined
+	if (task) {
+		openQuestMenu(task, event)
+	}
+}
+
 function handleBarPointerDown(bar: GanttBarModel, event: PointerEvent) {
+	// Only the main button drags or opens a bar; the right one opens its menu.
+	if (event.button !== 0) {
+		return
+	}
 	event.preventDefault()
 	
 	const barIndex = ganttBars.value.findIndex(barGroup => barGroup.some(b => b.id === bar.id))
@@ -784,6 +799,9 @@ function startDrag(bar: GanttBarModel, event: PointerEvent) {
 }
 
 function startResize(bar: GanttBarModel, edge: 'start' | 'end', event: PointerEvent) {
+	if (event.button !== 0) {
+		return
+	}
 	event.preventDefault()
 	event.stopPropagation() // Prevent drag from triggering
 	

@@ -7,7 +7,10 @@
 		}"
 		:data-project-id="project.id"
 	>
-		<div class="navigation-item">
+		<div
+			class="navigation-item"
+			@contextmenu="openMenu"
+		>
 			<BaseButton
 				v-if="canCollapse && childProjects?.length > 0"
 				class="collapse-project-button"
@@ -78,6 +81,7 @@
 			</BaseButton>
 			<ProjectSettingsDropdown
 				v-if="typeof project.max_permission === 'number' && project.max_permission > PERMISSIONS.READ"
+				ref="settingsMenu"
 				class="menu-list-dropdown"
 				:project="project"
 			/>
@@ -103,6 +107,7 @@ import type {ProjectResponse} from '@/client/queries/projects'
 
 import BaseButton from '@/components/base/BaseButton.vue'
 import ProjectSettingsDropdown from '@/components/project/ProjectSettingsDropdown.vue'
+import {contextMenuPoint} from '@/helpers/contextMenu'
 import {getProjectTitle} from '@/helpers/getProjectTitle'
 import ColorBubble from '@/components/misc/ColorBubble.vue'
 import ProjectsNavigation from '@/components/home/ProjectsNavigation.vue'
@@ -195,6 +200,18 @@ const childProjects = computed(() => {
 		.filter(p => !p.is_archived)
 })
 
+
+const settingsMenu = ref<InstanceType<typeof ProjectSettingsDropdown> | null>(null)
+
+// A right click on a zone in the sidebar opens its settings menu at the pointer, as on its tile.
+function openMenu(event: MouseEvent) {
+	const point = contextMenuPoint(event)
+	if (!settingsMenu.value || point === null) {
+		return
+	}
+	event.preventDefault()
+	void settingsMenu.value.openAt(point)
+}
 </script>
 
 <style lang="scss" scoped>

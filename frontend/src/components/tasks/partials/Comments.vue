@@ -35,17 +35,22 @@
 				:key="c.id"
 				class="media comment"
 				@click="isTouch && openCommentMenu(c.id, $event)"
+				@contextmenu="openCommentContextMenu(c.id, $event)"
 			>
 				<div class="media-content">
 					<div class="comment-info">
 						<Dropdown
-							v-if="isTouch"
 							:ref="el => setRef(commentMenus, c.id, el)"
 							class="comment-menu"
 							:title="getDisplayName(c.author)"
 						>
 							<template #trigger="{toggleOpen, open}">
+								<strong
+									v-if="!isTouch"
+									class="comment-author"
+								>[{{ getDisplayName(c.author) }}]:</strong>
 								<BaseButton
+									v-else
 									class="comment-author"
 									aria-haspopup="menu"
 									:aria-expanded="open"
@@ -64,10 +69,6 @@
 								</DropdownItem>
 							</template>
 						</Dropdown>
-						<strong
-							v-else
-							class="comment-author"
-						>[{{ getDisplayName(c.author) }}]:</strong>
 						<span
 							v-tooltip="formatDateLong(c.created)"
 							class="comment-date"
@@ -249,6 +250,7 @@ import {getDisplayName} from '@/helpers/user'
 import {useConfigStore} from '@/stores/config'
 import {useAuthStore} from '@/stores/auth'
 import {playSound} from '@/helpers/wowSound'
+import {contextMenuPoint} from '@/helpers/contextMenu'
 import Reactions from '@/components/input/Reactions.vue'
 import {useCopyToClipboard} from '@/composables/useCopyToClipboard'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
@@ -364,6 +366,17 @@ function openCommentMenu(id: number, event: MouseEvent) {
 	if (window.getSelection()?.toString()) return
 	playSound('click')
 	commentMenus.get(id)?.show()
+}
+
+// A right click on a comment opens the same menu a tap opens on touch screens. Links and
+// images in the text and a comment being edited keep the browser's menu.
+function openCommentContextMenu(id: number, event: MouseEvent) {
+	const target = event.target as Element
+	if (target.closest('.tiptap a[href], img, .tiptap__wrapper-is-editing, .dropdown-menu')) return
+	const point = contextMenuPoint(event)
+	if (point === null) return
+	event.preventDefault()
+	void commentMenus.get(id)?.openAt(point)
 }
 
 const commentStorageKey = computed(() => `task-comment-${props.taskId}`)

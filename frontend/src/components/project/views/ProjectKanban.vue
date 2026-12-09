@@ -47,7 +47,7 @@
 										class="bucket-header"
 										@click="() => unCollapseBucket(bucket)"
 										@dragenter="() => expandWhileDragging(bucket)"
-										@contextmenu="openBucketMenu"
+										@contextmenu="openBucketMenu(bucket.id, $event)"
 									>
 										<div class="bucket-plate">
 											<button
@@ -98,6 +98,7 @@
 										</span>
 										<Dropdown
 											v-if="canWrite && !collapsedBuckets[bucket.id]"
+											:ref="el => setBucketMenu(bucket.id, el)"
 											class="is-right options"
 											:title="bucket.title"
 											@close="() => showSetLimitInput = false"
@@ -254,6 +255,7 @@
 											<li
 												class="task-item"
 												:data-task-id="task.id"
+												@contextmenu="openCardMenu(task, bucket.id, $event)"
 											>
 												<span
 													v-if="canWrite && isTouchDevice"
@@ -374,6 +376,8 @@ import {savedFilterQuery} from '@/client/queries/savedFilters'
 import {useCurrentProject} from '@/composables/useCurrentProject'
 import {useTaskDragToProject} from '@/composables/useTaskDragToProject'
 import {playSound} from '@/helpers/wowSound'
+import {contextMenuPoint} from '@/helpers/contextMenu'
+import {openQuestMenu} from '@/composables/useQuestMenu'
 import type {TaskFilterParams, TaskResponse} from '@/client/queries/tasks'
 import type {ProjectView} from '@/client/generated'
 import {createProjectViewUpdate, useUpdateProjectViewMutation} from '@/client/queries/projectViews'
@@ -523,15 +527,36 @@ function openTask(task: TaskResponse) {
 	})
 }
 
+const bucketMenus = new Map<number, InstanceType<typeof Dropdown>>()
+function setBucketMenu(bucketId: number, el: unknown) {
+	if (el) bucketMenus.set(bucketId, el as InstanceType<typeof Dropdown>)
+	else bucketMenus.delete(bucketId)
+}
+
 // A right click (or a long press on touch screens) on a stage header opens its options
-// menu, like right clicking a unit frame; the arrow button stays the visible trigger.
-function openBucketMenu(event: MouseEvent) {
-	const trigger = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('.bucket-menu-button')
-	if (!trigger || (event.target as HTMLElement).isContentEditable) {
+// menu at the pointer, like right clicking a unit frame; the arrow button stays the visible trigger.
+function openBucketMenu(bucketId: number, event: MouseEvent) {
+	const menu = bucketMenus.get(bucketId)
+	const point = contextMenuPoint(event)
+	if (!menu || point === null) {
 		return
 	}
 	event.preventDefault()
-	trigger.click()
+	void menu.openAt(point)
+}
+
+// A right click on a card opens the quest menu, with the board's stages to move the card between.
+function openCardMenu(task: TaskResponse, bucketId: number, event: MouseEvent) {
+	openQuestMenu(task, event, {
+		board: canWrite.value
+			? {
+				projectId: projectId.value,
+				viewId: props.viewId,
+				buckets: buckets.value.map(bucket => ({id: bucket.id, title: bucket.title})),
+				currentBucketId: bucketId,
+			}
+			: undefined,
+	})
 }
 
 const boardParams = computed(() => ({...params.value, filter_timezone: authStore.settings.timezone}))

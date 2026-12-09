@@ -13,6 +13,7 @@
 			@click="activate"
 			@dblclick="openTaskDetail"
 			@keyup.enter="activate"
+			@contextmenu="openMenu"
 		>
 			<span
 				v-tooltip="!canMarkAsDone ? $t('task.readOnlyCheckbox') : ''"
@@ -129,7 +130,7 @@
 						:selected-task-id="selectedTaskId"
 						:hide-zone="hideZone"
 						class="subtask-nested"
-						@select="selectedSubtask => emit('select', selectedSubtask)"
+						@select="(selectedSubtask, options) => emit('select', selectedSubtask, options)"
 					/>
 				</template>
 			</template>
@@ -171,6 +172,7 @@ import {playSound} from '@/helpers/wowSound'
 import {difficultyClass as questDifficultyClass, difficultyLabelKey} from '@/helpers/wowDifficulty'
 import {TASK_REPEAT_MODES} from '@/types/IRepeatMode'
 import {useGlobalNow} from '@/composables/useGlobalNow'
+import {openQuestMenu} from '@/composables/useQuestMenu'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 
 const props = withDefaults(defineProps<{
@@ -197,7 +199,8 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
 	'taskUpdated': [task: ITask],
-	'select': [task: ITask],
+	// `reveal: false` selects without bringing the detail page into view, for a right click.
+	'select': [task: ITask, options?: {reveal: boolean}],
 }>()
 
 function getTaskById(taskId: number | undefined): ITask | undefined {
@@ -381,6 +384,14 @@ function activate(event: MouseEvent | KeyboardEvent) {
 
 	if (!isTitleLink(event.target)) {
 		taskLinkRef.value?.$el.click()
+	}
+}
+
+// A right click opens the quest menu; in the quest log it also selects the quest, so the
+// parchment shows the quest the menu acts on.
+function openMenu(event: MouseEvent) {
+	if (openQuestMenu(task.value, event) && props.selectable) {
+		emit('select', task.value, {reveal: false})
 	}
 }
 

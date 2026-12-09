@@ -460,10 +460,15 @@ const listPage = ref<HTMLElement | null>(null)
 const detailPage = ref<HTMLElement | null>(null)
 const detailScroll = ref<InstanceType<typeof WowScrollArea> | null>(null)
 
-function selectQuest(task: ITask) {
+// A right click selects with `reveal: false`: the quest menu opens over the row and plays its own
+// sound, so the stacked layout must not scroll the row away to show the parchment.
+function selectQuest(task: ITask, {reveal}: {reveal: boolean} = {reveal: true}) {
 	selectedTaskId.value = task.id
-	playSound('click')
 	detailScroll.value?.scrollToTop()
+	if (!reveal) {
+		return
+	}
+	playSound('click')
 	if (stacked.value) {
 		void nextTick(() => detailPage.value?.scrollIntoView({block: 'start', behavior: 'smooth'}))
 	}
